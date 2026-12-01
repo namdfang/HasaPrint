@@ -1,0 +1,429 @@
+/* ====== shadcn theme variables — HasaPrint blue, tinh thần apple.com ======
+   Bảng màu: upgrate/hasaprint-redesign-plan.md mục 4.1 */
+:root {
+  --background: 240 11% 96%;          /* #F5F5F7 */
+  --foreground: 240 3% 12%;           /* #1D1D1F */
+  --card: 0 0% 100%;
+  --card-foreground: 240 3% 12%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 3% 12%;
+  --primary: 210 100% 45%;            /* #0071E3 */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 11% 93%;           /* #E8E8ED */
+  --secondary-foreground: 240 3% 12%;
+  --muted: 240 11% 96%;
+  --muted-foreground: 240 2% 44%;     /* #6E6E73 */
+  --accent: 213 100% 97%;             /* #F0F7FF */
+  --accent-foreground: 210 100% 40%;  /* #0066CC */
+  --destructive: 3 100% 59%;          /* #FF3B30 */
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 11% 91%;              /* #E5E5EA */
+  --input: 240 6% 83%;                /* #D2D2D7 */
+  --ring: 210 100% 45%;
+  --radius: 12px;
+}
+
+.dark {
+  --background: 0 0% 0%;
+  --foreground: 240 11% 96%;
+  --card: 240 3% 11%;                 /* #1C1C1E */
+  --card-foreground: 240 11% 96%;
+  --popover: 240 2% 18%;              /* #2C2C2E */
+  --popover-foreground: 240 11% 96%;
+  --primary: 209 100% 58%;            /* #2997FF */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 2% 18%;
+  --secondary-foreground: 240 11% 96%;
+  --muted: 240 3% 11%;
+  --muted-foreground: 240 3% 64%;     /* #A1A1A6 */
+  --accent: 211 55% 17%;
+  --accent-foreground: 209 100% 72%;
+  --destructive: 3 100% 61%;          /* #FF453A */
+  --destructive-foreground: 0 0% 100%;
+  --border: 240 2% 22%;               /* #38383A */
+  --input: 240 2% 26%;
+  --ring: 209 100% 58%;
+}
+
+/* ====== Base reset (Tailwind preflight disabled — restore sane defaults) ====== */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Preflight-equivalent border reset: make Tailwind `border-*` utilities render
+   with a solid style + theme color, and stop native control borders (inputs,
+   buttons) from leaking through as stray black boxes. */
+*,
+::before,
+::after {
+  border-width: 0;
+  border-style: solid;
+  border-color: hsl(var(--border));
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  background-color: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ====== Nền trang: phẳng, sáng, kiểu apple.com ====== */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #F5F5F7;
+  color: #1D1D1F;
+}
+
+.dark body {
+  background-color: #000000;
+  color: #F5F5F7;
+}
+
+::selection {
+  background: rgba(0, 113, 227, 0.2);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.18);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.32);
+  background-clip: padding-box;
+}
+
+/* Hide scrollbar utility */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+/* cmdk groups */
+[cmdk-group-heading] {
+  font-size: 12px;
+  font-weight: 600;
+  color: #86868B;
+  padding: 8px 12px 4px;
+}
+.dark [cmdk-group-heading] {
+  color: #6E6E73;
+}
+
+/* ====== Info boxes ====== */
+.info-box {
+  position: relative;
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: #FFFFFF;
+  border: 1px solid #E5E5EA;
+}
+
+.info-box-primary {
+  background: #F0F7FF;
+  border-color: #B9DAFF;
+}
+
+.info-box-success {
+  background: #EEFBF2;
+  border-color: #B7EBC6;
+}
+
+.info-box-warning {
+  background: #FFF8EB;
+  border-color: #FFDFA3;
+}
+
+.info-box-danger {
+  background: #FFF1F0;
+  border-color: #FFC9C5;
+}
+
+.dark .info-box {
+  background: #1C1C1E;
+  border-color: #38383A;
+}
+
+.dark .info-box-primary {
+  background: rgba(41, 151, 255, 0.12);
+  border-color: rgba(41, 151, 255, 0.3);
+}
+
+.dark .info-box-success {
+  background: rgba(48, 209, 88, 0.12);
+  border-color: rgba(48, 209, 88, 0.3);
+}
+
+.dark .info-box-warning {
+  background: rgba(255, 159, 10, 0.12);
+  border-color: rgba(255, 159, 10, 0.3);
+}
+
+.dark .info-box-danger {
+  background: rgba(255, 69, 58, 0.12);
+  border-color: rgba(255, 69, 58, 0.3);
+}
+
+/* ====== Sidebar (không còn dùng ở trang seller, giữ cho tương thích) ====== */
+#Sidebar {
+  background: rgba(251, 251, 253, 0.8) !important;
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid #E5E5EA;
+  z-index: 10;
+  padding: 0;
+  font-weight: 500;
+  transition: all 0.3s cubic-bezier(0.28, 0.11, 0.32, 1);
+}
+
+.dark #Sidebar {
+  background: rgba(22, 22, 23, 0.8) !important;
+  border-right-color: #38383A;
+}
+
+/* Scrollbar dark */
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  background-clip: padding-box;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+  background-clip: padding-box;
+}
+
+/* ====== DARK MODE ====== */
+.dark {
+  color-scheme: dark;
+}
+
+/* Chỉ tô xanh link "trần" (không có class) — link có class (menu, nút) tự quyết định màu. */
+.dark a:not([class]) {
+  color: #2997FF;
+}
+
+.dark a:not([class]):hover {
+  color: #5AB0FF;
+}
+
+/* ====== Safety-net: auto-dark common Tailwind utilities used in pages ====== */
+/* Nhiều trang dùng bg-white / bg-slate-50 / text-slate-* mà không có dark: —
+   các rule dưới giữ cho nội dung đọc được ở dark mode mà không phải sửa từng trang. */
+
+.dark .bg-white {
+  background-color: #1C1C1E !important;
+  color: #F5F5F7;
+}
+
+.dark .bg-gray-50,
+.dark .bg-slate-50 {
+  background-color: #1C1C1E !important;
+  color: #E5E5EA;
+}
+
+.dark .bg-gray-100,
+.dark .bg-slate-100 {
+  background-color: #2C2C2E !important;
+  color: #E5E5EA;
+}
+
+.dark .bg-gray-200,
+.dark .bg-slate-200 {
+  background-color: #3A3A3C !important;
+  color: #F5F5F7;
+}
+
+.dark .text-slate-900,
+.dark .text-gray-900,
+.dark .text-black {
+  color: #F5F5F7 !important;
+}
+
+.dark .text-slate-800,
+.dark .text-gray-800 {
+  color: #E5E5EA !important;
+}
+
+.dark .text-slate-700,
+.dark .text-gray-700 {
+  color: #D1D1D6 !important;
+}
+
+.dark .text-slate-600,
+.dark .text-gray-600,
+.dark .text-slate-500,
+.dark .text-gray-500 {
+  color: #A1A1A6 !important;
+}
+
+.dark .border-slate-200,
+.dark .border-gray-200 {
+  border-color: #38383A !important;
+}
+
+.dark .border-slate-100,
+.dark .border-gray-100 {
+  border-color: #2C2C2E !important;
+}
+
+.dark .border-slate-300,
+.dark .border-gray-300 {
+  border-color: #48484A !important;
+}
+
+.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #38383A !important;
+}
+
+.dark .hover\:bg-gray-50:hover,
+.dark .hover\:bg-slate-50:hover {
+  background-color: #2C2C2E !important;
+}
+
+.dark .hover\:bg-gray-100:hover,
+.dark .hover\:bg-slate-100:hover {
+  background-color: #3A3A3C !important;
+}
+
+.dark .shadow,
+.dark .shadow-sm,
+.dark .shadow-md,
+.dark .shadow-lg {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06) !important;
+}
+
+/* ====== React Quill (rich text editor) — light + dark ====== */
+.ql-toolbar.ql-snow {
+  border: 1px solid #D2D2D7 !important;
+  border-radius: 12px 12px 0 0 !important;
+  background: #F5F5F7 !important;
+}
+
+.ql-container.ql-snow {
+  border: 1px solid #D2D2D7 !important;
+  border-top: none !important;
+  border-radius: 0 0 12px 12px !important;
+  background: #FFFFFF !important;
+  min-height: 180px;
+  color: #1D1D1F;
+  font-size: 14px;
+}
+
+.ql-editor {
+  min-height: 180px;
+}
+
+.ql-editor.ql-blank::before {
+  color: #86868B !important;
+  font-style: normal !important;
+}
+
+.dark .ql-toolbar.ql-snow {
+  background: #2C2C2E !important;
+  border-color: #38383A !important;
+}
+
+.dark .ql-container.ql-snow {
+  background: #1C1C1E !important;
+  border-color: #38383A !important;
+  color: #F5F5F7;
+}
+
+.dark .ql-editor {
+  color: #F5F5F7;
+}
+
+.dark .ql-editor.ql-blank::before {
+  color: #6E6E73 !important;
+}
+
+.dark .ql-snow .ql-stroke {
+  stroke: #D1D1D6 !important;
+}
+
+.dark .ql-snow .ql-fill,
+.dark .ql-snow .ql-stroke.ql-fill {
+  fill: #D1D1D6 !important;
+}
+
+.dark .ql-snow .ql-picker {
+  color: #D1D1D6 !important;
+}
+
+.dark .ql-snow .ql-picker-options {
+  background: #2C2C2E !important;
+  border: 1px solid #38383A !important;
+  color: #F5F5F7 !important;
+}
+
+.dark .ql-snow.ql-toolbar button:hover,
+.dark .ql-snow .ql-toolbar button:hover,
+.dark .ql-snow.ql-toolbar button.ql-active,
+.dark .ql-snow .ql-toolbar button.ql-active,
+.dark .ql-snow.ql-toolbar .ql-picker-label:hover,
+.dark .ql-snow .ql-toolbar .ql-picker-label.ql-active {
+  color: #2997FF !important;
+}
+
+.dark .ql-snow.ql-toolbar button:hover .ql-stroke,
+.dark .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+.dark .ql-snow.ql-toolbar .ql-picker-label:hover .ql-stroke,
+.dark .ql-snow.ql-toolbar .ql-picker-label.ql-active .ql-stroke {
+  stroke: #2997FF !important;
+}
+
+.dark .ql-snow.ql-toolbar button:hover .ql-fill,
+.dark .ql-snow.ql-toolbar button.ql-active .ql-fill {
+  fill: #2997FF !important;
+}
+
+.dark .ql-snow a {
+  color: #2997FF !important;
+}
+
+.dark .ql-snow .ql-tooltip {
+  background: #2C2C2E !important;
+  border: 1px solid #38383A !important;
+  color: #F5F5F7 !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5) !important;
+}
+
+.dark .ql-snow .ql-tooltip input[type=text] {
+  background: #1C1C1E !important;
+  border: 1px solid #38383A !important;
+  color: #F5F5F7 !important;
+}
+
+.dark .ql-editor blockquote {
+  border-left-color: rgba(41, 151, 255, 0.5) !important;
+  color: #D1D1D6;
+}
+
+.dark .ql-editor code,
+.dark .ql-editor pre {
+  background: #2C2C2E !important;
+  color: #F5F5F7 !important;
+}

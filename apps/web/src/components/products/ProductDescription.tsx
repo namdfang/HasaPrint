@@ -1,0 +1,72 @@
+import DOMPurify from 'dompurify';
+import React, { useEffect, useRef } from 'react';
+import { Tabs } from '@/components/compat';
+import type { TabsProps } from '@/components/compat';
+import type { ProductModifiers, ProductVariant } from 'shared';
+import ProductVariants from './ProductVariant';
+
+interface ProductDescriptionProps {
+  description: string;
+  sizeGuide?: string;
+  printGuide?: string;
+  importantNotes?: string;
+  variants: ProductVariant[];
+  resolvedPrices?: Map<string, { price: number; shippingFee?: number; extraItemFee?: number; source: string }>;
+  optionNames?: string[];
+  modifiers?: ProductModifiers;
+}
+
+// Nội dung HTML (mô tả/size/print guide) — sanitize + style bảng cho gọn, ảnh click mở tab mới.
+const HtmlBlock: React.FC<{ html: string }> = ({ html }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    ref.current?.querySelectorAll('img').forEach((img) => {
+      img.style.cursor = 'zoom-in';
+      img.addEventListener('click', () => window.open(img.src, '_blank', 'noopener'));
+    });
+  }, [html]);
+  return (
+    <div
+      ref={ref}
+      className="max-w-none text-sm leading-relaxed text-ink-secondary [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_strong]:text-ink-primary [&_table]:my-2 [&_table]:border-collapse [&_td]:border [&_td]:border-surface-border [&_td]:px-3 [&_td]:py-1.5 [&_th]:border [&_th]:border-surface-border [&_th]:bg-surface-subtle [&_th]:px-3 [&_th]:py-1.5 [&_p]:my-1.5 [&_img]:max-w-full [&_img]:rounded-lg"
+      // eslint-disable-next-line react/no-danger
+      dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
+    />
+  );
+};
+
+const ProductDescription: React.FC<ProductDescriptionProps> = ({
+  description,
+  sizeGuide,
+  printGuide,
+  importantNotes,
+  variants,
+  resolvedPrices,
+  optionNames,
+  modifiers,
+}) => {
+  const items: TabsProps['items'] = [];
+
+  if (description) items.push({ key: 'desc', label: 'Detailed Description', children: <HtmlBlock html={description} /> });
+  if (sizeGuide) items.push({ key: 'size', label: 'Size Guide', children: <HtmlBlock html={sizeGuide} /> });
+  if (printGuide) items.push({ key: 'print', label: 'Print Guide', children: <HtmlBlock html={printGuide} /> });
+  if (importantNotes)
+    items.push({ key: 'notes', label: 'Important Notes', children: <HtmlBlock html={importantNotes} /> });
+
+  items.push({
+    key: 'variants',
+    label: 'Variants',
+    children: (
+      <ProductVariants
+        variants={variants}
+        resolvedPrices={resolvedPrices}
+        optionNames={optionNames}
+        modifiers={modifiers}
+      />
+    ),
+  });
+
+  return <Tabs defaultActiveKey={items[0]?.key} items={items} />;
+};
+
+export default ProductDescription;

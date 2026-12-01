@@ -1,0 +1,27 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "envMode": "loose",
+  "globalDependencies": [
+    "**/.env",
+    "**/.env.*"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "dist/**",
+        "dist-prod/**"
+      ]
+    },
+    "lint": {},
+    "lint:fix": {},
+    "build-types": {},
+    "spell": {},
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  }
+}

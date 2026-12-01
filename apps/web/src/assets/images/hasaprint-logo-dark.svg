@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 344 64" role="img" aria-label="HasaPrint">
+  <defs>
+    <linearGradient id="hs-blue-d" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5AB0FF"/>
+      <stop offset="0.45" stop-color="#2997FF"/>
+      <stop offset="1" stop-color="#0071E3"/>
+    </linearGradient>
+  </defs>
+  <!-- mark -->
+  <rect x="10" y="8" width="12" height="48" rx="2.5" fill="#F5F5F7"/>
+  <rect x="42" y="8" width="12" height="48" rx="2.5" fill="#F5F5F7"/>
+  <polygon points="10,40 54,18 54,29 10,51" fill="url(#hs-blue-d)"/>
+  <!-- wordmark: HASA (light) + PRINT (blue) -->
+  <g transform="translate(80 17)" fill="none" stroke-width="5" stroke-linejoin="round">
+    <g stroke="#F5F5F7">
+      <path d="M2.5 0V30M19.5 0V30M2.5 15H19.5"/>
+      <path transform="translate(32 0)" d="M2.5 30V2.5H19.5V30M2.5 16H19.5"/>
+      <path transform="translate(64 0)" d="M22 2.5H2.5V15H19.5V27.5H0"/>
+      <path transform="translate(96 0)" d="M2.5 30V2.5H19.5V30M2.5 16H19.5"/>
+    </g>
+    <g stroke="#2997FF">
+      <path transform="translate(128 0)" d="M2.5 30V2.5H19.5V16H2.5"/>
+      <path transform="translate(160 0)" d="M2.5 30V2.5H19.5V16H2.5M11 16L21 30"/>
+      <path transform="translate(192 0)" d="M2.5 0V30"/>
+      <path transform="translate(207 0)" d="M2.5 30V0M2.5 1L19.5 29M19.5 0V30"/>
+      <path transform="translate(239 0)" d="M0 2.5H22M11 2.5V30"/>
+    </g>
+  </g>
+</svg>
