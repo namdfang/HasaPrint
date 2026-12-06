@@ -208,7 +208,7 @@ Tab thứ 3 trong `ProductStatisticsModal`, cùng filter/khoảng ngày với 2 
 
 Chỉ số:
 - **Tổng item**: tổng số line item khớp filter (field `totals.lineCount` trong aggregation, KHÁC `totalQuantity` là tổng số lượng sản phẩm).
-- **Tổng doanh thu** (`revenue`): Σ `order.total` của đơn đã thu tiền (`isPaid=true`, khác `Pending`) — **kể cả đơn Cancel/Refund**.
+- **Tổng doanh thu** (`revenue`): Σ `order.total` của đơn đã thu tiền (`isPaid=true`, khác `Pending`) — **kể cả đơn Cancel/Refund**. Chưa trừ `order.welcomeDiscount` (ưu đãi chào mừng $1/đơn, xem `Billing.md` 4.1b) nên doanh thu thực thu thấp hơn tối đa $20 mỗi tài khoản tự đăng ký.
 - **Tổng tiền refund** (`refundAmount`): Σ `order.refundAmount` — số tiền đã thực sự hoàn. Trừ vào Net profit.
 - **Tổng tiền cancel** (`cancelAmount`): Σ `order.total` của đơn `Canceled` — **chỉ tham khảo, KHÔNG trừ Net profit** (công ty không hoàn tiền khi cancel mà không chọn hoàn — quy ước dùng chung Dashboard).
 - **Tổng cost** (`cost`): = `totalBaseCost` đã tính ở `baseAggPipeline` (tái dùng, không facet riêng).

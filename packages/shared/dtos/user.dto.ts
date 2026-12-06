@@ -6,6 +6,7 @@ import { BaseEntityZod, PageQueryZod, PageResZod, ResZod } from '@shared/types';
 import {
   ADDRESS_MAX_LENGTH,
   ADDRESS_MIN_LENGTH,
+  AuthProvider,
   CodeZod,
   EMAIL_MAX_LENGTH,
   EMAIL_MIN_LENGTH,
@@ -47,7 +48,7 @@ export const UserZod = BaseEntityZod.extend({
   secret: z.string().optional(),
   twoFactorEnabled: z.boolean().optional(),
   telegramConfig: TelegramConfigZod.optional(),
-  departmentId: IDZod,
+  departmentId: IDZod.optional(),
   teleBotToken: z.string().optional(),
   teleChannelId: z.string().optional(),
   avatarId: z.string().optional(),
@@ -61,6 +62,12 @@ export const UserZod = BaseEntityZod.extend({
   // Seller info (phục vụ module tính hoa hồng sau này)
   sellerRemark: z.string().optional(),
   shopName: z.string().optional(),
+
+  // Tự đăng ký (email/Google)
+  authProvider: z.enum(getObjectValues(AuthProvider)).optional(),
+  googleId: z.string().optional(),
+  emailVerified: z.boolean().optional(),
+  welcomeDiscountRemaining: z.number().optional(),
 
   // Pricing
   priceGroupIds: z.array(IDZod).optional(),
@@ -148,15 +155,40 @@ export const CreateUserZod = z.object({
 export type CreateUser = z.infer<typeof CreateUserZod>;
 export class CreateUserDto extends createZodDto(extendApi(CreateUserZod)) {}
 
-export const RegisterZod = z.object({
-  email: UserZod.shape.email,
-  fullName: UserZod.shape.fullName,
-  password: UserZod.shape.password,
-  passwordConfirm: UserZod.shape.password,
-  refCode: z.string().optional(),
-  recaptchaToken: z.string(),
-});
+export const RegisterZod = z
+  .object({
+    email: UserZod.shape.email,
+    fullName: UserZod.shape.fullName,
+    password: UserZod.shape.password,
+    passwordConfirm: UserZod.shape.password,
+    refCode: z.string().trim().optional(),
+    turnstileToken: z.string().optional(),
+  })
+  .refine((v) => v.password === v.passwordConfirm, { message: 'Passwords do not match', path: ['passwordConfirm'] });
+export type Register = z.infer<typeof RegisterZod>;
 export class RegisterDto extends createZodDto(extendApi(RegisterZod)) {}
+export const RegisterResZod = ResZod.extend({
+  data: z.object({ email: z.string(), needVerify: z.boolean() }),
+});
+export class RegisterResDto extends createZodDto(extendApi(RegisterResZod)) {}
+
+export const VerifyEmailZod = z.object({
+  email: UserZod.shape.email,
+  code: z.string().trim().regex(/^\d{6}$/, 'Code must be 6 digits'),
+});
+export class VerifyEmailDto extends createZodDto(extendApi(VerifyEmailZod)) {}
+
+export const ResendVerifyCodeZod = z.object({
+  email: UserZod.shape.email,
+  turnstileToken: z.string().optional(),
+});
+export class ResendVerifyCodeDto extends createZodDto(extendApi(ResendVerifyCodeZod)) {}
+
+export const GoogleLoginZod = z.object({
+  credential: z.string().min(10),
+  refCode: z.string().trim().optional(),
+});
+export class GoogleLoginDto extends createZodDto(extendApi(GoogleLoginZod)) {}
 
 export const CreateUserResZod = ResZod.extend({
   data: UserZod,

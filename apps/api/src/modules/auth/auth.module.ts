@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { MongooseModule } from '@nestjs/mongoose';
 import { PassportModule } from '@nestjs/passport';
 
+import { MailModule } from '@/modules/mail/mail.module';
 import { SystemConfigModule } from '@/modules/system-config/system-config.module';
 import { UserModule } from '@/modules/user/user.module';
 import { ApiConfigService } from '@/shared/services';
@@ -20,6 +21,7 @@ import { PublicStrategy } from './public.strategy';
   imports: [
     forwardRef(() => UserModule),
     SystemConfigModule,
+    MailModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       useFactory: (configService: ApiConfigService) => ({

@@ -54,7 +54,7 @@ modules/transaction/
 ### 3.1 Luồng TopUp thủ công (Pingpong / LianLian / PayPal)
 
 ```
-1. Seller click "Top up" → TopUpModal mở
+1. Seller vào /topup → New top-up (/topup/new) — form có ảnh chứng từ bắt buộc (mục 5.2)
 2. Chọn phương thức: Pingpong / LianLian
 3. Chuyển tiền theo hướng dẫn:
    - Pingpong: chuyển đến quanlyprintverse@gmail.com
@@ -132,19 +132,30 @@ Tin Telegram báo topup request mới (`TransactionService.createTopupRequest`) 
 ### 4.1 Pay Orders (Thanh toán đơn thường)
 
 ```
-1. Seller chọn orders cần thanh toán
-2. Gọi transactionService.payOrders(orderIds, amount, user)
+1. Seller chọn orders cần thanh toán → trang Make payment gọi calculate-orders-payment
+2. orderService.payOrders → transactionService.payOrders(orderIds, amount, user, welcomeDiscounts)
 3. Transactional:
    a. Validate balance đủ (hoặc trong debt limit)
-   b. Trừ balance user, cộng totalSpent
-   c. Tạo transaction type=Charge, status=Completed
-   d. Cập nhật orders: isPaid=true, status=Processing
-   e. Publish event order.updated qua RabbitMQ
-   f. Gửi notification + email
-   g. Xóa cache user
+   b. Có ưu đãi chào mừng → trừ có điều kiện welcomeDiscountRemaining ($gte số đơn giảm, không đủ → 400
+      "Your welcome offer has changed...") + ghi orders.welcomeDiscount
+   c. Trừ balance user, cộng totalSpent (số tiền SAU giảm)
+   d. Tạo transaction type=Charge (systemNote "Welcome offer: -$X on N order(s)" nếu có giảm)
+   e. Cập nhật orders: isPaid=true, status=Processing
+   f. Publish event order.updated qua RabbitMQ
+   g. Gửi notification + email
+   h. Xóa cache user
 ```
 
+### 4.1b Ưu đãi chào mừng (tài khoản tự đăng ký)
+
+- Tài khoản tạo qua `/register` (email hoặc Google) nhận `welcomeDiscountRemaining = WELCOME_DISCOUNT_ORDERS` (20); mỗi đơn thanh toán được giảm `WELCOME_DISCOUNT_AMOUNT` ($1), tối đa bằng `total` của đơn → tổng tối đa $20. Hằng số ở `packages/shared/constants/user.ts`. Tài khoản admin tạo / tài khoản cũ không có ưu đãi.
+- `calculateOrdersPayment` đọc lượt còn lại **từ DB** (không dùng cache user), gán giảm cho các đơn chưa trả theo thứ tự, trả thêm `subtotal`, `welcomeDiscount`, `welcomeDiscountOrders`, `welcomeDiscountRemaining` (sau lần trả này), `totalAmount` (đã trừ giảm), mỗi đơn có `discount`.
+- Trang Make payment hiện dòng Subtotal + "Welcome offer (N orders) −$X" (xanh lá), dòng nhắc số lượt còn lại, và dòng giảm trong hộp xác nhận.
+- **Đơn đã giảm bị huỷ/hoàn tiền → mất lượt** (không cộng lại). Hoàn tiền tính trên số **thực trả** `total − welcomeDiscount`: hoàn theo % lấy % của số thực trả, hoàn theo số tiền không được vượt số thực trả.
+
 ### 4.2 Refund (Hoàn tiền)
+
+Đơn thường: `orderService.refundOrder` (giới hạn theo số thực trả `total − welcomeDiscount`, xem 4.1b). Sơ đồ chung:
 
 ```
 1. Admin/Accountant khởi tạo refund
@@ -157,31 +168,28 @@ Tin Telegram báo topup request mới (`TransactionService.createTopupRequest`) 
 
 ---
 
-## 5. Trang Wallet - Seller View
+## 5. Trang Top-up (`/topup`) và New top-up (`/topup/new`)
 
-**File:** `pages/billing/wallet/index.tsx`
-**Route:** `/topup` (hoặc tương đương)
+**File:** `pages/billing/wallet/index.tsx` (danh sách) · `pages/billing/wallet/NewTopup.tsx` (form)
+**Route:** `PATHS.TOPUPS` = `/topup`, `PATHS.TOPUP_NEW` = `/topup/new` — mục **Topup** trên header (mọi user đã đăng nhập) + chip số dư ở TopNav.
 
-> **Không còn tab trên nav** — vào trang bằng cách **bấm chip số dư ở TopNav** (link `/topup`). Trang gộp Wallet + Billing: 2 sub-tab **Topup history** và **Statements** — mỗi sub-tab 1 bảng riêng (không chung 1 bảng). Sub-tab lưu ở searchParam `view` (`topup` mặc định / `statements`); đổi sub-tab reset toàn bộ filter param để 2 panel không lẫn nhau.
->
-> **Số dư âm = công nợ**: chip số dư ở TopNav và số dư ở hero chuyển đỏ/tối, hiển thị `-$<số nợ>` (label "Outstanding debt"); số dư dương hiển thị bình thường (chữ ink).
+> **Số dư âm = công nợ**: chip số dư ở TopNav và các ô số dư chuyển đỏ, hiển thị `-$<số nợ>`.
 
-### Hiển thị (redesign — layout mới, khác hẳn UI cũ)
-- **Header + balance tile** (R11 kiểu apple.com): tiêu đề "Wallet" 32/40px + mô tả; tile trắng bo 22px (điểm sáng xanh góc phải) — nhãn "Available balance"/"Outstanding debt", số dư `profile.balance` 48/56px (âm → đỏ `#D70015`, `-$<nợ>`), dòng "Total topped up" (`profile.totalTopup`), nút pill xanh **Top up** mở `TopUpModal`. Không còn thẻ gradient vàng / số thẻ giả.
-- **Sub-tab switcher**: segmented kiểu iOS `Topup history | Statements` (track `bg-black/5`, mục active nền trắng có bóng). Control bar (search Trx ID + `PeriodRangeBar`) không còn khung; bảng nằm trong tile bo 22px.
-- **Topup history**: control bar = ô **Search Trx ID (bo tròn `rounded-full`)** + **`PeriodRangeBar`** (segmented hiện hết preset ngày inline, đồng bộ màn Orders — thay `RangePicker` dropdown cũ) + bảng `TopUpList`. `handlePeriodChange(from,to)` set searchParams. Fetch topup gate theo `view==='topup'`; các filter type/method dùng mặc định Topup/CreditTopup + Wallet trong `getQuery`.
-- **Statements**: nhúng component `Payments` (panel, không có hero riêng) — xem mục 9.
+### 5.1 Trang Top-up (R19)
+- Header "Top-up" 32/40px; bên phải nút **Refresh**. **Không còn sub-tab Statements** (đã bỏ; component `Payments` vẫn dùng cho route `/payments`).
+- **How to top up** (thẻ thu gọn được, header gradient xanh; trạng thái mở/đóng nhớ ở `localStorage` `hs-topup-guide`, có try/catch): 3 bước đánh số (Make a payment → Submit a request → Wait for approval ~2 giờ) + thẻ **tài khoản nhận tiền** `PaymentAccountCard` (logo, tên, email, nút Copy) lấy từ `TOPUP_ACCOUNTS` (`NewTopup.tsx`; hiện chỉ PingPong `lethihanh26470@gmail.com` — thêm PayPal… thì thêm phần tử vào mảng).
+- **Thanh lọc** (query trên URL): ô tìm Transaction ID (`search` → backend khớp `_id`/`code`/`externalId`), **status** (All / Pending review / Approved / Rejected → `status` của `GET /transactions`), **khoảng ngày** `range` (7/30/90 ngày/All time, mặc định 30 → `from`/`to`), số request (+ tổng tiền khi vừa 1 trang), nút **New top-up** → `/topup/new`. Mặc định luôn lọc `types=[Topup, CreditTopup]`, `method=Wallet`.
+- Dải **Current balance** (`profile.balance`) + "Total topped up" (`profile.totalTopup` nếu có).
+- **Bảng (seller)**: #, Top-up date, Transaction ID (mono), Method (`topupType`, CreditTopup → "Credit"), Amount, Status (badge: Pending review cam · Approved xanh lá · Rejected/Failed đỏ · Processing xanh), Note (`sellerNote` hoặc `systemNote`), Proof (**View image** mở Dialog xem `image.url` — ảnh lấy từ `$lookup images` sẵn có của `getTransactions`). Phân trang tự dựng (10/20/50 / page, Page x / y). Empty state có nút New top-up.
+- **Admin/SuperAdmin/Accountant/Manager**: thay bảng bằng `TopUpList` cũ (cột user, nút Process/Reject).
 
-### Bộ lọc
-
-| Filter | Mô tả |
-|--------|-------|
-| Trx ID | Tìm theo mã giao dịch (externalId) |
-| Date Range | Presets: Today, Yesterday, 7/14/30 days |
-
-### Export
-- **By Order Selected**: Chọn transactions → export Excel
-- **By Time Selected**: Chọn khoảng thời gian → gửi API export
+### 5.2 Trang New top-up (R19)
+- Thẻ "Submit top-up request" 2 cột:
+  - **Payment details**: chọn phương thức (nút logo theo `TOPUP_ACCOUNTS`), **Amount** bắt buộc (min `MIN_TOPUP_AMOUNT`, max 99,999.99, chip nhanh $50–$1000), **Transaction ID** bắt buộc, Top-up date (hôm nay, chỉ hiển thị), **Note** → `sellerNote` (≤ 500).
+  - **Payment proof**: **ảnh chứng từ BẮT BUỘC** — kéo thả / bấm chọn, chỉ JPG/PNG/WEBP ≤ 10MB, xem trước + Replace/Remove; thiếu ảnh → báo lỗi đỏ, không submit. **Balance preview** (hiện tại / +nạp / sau duyệt). Tài khoản nhận tiền (Copy).
+- Hộp cam "Before you submit" (4 lưu ý) · nút Cancel (về `/topup`) · **Submit request**.
+- Submit: `upload.uploadImage` (FormData `file` + `type=TopupImage`) → `imageId` → `transactions.topupRequest({ amount, externalId, sellerNote, topupType, imageId })` → toast + về `/topup`. Backend vẫn coi `imageId` optional (các luồng khác); bắt buộc ảnh chỉ áp ở form này.
+- `TopUpModal` cũ không còn được trang `/topup` dùng (file còn giữ).
 
 ---
 
@@ -242,6 +250,19 @@ Schema zod: amount `z.coerce.number().min(MIN_TOPUP_AMOUNT).max(99999.99)`. `sup
 ### 2 bước:
 1. **Bước 1** (2 cột): rail sáng (số dư + preview + email Pingpong copy được) | form (Amount + chip nhanh + Transaction ID) → Submit
 2. **Bước 2**: Modal xác nhận (icon BadgeCheck): amount lớn, Transaction ID, Method, link Terms of Service
+
+---
+
+## 5.3 Trang Transactions (`/transactions`, R20)
+
+**File:** `pages/billing/transactions/index.tsx` — mục **Transactions** trên header (mọi user đã đăng nhập), thay chỗ sub-tab Statements cũ.
+
+- Lịch sử **thay đổi số dư**: `GET /transactions` với `status=Completed` và `types` = Topup, DirectTopup, CreditTopup, Charge, Refund, PartiallyRefund, Withdraw (seller chỉ thấy của mình — backend tự lọc `userId`).
+- Thẻ **Balance activity**: tên user + số dư hiện tại (`profile.balance`, âm → đỏ) góc phải.
+- Ô tìm "Customer order ID or transaction ID" + nút **Search** (submit mới gọi, ghi `search` lên URL). Backend `search` khớp `_id` / `code` / `externalId` **và `orderIds`** (mã đơn của khách lấy từ `referenceIds` → orders.externalId / dropship orderId).
+- Nút **Export Excel**: tải lại toàn bộ kết quả theo bộ lọc hiện tại (limit = total) rồi ghi `.xlsx` phía client (`xlsx`): Date, Activity, Reference, Reason, Amount (có dấu), Balance after (+ User cho staff).
+- Bảng: **Date** (`MM/DD/YYYY, h:mm:ss A`), **Activity** (Top-up · Credit added · Order charged · Order refunded · Partial refund · Withdrawal), **Reference** (mã đơn, không có thì `externalId`/`code`), **Reason** (`systemNote` → `sellerNote` → câu mặc định theo loại), **Amount** có dấu (= `balanceAfter − balanceBefore`, thiếu thì suy theo loại: Charge/Withdraw là trừ) xanh lá `+` / đỏ `−` kèm icon mũi tên tròn, **Balance after**. Staff (Admin/SuperAdmin/Accountant/Manager) thêm cột User. Phân trang 20/50/100.
+- Component `Payments` (Statements cũ) không còn được dẫn tới từ menu/tab; route `/payments` vẫn tồn tại.
 
 ---
 

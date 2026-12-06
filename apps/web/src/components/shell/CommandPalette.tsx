@@ -5,11 +5,9 @@ import {
   Bell,
   Clock,
   LogOut,
-  Moon,
   Package,
   Search,
   Settings,
-  Sun,
 } from '@/components/icons';
 import React, { useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -17,7 +15,6 @@ import { useAuthStore } from '@/store/authStore';
 import { useCommandStore } from '@/store/commandStore';
 import { RepositoryRemote } from '@/services';
 import { useNotificationsStore } from '@/store/notificationStore';
-import { useThemeStore } from '@/store/themeStore';
 import { useNavGroups, flattenNav } from './menuConfig';
 
 const RECENT_KEY = 'hasaprint.command.recent';
@@ -42,7 +39,6 @@ export function CommandPalette() {
   const navigate = useNavigate();
   const { profile } = useAuthStore();
   const { unseen } = useNotificationsStore();
-  const { mode, toggleMode } = useThemeStore();
   const [value, setValue] = React.useState('');
 
   const groups = useNavGroups(profile, unseen);
@@ -169,14 +165,6 @@ export function CommandPalette() {
                 ))}
 
                 <Command.Group heading="Actions" className="cmdk-group">
-                  <CommandItem
-                    icon={mode === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                    label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-                    onSelect={() => {
-                      toggleMode();
-                      setOpen(false);
-                    }}
-                  />
                   <CommandItem
                     icon={<Bell size={16} />}
                     label="Go to Notifications"

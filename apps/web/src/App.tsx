@@ -34,8 +34,11 @@ function PrivateRoute() {
   const location = useLocation();
   const { profile } = useAuthStore();
 
-  // Khách chưa đăng nhập chỉ vào được: about-us (vẫn render trong MainLayout để có TopNav)
-  const isPublicPath = location.pathname === PATHS.ABOUT;
+  // Khách chưa đăng nhập chỉ vào được: about-us, catalog và trang chi tiết sản phẩm (vẫn render trong MainLayout để có TopNav)
+  const isPublicPath =
+    location.pathname === PATHS.ABOUT ||
+    location.pathname === PATHS.CATALOG ||
+    location.pathname.startsWith('/product/');
 
   if (!profile) {
     if (isPublicPath) {
@@ -117,7 +120,7 @@ function App() {
           <Route path="/dev/ui" element={<Suspense fallback={<Loading />}><DevUiPlayground /></Suspense>} />
         )}
         <Route path={PATHS.LOGIN} element={<Login />} />
-        {/* <Route path={PATHS.REGISTER} element={<Register />} /> */}
+        <Route path={PATHS.REGISTER} element={<Register />} />
         {/* <Route path={PATHS.FORGOT_PASSWORD} element={<ForgotPassword />} /> */}
         <Route path={PATHS.ERROR_404} element={<NotFound />} />
         <Route path={PATHS.ANY} element={<Navigate to={PATHS.ERROR_404} />} />

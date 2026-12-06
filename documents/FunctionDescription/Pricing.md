@@ -323,9 +323,9 @@ resolvePrice(userId, variantId)
 |-------------|-----|----------------|
 | `pricing:{userId}:{variantId}` | 1 hour | Update/delete customer price, Update/delete group item (nếu user thuộc group), Thay đổi user.priceGroupIds |
 
-### Guest Resolution (đã rút lại — 10/2026)
+### Guest Resolution (khách chưa đăng nhập)
 
-3 endpoint `POST /pricing/resolve|resolve-modifiers|resolve-ranges` trước đây mở `public: true` và resolve giá cho khách chưa đăng nhập theo system-config `guest_price_group_id` (`resolvePricesForGroup`/`resolvePriceRangesForGroup`/`resolveModifiersForGroup`, cache `pricing:guest-group:*`). Từ khi `/catalog` + `/product/:id` bắt buộc login (xem `Catalogs.md`), 3 endpoint này đổi sang `@Auth()` (bắt buộc JWT) và các method `resolve*ForGroup` + cache `pricing:guest-group:*` đã bị xóa khỏi `pricing.service.ts`/`pricing.controller.ts` vì không còn đường gọi tới. System-config `guest_price_group_id` (API `/system-configs/guest-pricing`, card Settings) vẫn còn nhưng không còn được đọc ở đâu.
+3 endpoint `POST /pricing/resolve|resolve-modifiers|resolve-ranges` mở `@Auth([], [], { public: true })`. Không có user → controller đọc system-config `guest_price_group_id` (`getGuestGroupIds()`, card "Guest Pricing" ở Settings) rồi gọi `resolvePrices/resolveModifiers/resolvePriceRanges('', ids, guestGroupIds)`: `userId` rỗng = khách → bỏ qua customer override, chỉ dùng price group của guest (chưa set = giá base của variant/product). Kết quả của khách **không cache** (tránh lệch khi admin đổi group hoặc giá trong group). Có JWT → hành vi cũ (customer override > price group của user > default, Admin/Manager được truyền `userId` để xem trước).
 
 ### Batch Resolution
 

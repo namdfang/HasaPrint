@@ -82,6 +82,10 @@ import {
   GlobeIcon,
   GridFourIcon,
   HandCoinsIcon,
+  CoinsIcon,
+  ClockCounterClockwiseIcon,
+  ArrowCircleUpIcon,
+  ArrowCircleDownIcon,
   HandshakeIcon,
   HashIcon,
   HouseIcon,
@@ -235,6 +239,10 @@ export const CircleAlert = wrap(WarningCircleIcon, 'CircleAlert');
 export const CircleCheck = wrap(CheckCircleIcon, 'CircleCheck');
 export const CircleDashed = wrap(CircleDashedIcon, 'CircleDashed');
 export const CircleDollarSign = wrap(CurrencyCircleDollarIcon, 'CircleDollarSign');
+export const Coins = wrap(CoinsIcon, 'Coins');
+export const History = wrap(ClockCounterClockwiseIcon, 'History');
+export const CircleArrowUp = wrap(ArrowCircleUpIcon, 'CircleArrowUp');
+export const CircleArrowDown = wrap(ArrowCircleDownIcon, 'CircleArrowDown');
 export const CircleX = wrap(XCircleIcon, 'CircleX');
 export const ClipboardCopy = wrap(ClipboardTextIcon, 'ClipboardCopy');
 export const ClipboardList = wrap(ListChecksIcon, 'ClipboardList');

@@ -58,6 +58,8 @@ const Artworks = lazy(() => import('../pages/artworks'));
 const Payments = lazy(() => import('../pages/billing/payments/Payments'));
 const PaymentManager = lazy(() => import('../pages/billing/payments/PaymentManager'));
 const Topups = lazy(() => import('../pages/billing/wallet'));
+const NewTopup = lazy(() => import('../pages/billing/wallet/NewTopup'));
+const Transactions = lazy(() => import('../pages/billing/transactions'));
 const ManagerTopUp = lazy(() => import('../pages/billing/wallet/ManagerTopUp'));
 
 const Stores = lazy(() => import('../pages/stores/stores'));
@@ -375,6 +377,14 @@ export const routerConfig: RouterConfig[] = [
   {
     path: PATHS.TOPUPS,
     component: Topups,
+  },
+  {
+    path: PATHS.TOPUP_NEW,
+    component: NewTopup,
+  },
+  {
+    path: PATHS.TRANSACTIONS,
+    component: Transactions,
   },
   {
     path: PATHS.TOPUP_MANAGER,

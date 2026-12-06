@@ -134,6 +134,7 @@ export const OrderZod = BaseEntityZod.extend({
   cancelNote: z.string().min(NOTE_MIN_LENGTH).max(NOTE_MAX_LENGTH).optional(),
   refundPercentage: z.number().optional(),
   refundAmount: z.number().optional(),
+  welcomeDiscount: z.number().optional(),
   refundNote: z.string().min(NOTE_MIN_LENGTH).max(NOTE_MAX_LENGTH).optional(),
   personalization: z.string().min(NOTE_MIN_LENGTH).max(NOTE_MAX_LENGTH).optional(),
   //
@@ -520,11 +521,20 @@ export const GetOrderStatisticsZod = GetStatisticsZod.extend({
   cacheKey: z.string().optional(),
   referrerId: z.string().optional(),
   referrerEmail: z.string().email().trim().optional(),
+  // true → trả thêm `daily`: số đơn + tiền theo từng ngày (UTC, theo createdAt) trong khoảng from/to
+  daily: BooleanZod.optional(),
 });
 
 export class GetStatisticsDto extends createZodDto(extendApi(GetStatisticsZod)) {}
 
 export class GetOrderStatisticsDto extends createZodDto(extendApi(GetOrderStatisticsZod)) {}
+export const OrderDailyStatZod = z.object({
+  date: z.string(),
+  orders: z.number(),
+  amount: z.number(),
+});
+export type OrderDailyStat = z.infer<typeof OrderDailyStatZod>;
+export type OrderStatistics = Record<string, number | OrderDailyStat[]>;
 export const GetOrderStatisticsResZod = ResZod;
 export class GetOrderStatisticsResDto extends createZodDto(extendApi(GetOrderStatisticsResZod)) {}
 

@@ -24,6 +24,18 @@ Cơ bản: `fullName, email, phone, gender, address, roleId, customRoleId, provi
 - Cả 3 nằm trong `CreateUserZod` + `UpdateUserZod` (đều optional).
 - `refCode` (mã giới thiệu riêng của user role Referrer) là trục khác, không nhầm với `referrerId`.
 
+**Tự đăng ký (trang `/register`, chi tiết ở `Architecture/Auth_System.md` mục 7):**
+
+| Field | Ý nghĩa |
+|---|---|
+| `authProvider` | `password` (email + mật khẩu) hoặc `google`; không có = admin tạo |
+| `googleId` | ID Google đã gắn với tài khoản |
+| `emailVerified` | `false` = chưa nhập mã xác thực, chưa login được |
+| `welcomeDiscountRemaining` | Số đơn còn được giảm $1 (bắt đầu 20) |
+
+- Bảng User Manager (`components/users/UsersTable.tsx`) có cột **Sign-up**: tag `Google` (xanh), `Email` (xanh lá) hoặc `Email · unverified` (vàng, chưa nhập mã), `Admin created` (không có `authProvider`); dòng phụ "Google linked" khi tài khoản email đã gắn Google, và "Welcome offer: N/20 left" cho tài khoản tự đăng ký.
+- Tài khoản tự đăng ký: role **Seller**, `departmentId` để trống (field này giờ optional trong `UserZod`/entity), tự tạo store mặc định, `referrerId` lấy từ mã giới thiệu (`?ref=` trên link).
+
 ## Backend (`apps/api/src/modules/user`)
 
 - **`createUser`**: spread `...createUserDto` → 3 field mới tự persist.

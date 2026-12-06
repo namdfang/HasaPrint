@@ -6,11 +6,11 @@ import { cn } from "@/utils/index"
 
 const buttonVariants = cva(
   // Nút viên thuốc kiểu apple.com: bo tròn hoàn toàn, phẳng, không bóng; nhấn thì thu nhỏ nhẹ.
-  "inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-normal tracking-[-0.01em] outline-none transition-[background-color,color,box-shadow,transform] duration-200 ease-apple active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-primary-500/25 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex cursor-pointer select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full text-sm font-normal tracking-[-0.01em] outline-none transition-[background-color,color,box-shadow,transform,filter] duration-200 ease-apple active:scale-[0.97] focus-visible:ring-4 focus-visible:ring-primary-500/25 disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary-600 text-white hover:bg-primary-500 dark:bg-primary-600 dark:hover:bg-primary-400",
+        default: "bg-gradient-brand text-white shadow-[0_6px_18px_-8px_rgba(0,113,227,0.7)] hover:brightness-110 hover:shadow-[0_10px_24px_-10px_rgba(0,113,227,0.85)]",
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-destructive/25",
         // compat Button "default" (nút thường) dùng biến thể này: nền trắng, viền mảnh, chữ đen.

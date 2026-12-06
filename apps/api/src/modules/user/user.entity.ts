@@ -2,7 +2,7 @@ import { Prop, raw, SchemaFactory } from '@nestjs/mongoose';
 import { assertSameType, DatabaseEntity, DatabaseEntityAbstract } from 'core';
 import type { CallbackWithoutResultAndOptionalError, HydratedDocument } from 'mongoose';
 import type { User } from 'shared';
-import { CODE_LENGTH, Gender, getObjectValues, ID_LENGTH, PASSWORD_MIN_LENGTH, Status, TelegramConfig } from 'shared';
+import { AuthProvider, CODE_LENGTH, Gender, getObjectValues, ID_LENGTH, PASSWORD_MIN_LENGTH, Status, TelegramConfig } from 'shared';
 
 import type { CustomRoleDocument } from '../custom-role/custom-role.entity';
 import type { DepartmentDocument } from '../departments/department.entity';
@@ -136,7 +136,7 @@ export class UserEntity extends DatabaseEntityAbstract {
   @Prop({
     ref: 'DepartmentEntity',
   })
-  departmentId: string;
+  departmentId?: string;
 
   @Prop()
   teleBotToken?: string;
@@ -161,6 +161,20 @@ export class UserEntity extends DatabaseEntityAbstract {
 
   @Prop()
   sellerRemark?: string;
+
+  @Prop({ type: String, enum: getObjectValues(AuthProvider) })
+  authProvider?: AuthProvider;
+
+  @Prop({ index: { unique: true, sparse: true } })
+  googleId?: string;
+
+  // false = đăng ký email chưa nhập mã xác thực (chặn login). undefined = tài khoản cũ / admin tạo.
+  @Prop()
+  emailVerified?: boolean;
+
+  // Số đơn còn được giảm giá chào mừng (WELCOME_DISCOUNT_AMOUNT$/đơn), trừ dần khi thanh toán.
+  @Prop({ default: 0 })
+  welcomeDiscountRemaining?: number;
 
   @Prop()
   shopName?: string;

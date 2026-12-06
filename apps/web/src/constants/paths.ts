@@ -55,6 +55,8 @@ export const PATHS = {
   PAYMENTS: '/payments',
   PAYMENT_MANAGER: '/payment-manager',
   TOPUPS: '/topup',
+  TOPUP_NEW: '/topup/new',
+  TRANSACTIONS: '/transactions',
   TOPUP_MANAGER: '/topup-manager',
 
   COMMISSION: '/commission',

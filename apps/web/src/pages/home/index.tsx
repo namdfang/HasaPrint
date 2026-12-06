@@ -1,198 +1,156 @@
-import { Segmented } from '@/components/compat';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import {
-  ArrowRight,
-  ClipboardList,
-  CircleDollarSign,
-  ShoppingBag,
-  Layers,
-  Package,
-  WalletCards,
-  Inbox,
-} from '@/components/icons';
-import React, { useEffect, useRef, useState } from 'react';
+// Dashboard seller (R17 — upgrate/hasaprint-redesign-plan.md): lời chào + mascot logo, 4 KPI, biểu đồ 30 ngày
+// (Orders/Amount), "Needs attention", "Orders by status". Số liệu: 2 lần gọi /orders/statistic
+// (30 ngày gần nhất + daily, và toàn thời gian cho trạng thái hiện tại).
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import dayjs from 'dayjs';
-import type { OrderStatus } from 'shared';
-import { OrderStatisticChartType, OrderStatus as OrderStatusEnum, RoleType, TransactionStatus } from 'shared';
-import { Button } from '@/components/ui/button';
+import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis } from 'recharts';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CircleCheck,
+  Clock,
+  Factory,
+  ImageOff,
+  RefreshCw,
+  ShoppingCart,
+  Truck,
+  Wallet,
+} from '@/components/icons';
+import { Segmented } from '@/components/compat';
+import { OrderStatus, RoleType } from 'shared';
 import { PageShell } from '@/components/shell/PageShell';
 import { PATHS } from '@/constants/paths';
-import { cn } from '@/utils';
 
 import { useAuthStore } from '../../store/authStore';
 import { RepositoryRemote } from '../../services';
 import TopSellingProductsTable from '../../components/home/top-selling-product/Table';
-import { PeriodRangeBar } from '@/components/home/PeriodRangeBar';
-import { handleAxiosError, upperCaseFistChar } from '../../utils';
+import LogoMark from '../../assets/images/hasaprint-mark.svg';
+import LogoMarkDark from '../../assets/images/hasaprint-mark-dark.svg';
+import { cn, handleAxiosError } from '../../utils';
 
-const chartOptions = [
-  { label: 'Year', value: OrderStatisticChartType.Year },
-  { label: 'Quarter', value: OrderStatisticChartType.ThreeMonth },
-  { label: 'Month', value: OrderStatisticChartType.Month },
-  { label: 'Week', value: OrderStatisticChartType.Week },
-];
-
-export type RangeValueType<DateType> = [start: DateType | null | undefined, end: DateType | null | undefined];
-
-/* ------------------------------------------------------------------ */
-/* Formatting                                                          */
-/* ------------------------------------------------------------------ */
+type Counts = Record<string, number>;
+interface DailyStat {
+  date: string;
+  orders: number;
+  amount: number;
+}
 
 const nf = new Intl.NumberFormat('en-US');
-const fmtCount = (n?: number | string) => nf.format(Number(n || 0));
-const fmtMoney = (n?: number | string) => `$${nf.format(Number(n || 0))}`;
-const fmtMoney2 = (n: number) =>
-  `$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmtCount = (n?: number) => nf.format(Number(n || 0));
+const fmtMoney = (n?: number) =>
+  `${Number(n || 0) < 0 ? '-' : ''}$${Math.abs(Number(n || 0)).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const sum = (counts: Counts | null, statuses: OrderStatus[]) =>
+  statuses.reduce((acc, s) => acc + (counts?.[s] || 0), 0);
 
 /* ------------------------------------------------------------------ */
-/* Order-status donut palette (Apple system colors)                    */
+/* Nhóm trạng thái (khớp các tab của All Orders)                       */
 /* ------------------------------------------------------------------ */
 
-const STATUS_META: { key: OrderStatus; label: string; color: string }[] = [
-  { key: OrderStatusEnum.Pending, label: 'Pending', color: '#FF9F0A' },
-  { key: OrderStatusEnum.Processing, label: 'Processing', color: '#0071E3' },
-  { key: OrderStatusEnum.InProduction, label: 'In Production', color: '#5E5CE6' },
-  { key: OrderStatusEnum.InTransit, label: 'In Transit', color: '#32ADE6' },
-  { key: OrderStatusEnum.Delivered, label: 'Delivered', color: '#34C759' },
-  { key: OrderStatusEnum.Completed, label: 'Completed', color: '#248A3D' },
+const IN_PRODUCTION: OrderStatus[] = [
+  OrderStatus.InProduction,
+  OrderStatus.Produced,
+  OrderStatus.Packaging,
+  OrderStatus.PickupReady,
+  OrderStatus.ShipOut,
+  OrderStatus.ShipmentReceived,
+  OrderStatus.Manifest,
+  OrderStatus.USArrival,
+  OrderStatus.CarrierReceived,
+  OrderStatus.Pickup,
+];
+const IN_TRANSIT: OrderStatus[] = [
+  OrderStatus.PickedUp,
+  OrderStatus.PreTransit,
+  OrderStatus.InTransit,
+  OrderStatus.OutForDelivery,
+  OrderStatus.PartiallyDelivered,
+  OrderStatus.TrackingHold,
 ];
 
+const STATUS_GROUPS: { label: string; color: string; link: OrderStatus; statuses: OrderStatus[] }[] = [
+  { label: 'Pending', color: '#FF9F0A', link: OrderStatus.Pending, statuses: [OrderStatus.Pending, OrderStatus.Created, OrderStatus.Imported] },
+  { label: 'Processing', color: '#0071E3', link: OrderStatus.Processing, statuses: [OrderStatus.Processing] },
+  { label: 'In production', color: '#5E5CE6', link: OrderStatus.InProduction, statuses: IN_PRODUCTION },
+  { label: 'In transit', color: '#32ADE6', link: OrderStatus.InTransit, statuses: IN_TRANSIT },
+  { label: 'Delivered', color: '#34C759', link: OrderStatus.Delivered, statuses: [OrderStatus.Delivered, OrderStatus.Completed] },
+  { label: 'On hold', color: '#FFCC00', link: OrderStatus.OnHold, statuses: [OrderStatus.OnHold] },
+  { label: 'Artwork issues', color: '#FF375F', link: OrderStatus.NoArtwork, statuses: [OrderStatus.NoArtwork, OrderStatus.Unmatched, OrderStatus.ArtworkError] },
+  { label: 'Canceled', color: '#8E8E93', link: OrderStatus.Canceled, statuses: [OrderStatus.Canceled, OrderStatus.Rejected] },
+  { label: 'Refunded', color: '#AF52DE', link: OrderStatus.Refunded, statuses: [OrderStatus.Refunded, OrderStatus.PartiallyRefunded, OrderStatus.Returned] },
+];
+
+const ATTENTION: { label: string; hint: string; status: OrderStatus; icon: React.ReactNode }[] = [
+  { label: 'Missing artwork', hint: 'Add designs so production can start', status: OrderStatus.NoArtwork, icon: <ImageOff size={16} /> },
+  { label: 'Unmatched products', hint: 'Map these items to a HasaPrint product', status: OrderStatus.Unmatched, icon: <AlertTriangle size={16} /> },
+  { label: 'Artwork errors', hint: 'Fix the files flagged by our team', status: OrderStatus.ArtworkError, icon: <ImageOff size={16} /> },
+  { label: 'On hold', hint: 'Waiting on you before we continue', status: OrderStatus.OnHold, icon: <Clock size={16} /> },
+  { label: 'Tracking on hold', hint: 'Carrier needs attention', status: OrderStatus.TrackingHold, icon: <Truck size={16} /> },
+];
+
+const ordersLink = (status: OrderStatus) => `${PATHS.ALL_ORDER}?status=${status}`;
+
 /* ------------------------------------------------------------------ */
-/* Bento tiles (R7 — upgrate/hasaprint-redesign-plan.md)               */
+/* Khối giao diện                                                      */
 /* ------------------------------------------------------------------ */
 
-const tile = 'rounded-[22px] bg-surface-raised shadow-card';
+const card = 'rounded-[18px] border border-black/[0.06] bg-surface-raised shadow-card dark:border-white/[0.08]';
 
-function KpiTile({ label, value, icon, tint }: { label: string; value: React.ReactNode; icon: React.ReactNode; tint: string }) {
-  return (
-    <div className={cn(tile, 'flex min-h-[124px] flex-col justify-between p-5')}>
-      <span className={cn('flex', tint)}>{icon}</span>
-      <div className="min-w-0">
-        <p className="truncate text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink-primary">{value}</p>
-        <p className="mt-1.5 truncate text-[13px] text-ink-secondary">{label}</p>
-      </div>
-    </div>
-  );
-}
-
-function BalanceTile({ balance, totalSpent, className }: { balance: number; totalSpent?: number; className?: string }) {
-  const isDebt = balance < 0;
-  return (
-    <div className={cn(tile, 'relative flex min-h-[264px] flex-col justify-between overflow-hidden p-7 md:p-8', className)}>
-      {/* quầng xanh mờ góc phải — chỉ trang trí */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_100%_0%,rgba(41,151,255,0.16),transparent_55%)]" />
-      <div className="relative">
-        <p className="text-[17px] font-semibold text-ink-primary">Balance</p>
-        <p
-          className={cn(
-            'mt-3 text-[48px] font-bold leading-none tracking-[-0.03em] tabular-nums md:text-[56px]',
-            isDebt ? 'text-[#D70015] dark:text-[#FF6961]' : 'text-ink-primary',
-          )}
-        >
-          {isDebt ? '-' : ''}
-          {fmtMoney2(balance)}
-        </p>
-        <p className="mt-3 text-[14px] text-ink-secondary">
-          {isDebt ? 'Your balance is negative. Top up to keep orders moving.' : 'Available for new orders.'}
-        </p>
-      </div>
-      <div className="relative mt-8 flex flex-wrap items-center justify-between gap-3">
-        <Button asChild>
-          <Link to={PATHS.TOPUPS}>
-            Top up
-            <ArrowRight size={16} />
-          </Link>
-        </Button>
-        <p className="text-[13px] text-ink-tertiary">
-          Total spent <span className="font-semibold tabular-nums text-ink-secondary">{fmtMoney(totalSpent)}</span>
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function SectionTile({
-  title,
-  subtitle,
-  action,
-  children,
-  className,
+function KpiCard({
+  label,
+  value,
+  sub,
+  icon,
+  tint,
+  to,
 }: {
-  title: string;
-  subtitle?: string;
-  action?: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
+  label: string;
+  value: React.ReactNode;
+  sub: React.ReactNode;
+  icon: React.ReactNode;
+  tint: string;
+  to?: string;
 }) {
-  return (
-    <div className={cn(tile, 'p-6 md:p-7', className)}>
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-[21px] font-semibold tracking-[-0.02em] text-ink-primary">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-[13px] text-ink-tertiary">{subtitle}</p>}
-        </div>
-        {action}
+  const body = (
+    <div className={cn(card, 'flex h-full items-start justify-between gap-3 p-5 transition-all duration-300', to && 'hover:-translate-y-0.5 hover:shadow-pop')}>
+      <div className="min-w-0">
+        <p className="text-[13px] text-ink-secondary">{label}</p>
+        <p className="mt-2 truncate text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink-primary">{value}</p>
+        <p className="mt-2.5 truncate text-[12.5px] text-ink-tertiary">{sub}</p>
       </div>
-      {children}
+      <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl', tint)}>{icon}</span>
     </div>
+  );
+  return to ? (
+    <Link to={to} className="block h-full">
+      {body}
+    </Link>
+  ) : (
+    body
   );
 }
 
-function EmptyChart({ label }: { label: string }) {
+function Panel({ title, action, children, className }: { title: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <div className="flex h-[280px] flex-col items-center justify-center gap-2 text-ink-tertiary">
-      <Inbox className="h-8 w-8 opacity-60" />
-      <p className="text-sm">{label}</p>
-    </div>
+    <section className={cn(card, 'flex min-w-0 flex-col', className)}>
+      <header className="flex min-h-[56px] items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-3 dark:border-white/[0.08]">
+        <h2 className="text-[15px] font-semibold text-ink-primary">{title}</h2>
+        {action}
+      </header>
+      <div className="flex-1 p-5">{children}</div>
+    </section>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Chart tooltips                                                      */
-/* ------------------------------------------------------------------ */
-
-const tooltipShell =
-  'rounded-xl border border-black/[0.06] bg-popover px-3.5 py-2.5 text-popover-foreground shadow-pop dark:border-white/[0.08]';
-
-function LineTooltip({ active, payload, label }: any) {
+function ChartTooltip({ active, payload, metric }: any) {
   if (!active || !payload?.length) return null;
+  const d = payload[0].payload as DailyStat & { label: string };
   return (
-    <div className={tooltipShell}>
-      <p className="text-sm font-medium text-ink-primary">{label}</p>
-      <ul className="mt-1 space-y-1">
-        {payload.map((item: any, key: number) => (
-          <li key={key} className="flex items-center gap-2 text-sm text-ink-secondary">
-            <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
-            {`${upperCaseFistChar(item.name)}: `}
-            <span className="font-semibold tabular-nums text-ink-primary">{fmtCount(item.value)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function DonutTooltip({ active, payload }: any) {
-  if (!active || !payload?.length) return null;
-  const p = payload[0];
-  return (
-    <div className={tooltipShell}>
-      <p className="flex items-center gap-2 text-sm text-ink-secondary">
-        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: p.payload.color }} />
-        {p.name}
-        <span className="font-semibold tabular-nums text-ink-primary">{fmtCount(p.value)}</span>
+    <div className="rounded-xl border border-black/[0.06] bg-popover px-3 py-2 text-popover-foreground shadow-pop dark:border-white/[0.08]">
+      <p className="text-[12px] text-ink-tertiary">{dayjs(d.date).format('ddd, MMM D')}</p>
+      <p className="text-[14px] font-semibold tabular-nums text-ink-primary">
+        {metric === 'amount' ? fmtMoney(d.amount) : `${fmtCount(d.orders)} orders`}
       </p>
     </div>
   );
@@ -203,241 +161,275 @@ function DonutTooltip({ active, payload }: any) {
 /* ------------------------------------------------------------------ */
 
 export default function Home() {
-  const [orderStatistic, setOrderStatistic] = useState<
-    | (Record<OrderStatus, number> & {
-      total: number;
-      totalItem: number;
-      totalQuantity: number;
-      totalMoney: number;
-    })
-    | null
-  >(null);
-  const [orderStatisticChart, setOrderStatisticChart] = useState<any>([]);
-  const [productStatistic, setProductStatistic] = useState<any>({});
-  const [transactionStatistic, setTransactionStatistic] = useState<any>({});
-  const location = useLocation();
-  const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuthStore();
+  const [recent, setRecent] = useState<(Counts & { daily?: DailyStat[] }) | null>(null);
+  const [current, setCurrent] = useState<Counts | null>(null);
+  const [metric, setMetric] = useState<'orders' | 'amount'>('orders');
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  const to = searchParams.get('to') || dayjs().endOf('month').format('YYYY-MM-DD');
-  const from = searchParams.get('from') || dayjs().startOf('month').format('YYYY-MM-DD');
-  const storeId = searchParams.get('storeId') || '';
-  const chart = searchParams.get('type') || OrderStatisticChartType.Month;
+  const from = dayjs().subtract(29, 'day').format('YYYY-MM-DD');
+  const to = dayjs().format('YYYY-MM-DD');
 
-  const updateSearchParams = (key: string, value: string) => {
-    if (!value) {
-      searchParams.delete(key);
-      setSearchParams({ ...Object.fromEntries(searchParams) });
-    } else {
-      setSearchParams({ ...Object.fromEntries(searchParams), [key]: value });
-    }
-  };
-
-  const getQuery = (params?: any) => {
-    const paramsPrimary = { from, to, storeId, chart };
-    const query = { ...paramsPrimary, ...params };
-
-    return (
-      `?${query.from ? `&from=${query.from}` : ''}` +
-      `${query.to ? `&to=${query.to}` : ''}` +
-      `${query.storeId ? `&storeId=${query.storeId}` : ''}` +
-      `${query.providerCode ? `&providerCode=${query.providerCode}` : ''}` +
-      `${query.chart ? `&type=${query.chart}` : ''}`
-    );
-  };
-
-  const fetchStatisticOrders = async (query: string) => {
+  const fetchAll = useCallback(async () => {
+    setLoading(true);
     try {
-      const resp = await RepositoryRemote.order.getStatisticOrders(query);
-      setOrderStatistic(resp?.data.data);
+      const [r, c] = await Promise.all([
+        RepositoryRemote.order.getStatisticOrders(`?from=${from}&to=${to}&daily=true`),
+        RepositoryRemote.order.getStatisticOrders(''),
+      ]);
+      setRecent(r?.data.data);
+      setCurrent(c?.data.data);
+      setUpdatedAt(new Date());
     } catch (error) {
       handleAxiosError(error);
+    } finally {
+      setLoading(false);
     }
-  };
-
-  const fetchStatisticOrdersChart = async (query: string) => {
-    try {
-      const resp = await RepositoryRemote.order.getStatisticOrdersChart(query);
-      setOrderStatisticChart(resp?.data.data);
-    } catch (error) {
-      handleAxiosError(error);
-    }
-  };
-
-  const fetchStatisticProduct = async (query: string) => {
-    try {
-      const resp = await RepositoryRemote.product.statisticProducts(query);
-      setProductStatistic(resp?.data.data);
-    } catch (error) {
-      handleAxiosError(error);
-    }
-  };
-
-  const fetchStatisticTransaction = async (query: string) => {
-    const querySubmit = `${query}&status=${TransactionStatus.Pending}`;
-    try {
-      const resp = await RepositoryRemote.transactions.getStatistics(querySubmit);
-      setTransactionStatistic(resp?.data.data);
-    } catch (error) {
-      handleAxiosError(error);
-    }
-  };
-
-  const lastFetchedSearch = useRef<string | null>(null);
-  const hasFetchedInitial = useRef(false);
+  }, [from, to]);
 
   useEffect(() => {
-    if (lastFetchedSearch.current === location.search) return;
-    lastFetchedSearch.current = location.search;
-    fetchStatisticOrders(getQuery());
-    fetchStatisticOrdersChart(getQuery());
-  }, [location.search]);
+    fetchAll();
+  }, [fetchAll]);
 
-  useEffect(() => {
-    if (hasFetchedInitial.current) return;
-    hasFetchedInitial.current = true;
-    fetchStatisticProduct(getQuery());
-    fetchStatisticTransaction(getQuery());
-  }, []);
+  // 30 ngày liên tục (ngày không có đơn = 0)
+  const days = useMemo(() => {
+    const byDate = new Map((recent?.daily ?? []).map((d) => [d.date, d]));
+    return Array.from({ length: 30 }, (_, i) => {
+      const date = dayjs(from).add(i, 'day').format('YYYY-MM-DD');
+      const d = byDate.get(date);
+      return { date, label: dayjs(date).format('MMM D'), orders: d?.orders ?? 0, amount: d?.amount ?? 0 };
+    });
+  }, [recent, from]);
+  const ticks = days.filter((_, i) => (days.length - 1 - i) % 7 === 0).map((d) => d.label);
 
-  const handleChangeChart = (event: string) => {
-    updateSearchParams('type', event);
-  };
+  const total30 = Number(recent?.total || 0);
+  const today = days[days.length - 1]?.orders ?? 0;
+  const last7 = days.slice(-7).reduce((a, d) => a + d.orders, 0);
+  const amount30 = days.reduce((a, d) => a + d.amount, 0);
 
-  const handlePeriodChange = (nextFrom: string, nextTo: string) => {
-    setSearchParams({ ...Object.fromEntries(searchParams), from: nextFrom, to: nextTo });
-  };
+  const awaiting = sum(current, [OrderStatus.Processing]);
+  const inProduction = sum(current, IN_PRODUCTION);
+  const inTransit = sum(current, IN_TRANSIT);
+  const delivered30 = sum(recent, [OrderStatus.Delivered, OrderStatus.Completed]);
+  const balance = profile?.balance ?? 0;
+
+  const attention = ATTENTION.map((a) => ({ ...a, count: current?.[a.status] || 0 })).filter((a) => a.count > 0);
+  const attentionTotal = attention.reduce((a, x) => a + x.count, 0);
+
+  const groups = STATUS_GROUPS.map((g) => ({ ...g, count: sum(current, g.statuses) }));
+  const groupsTotal = groups.reduce((a, g) => a + g.count, 0);
 
   const role = profile?.role?.name as RoleType | undefined;
-  const isManager = (role === RoleType.Admin || role === RoleType.SuperAdmin) || role === RoleType.Manager;
-
-  const kpis = [
-    { label: 'All Orders', value: fmtCount(orderStatistic?.total), icon: <ClipboardList size={22} />, tint: 'text-primary-600 dark:text-primary-400' },
-    { label: 'Revenue', value: fmtMoney(orderStatistic?.totalMoney), icon: <CircleDollarSign size={22} />, tint: 'text-[#34C759]' },
-    { label: 'All Items', value: fmtCount(orderStatistic?.totalItem), icon: <ShoppingBag size={22} />, tint: 'text-[#5E5CE6] dark:text-[#7D7AFF]' },
-    { label: 'Quantity', value: fmtCount(orderStatistic?.totalQuantity), icon: <Layers size={22} />, tint: 'text-[#32ADE6]' },
-    { label: 'Products', value: fmtCount(productStatistic.total), icon: <Package size={22} />, tint: 'text-[#FF9F0A]' },
-    { label: 'Pending Topups', value: fmtCount(transactionStatistic.total), icon: <WalletCards size={22} />, tint: 'text-[#FF375F]' },
-  ];
-
-  const statusData = STATUS_META.map((m) => ({
-    name: m.label,
-    value: orderStatistic?.[m.key] || 0,
-    color: m.color,
-  })).filter((d) => d.value > 0);
-  const statusTotal = statusData.reduce((sum, d) => sum + d.value, 0);
+  const isManager = role === RoleType.Admin || role === RoleType.SuperAdmin || role === RoleType.Manager;
 
   const hour = new Date().getHours();
   const daypart = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
-  const givenName = profile?.fullName?.trim().split(' ').pop();
+  const bubble = !current
+    ? 'Checking on your orders…'
+    : balance < 0
+      ? 'Your balance is negative — top up so orders keep flying.'
+      : attentionTotal > 0
+        ? `${fmtCount(attentionTotal)} order${attentionTotal > 1 ? 's' : ''} need${attentionTotal > 1 ? '' : 's'} you. Let's get them airborne!`
+        : 'All clear! Nothing is waiting — smooth flying today.';
 
   return (
     <PageShell
-      title={`Good ${daypart}${givenName ? `, ${givenName}` : ''}.`}
-      description="Your studio at a glance — orders, revenue, and what's moving right now."
-      filters={<PeriodRangeBar from={from} to={to} onChange={handlePeriodChange} />}
+      eyebrow={
+        <span className="flex items-center gap-2.5 text-[13px] font-medium">
+          {role && (
+            <span className="rounded-full bg-primary-50 px-2.5 py-0.5 text-[12px] font-semibold text-primary-700 dark:bg-primary-400/15 dark:text-primary-300">
+              {role}
+            </span>
+          )}
+          <span className="text-ink-tertiary">{dayjs().format('dddd, MMMM D, YYYY')}</span>
+        </span>
+      }
+      title={`Good ${daypart}${profile?.fullName ? `, ${profile.fullName}` : ''}`}
+      actions={
+        <div className="flex items-end gap-3">
+          <div className="hidden items-end gap-1 md:flex">
+            <p className="relative mb-6 max-w-[240px] rounded-2xl rounded-br-md border border-black/[0.06] bg-surface-raised px-3.5 py-2 text-[12.5px] leading-snug text-ink-secondary shadow-card dark:border-white/[0.08]">
+              {bubble}
+            </p>
+            <img src={LogoMark} alt="" className="h-20 w-20 select-none dark:hidden" />
+            <img src={LogoMarkDark} alt="" className="hidden h-20 w-20 select-none dark:block" />
+          </div>
+          <button
+            type="button"
+            onClick={fetchAll}
+            disabled={loading}
+            className="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-black/[0.08] bg-surface-raised px-4 text-[13px] font-medium text-ink-primary transition-colors hover:border-primary-300 disabled:opacity-60 dark:border-white/[0.12]"
+          >
+            <RefreshCw size={15} className={cn(loading && 'animate-spin')} />
+            {updatedAt ? `Updated ${dayjs(updatedAt).format('hh:mm A')}` : 'Loading…'}
+          </button>
+        </div>
+      }
       contentClassName="gap-4"
     >
-      {/* Hàng 1: số dư + lưới KPI */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <BalanceTile balance={profile?.balance ?? 0} totalSpent={profile?.totalSpent} className="lg:col-span-5" />
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:col-span-7">
-          {kpis.map((k) => (
-            <KpiTile key={k.label} {...k} />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard
+          label="Orders · 30 days"
+          value={fmtCount(total30)}
+          sub={`Today ${fmtCount(today)} · 7 days ${fmtCount(last7)}`}
+          icon={<ShoppingCart size={19} />}
+          tint="bg-primary-50 text-primary-600 dark:bg-primary-400/15 dark:text-primary-400"
+          to={PATHS.ALL_ORDER}
+        />
+        <KpiCard
+          label="In progress"
+          value={fmtCount(awaiting + inProduction)}
+          sub={`Awaiting production ${fmtCount(awaiting)} · In production ${fmtCount(inProduction)}`}
+          icon={<Factory size={19} />}
+          tint="bg-[#5E5CE6]/10 text-[#5E5CE6] dark:text-[#7D7AFF]"
+          to={ordersLink(OrderStatus.InProduction)}
+        />
+        <KpiCard
+          label="On the way"
+          value={fmtCount(inTransit)}
+          sub={`Delivered ${fmtCount(delivered30)} in 30 days`}
+          icon={<Truck size={19} />}
+          tint="bg-[#32ADE6]/10 text-[#32ADE6]"
+          to={ordersLink(OrderStatus.InTransit)}
+        />
+        <KpiCard
+          label="Balance"
+          value={<span className={cn(balance < 0 && 'text-[#D70015] dark:text-[#FF6961]')}>{fmtMoney(balance)}</span>}
+          sub={`Spent ${fmtMoney(Number(recent?.totalMoney || 0))} in 30 days`}
+          icon={<Wallet size={19} />}
+          tint="bg-[#34C759]/10 text-[#248A3D] dark:text-[#30D158]"
+          to={PATHS.TOPUPS}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Panel
+          title="Last 30 days"
+          className="lg:col-span-2"
+          action={
+            <Segmented
+              size="small"
+              value={metric}
+              onChange={(v: string) => setMetric(v as 'orders' | 'amount')}
+              options={[
+                { label: 'Orders', value: 'orders' },
+                { label: 'Amount', value: 'amount' },
+              ]}
+            />
+          }
+        >
+          <p className="text-[13px] text-ink-secondary">
+            {metric === 'orders' ? 'Orders created: ' : 'Amount spent: '}
+            <span className="font-semibold tabular-nums text-ink-primary">
+              {metric === 'orders' ? fmtCount(total30) : fmtMoney(amount30)}
+            </span>
+          </p>
+          <div className="mt-3 h-[240px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={days} margin={{ top: 8, right: 0, left: 0, bottom: 0 }} barCategoryGap="18%">
+                <XAxis
+                  dataKey="label"
+                  ticks={ticks}
+                  interval={0}
+                  axisLine={false}
+                  tickLine={false}
+                  tick={{ fill: '#8E8E93', fontSize: 11 }}
+                />
+                <Tooltip cursor={{ fill: 'rgba(0,113,227,0.06)' }} content={<ChartTooltip metric={metric} />} />
+                <Bar dataKey={metric} fill="#0071E3" fillOpacity={0.75} radius={[6, 6, 0, 0]} maxBarSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </Panel>
+
+        <Panel title="Needs attention">
+          {balance < 0 && (
+            <Link
+              to={PATHS.TOPUPS}
+              className="mb-2 flex items-center gap-3 rounded-xl bg-[#FF3B30]/[0.08] px-3.5 py-3 text-[13px] text-[#D70015] transition-colors hover:bg-[#FF3B30]/[0.12] dark:text-[#FF6961]"
+            >
+              <Wallet size={16} />
+              <span className="flex-1">Negative balance — top up to resume production</span>
+              <ArrowRight size={14} />
+            </Link>
+          )}
+          {attention.length ? (
+            <ul className="space-y-2">
+              {attention.map((a) => (
+                <li key={a.status}>
+                  <Link
+                    to={ordersLink(a.status)}
+                    className="group flex items-center gap-3 rounded-xl border border-black/[0.06] px-3.5 py-3 transition-colors hover:border-primary-300 hover:bg-primary-50/50 dark:border-white/[0.08] dark:hover:bg-primary-400/10"
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FF9F0A]/10 text-[#C93400] dark:text-[#FFB340]">
+                      {a.icon}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium text-ink-primary">{a.label}</span>
+                      <span className="block truncate text-[12px] text-ink-tertiary">{a.hint}</span>
+                    </span>
+                    <span className="text-[15px] font-semibold tabular-nums text-ink-primary">{fmtCount(a.count)}</span>
+                    <ArrowRight size={14} className="text-ink-tertiary transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            balance >= 0 && (
+              <p className="flex items-center gap-2 rounded-xl bg-[#34C759]/10 px-3.5 py-3 text-[13px] font-medium text-[#248A3D] dark:text-[#30D158]">
+                <CircleCheck size={16} />
+                All clear — nothing is waiting.
+              </p>
+            )
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        title="Orders by status"
+        action={
+          <Link to={PATHS.ALL_ORDER} className="flex items-center gap-1 text-[13px] font-medium text-primary-600 hover:underline dark:text-primary-400">
+            Open Orders
+            <ArrowRight size={14} />
+          </Link>
+        }
+      >
+        <div className="flex h-2 w-full overflow-hidden rounded-full bg-black/[0.05] dark:bg-white/[0.08]">
+          {groupsTotal > 0 &&
+            groups
+              .filter((g) => g.count > 0)
+              .map((g) => (
+                <span
+                  key={g.label}
+                  className="h-full transition-[width] duration-700 ease-apple"
+                  style={{ width: `${(g.count / groupsTotal) * 100}%`, background: g.color }}
+                  title={`${g.label}: ${fmtCount(g.count)}`}
+                />
+              ))}
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {groups.map((g) => (
+            <Link
+              key={g.label}
+              to={ordersLink(g.link)}
+              className={cn(
+                'flex items-center gap-2.5 rounded-xl border border-black/[0.06] px-3.5 py-2.5 text-[13.5px] transition-colors hover:border-primary-300 dark:border-white/[0.08]',
+                g.count ? 'text-ink-primary' : 'text-ink-tertiary',
+              )}
+            >
+              <span className={cn('h-2 w-2 shrink-0 rounded-full', !g.count && 'opacity-50')} style={{ background: g.color }} />
+              <span className="flex-1 truncate">{g.label}</span>
+              <span className={cn('tabular-nums', g.count && 'font-semibold')}>{fmtCount(g.count)}</span>
+            </Link>
           ))}
         </div>
-      </div>
-
-      {/* Hàng 2: tăng trưởng + phân bố trạng thái */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <SectionTile
-          title="Order Growth"
-          subtitle="Orders placed over the selected period"
-          className="min-w-0 lg:col-span-8"
-          action={<Segmented size="small" options={chartOptions} value={chart} onChange={handleChangeChart} />}
-        >
-          {orderStatisticChart?.length ? (
-            <ResponsiveContainer width="100%" height={320}>
-              <AreaChart data={orderStatisticChart} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="orderGrowthFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#0071E3" stopOpacity={0.18} />
-                    <stop offset="100%" stopColor="#0071E3" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="rgba(142,142,147,0.2)" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#8E8E93', fontSize: 12 }} minTickGap={16} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#8E8E93', fontSize: 12 }} allowDecimals={false} />
-                <Tooltip cursor={{ stroke: '#86BFFF', strokeWidth: 1 }} content={<LineTooltip />} />
-                <Area
-                  type="monotone"
-                  dataKey="orders"
-                  stroke="#0071E3"
-                  strokeWidth={2}
-                  fill="url(#orderGrowthFill)"
-                  dot={false}
-                  activeDot={{ r: 5, strokeWidth: 2, stroke: '#fff', fill: '#0071E3' }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          ) : (
-            <EmptyChart label="No order data for this period" />
-          )}
-        </SectionTile>
-
-        <SectionTile title="Status Mix" subtitle="Distribution across key statuses" className="lg:col-span-4">
-          {statusData.length ? (
-            <div className="flex flex-col items-center gap-6">
-              <div className="relative h-[200px] w-[200px] shrink-0">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={statusData}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius={72}
-                      outerRadius={96}
-                      paddingAngle={2}
-                      cornerRadius={4}
-                      stroke="none"
-                    >
-                      {statusData.map((d) => (
-                        <Cell key={d.name} fill={d.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<DonutTooltip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-[32px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink-primary">
-                    {fmtCount(statusTotal)}
-                  </span>
-                  <span className="mt-1 text-[13px] text-ink-secondary">Orders</span>
-                </div>
-              </div>
-              <ul className="w-full space-y-2.5">
-                {statusData.map((d) => (
-                  <li key={d.name} className="flex items-center gap-3 text-[14px]">
-                    <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
-                    <span className="truncate text-ink-secondary">{d.name}</span>
-                    <span className="ml-auto font-semibold tabular-nums text-ink-primary">{fmtCount(d.value)}</span>
-                    <span className="w-10 text-right text-[12px] tabular-nums text-ink-tertiary">
-                      {statusTotal ? Math.round((d.value / statusTotal) * 100) : 0}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <EmptyChart label="No status data for this period" />
-          )}
-        </SectionTile>
-      </div>
+      </Panel>
 
       {isManager && (
-        <SectionTile title="Top Selling Products" subtitle="Best performers in this period">
-          <TopSellingProductsTable query={getQuery()} />
-        </SectionTile>
+        <Panel title="Top selling products · 30 days">
+          <TopSellingProductsTable query={`?from=${from}&to=${to}`} />
+        </Panel>
       )}
     </PageShell>
   );

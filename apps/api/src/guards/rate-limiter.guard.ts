@@ -18,6 +18,13 @@ export class RateLimiterGuard implements CanActivate {
     const response = context.switchToHttp().getResponse() as FastifyReply;
 
     const token: string = request.headers.authorization?.split(' ')[1];
+
+    // Route public gọi không token (khách chưa đăng nhập): không có session/user để đếm — tránh dồn mọi khách vào
+    // chung 1 bucket "undefined"; giới hạn theo IP đã có ở ThrottlerGuard toàn cục.
+    if (!token || request.user?.[Symbol.for('isPublic')]) {
+      return true;
+    }
+
     const userId: string = request.user._id as string;
 
     if ((request.user as UserDocument).rateLimitBypass) {

@@ -22,8 +22,12 @@ import {
   LoginDto,
   LoginResDto,
   myNanoid,
+  GoogleLoginDto,
   RegisterDto,
+  RegisterResDto,
   ResDto,
+  ResendVerifyCodeDto,
+  VerifyEmailDto,
   RoleType,
   Status,
 } from 'shared';
@@ -243,39 +247,91 @@ export class AuthController {
     };
   }
 
-  // @Post('/register')
-  // @ApiOperation({
-  //   summary: 'register',
-  // })
-  // @HttpCode(HttpStatus.OK)
-  // @ApiOkResponse({
-  //   type: RegisterDto,
-  // })
-  // async register(
-  //   @Body()
-  //   registerDto: RegisterDto,
-  // ): Promise<CreateUserResDto> {
-  //   this.logger.info({
-  //     message: JSON.stringify({
-  //       action: 'register',
-  //       method: 'POST',
-  //       url: '/register',
-  //       message: 'Register',
-  //       query: registerDto,
-  //     }),
-  //   });
-  //
-  //   const { password, passwordConfirm } = registerDto;
-  //
-  //   if (password !== passwordConfirm) {
-  //     throw new HttpException('Passwords do not match', HttpStatus.BAD_REQUEST);
-  //   }
-  //
-  //   return {
-  //     success: true,
-  //     data: await this.userService.register(registerDto),
-  //   };
-  // }
+  @Post('register')
+  @Throttle({ default: { limit: 10, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Self sign-up with email + password (sends a verify code)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: RegisterResDto })
+  async register(@Body() registerDto: RegisterDto, @ClientIp() ip: string): Promise<RegisterResDto> {
+    this.logger.info({
+      message: JSON.stringify({
+        action: 'register',
+        method: 'POST',
+        url: '/auth/register',
+        body: { email: registerDto.email, fullName: registerDto.fullName, refCode: registerDto.refCode },
+      }),
+    });
+
+    await this.authService.verifyTurnstile(registerDto.turnstileToken, ip);
+    const user = await this.userService.register(registerDto);
+    await this.authService.sendVerifyCode(user.email, registerDto.fullName);
+
+    return { success: true, data: { email: user.email, needVerify: true } };
+  }
+
+  @Post('verify-email')
+  @Throttle({ default: { limit: 20, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Verify sign-up email with the 6-digit code, then sign in' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: LoginResDto })
+  async verifyEmail(@Body() verifyEmailDto: VerifyEmailDto): Promise<LoginResDto> {
+    this.logger.info({
+      message: JSON.stringify({ action: 'verifyEmail', method: 'POST', url: '/auth/verify-email', email: verifyEmailDto.email }),
+    });
+
+    const user = await this.authService.verifyEmailCode(verifyEmailDto.email, verifyEmailDto.code);
+
+    return this.issueLogin(user);
+  }
+
+  @Post('resend-verify-code')
+  @Throttle({ default: { limit: 5, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Resend the sign-up verify code' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: ResDto })
+  async resendVerifyCode(@Body() resendDto: ResendVerifyCodeDto, @ClientIp() ip: string): Promise<ResDto> {
+    this.logger.info({
+      message: JSON.stringify({ action: 'resendVerifyCode', method: 'POST', url: '/auth/resend-verify-code', email: resendDto.email }),
+    });
+
+    await this.authService.verifyTurnstile(resendDto.turnstileToken, ip);
+    const user = await this.userService.findByIdOrUsernameOrEmail({ email: resendDto.email.toLowerCase().trim() });
+
+    // Không tiết lộ email có tồn tại hay không
+    if (user?.emailVerified === false) {
+      await this.authService.sendVerifyCode(user.email, user.fullName);
+    }
+
+    return { success: true, data: [] };
+  }
+
+  @Post('google')
+  @Throttle({ default: { limit: 30, ttl: 900_000 } })
+  @ApiOperation({ summary: 'Sign in / sign up with Google' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: LoginResDto })
+  async googleLogin(@Body() googleLoginDto: GoogleLoginDto): Promise<LoginResDto> {
+    this.logger.info({
+      message: JSON.stringify({ action: 'googleLogin', method: 'POST', url: '/auth/google', refCode: googleLoginDto.refCode }),
+    });
+
+    const user = await this.authService.loginWithGoogle(googleLoginDto);
+
+    return this.issueLogin(user);
+  }
+
+  private async issueLogin(user: UserDocument): Promise<LoginResDto> {
+    const token = await this.authService.createAccessToken({
+      userId: user._id.toString(),
+      role: user.role!.name,
+      sessionId: myNanoid(),
+    });
+
+    // @ts-expect-error password
+    delete user.password;
+
+    return { userId: user._id.toString(), accessToken: token.accessToken, user };
+  }
 
   @Get('/me')
   @Auth()

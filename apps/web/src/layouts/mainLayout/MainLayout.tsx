@@ -82,7 +82,7 @@ function MainLayout() {
   }, [exist]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col overflow-x-clip">
       <TopNav />
       <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 md:px-8 pt-6 pb-10 md:pt-10 md:pb-16">
         <AnimatePresence mode="wait" initial={false}>

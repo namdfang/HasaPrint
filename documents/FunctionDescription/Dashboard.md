@@ -1,95 +1,48 @@
-# Dashboard (Overview) — Function Description
+# Dashboard — Function Description
 
 > **File:** `apps/web/src/pages/home/index.tsx`
-> **Route:** `/dashboard` (`PATHS.HOME`)
+> **Route:** `/dashboard` (`PATHS.HOME`) — mục menu **Dashboard** (`menuConfig.tsx`, trước đây tên "Overview")
 
 ---
 
 ## 1. Overview
 
-Trang **Overview** là dashboard mặc định sau khi đăng nhập. Tổng hợp hoạt động fulfillment và hiệu suất đơn hàng theo khoảng thời gian chọn ở đầu trang. Dùng `PageShell` v2 (title + description + slot `filters`) và bố cục **lưới tile (bento) kiểu apple.com** (tile `rounded-[22px] bg-surface-raised shadow-card`) — làm lại ở R7 của `upgrate/hasaprint-redesign-plan.md`.
+Dashboard mặc định sau khi đăng nhập (làm lại ở R17 của `upgrate/hasaprint-redesign-plan.md`, bố cục theo mẫu dashboard seller người dùng gửi, giữ tông xanh). Khung thời gian **cố định 30 ngày gần nhất** (hôm nay − 29 → hôm nay), không còn `PeriodRangeBar`.
 
-Header cá nhân hóa: title là lời chào theo giờ (`Good morning/afternoon/evening, {tên}.` — tên riêng lấy từ token cuối của `profile.fullName`, chữ thường không gradient); description: "Your studio at a glance — orders, revenue, and what's moving right now."
+Header (`PageShell`):
+- Eyebrow: chip vai trò (`profile.role.name`, nền xanh nhạt) + ngày hiện tại `dddd, MMMM D, YYYY`.
+- Title: `Good morning/afternoon/evening, {profile.fullName}`.
+- Actions: **mascot** = logo mark HasaPrint động (quả cầu + máy bay, `hasaprint-mark(-dark).svg`, 80px) kèm bong bóng thoại (chỉ ≥ md) — nội dung theo tình trạng: đang tải / số dư âm / có N đơn cần xử lý / "All clear!"; nút viên **Updated hh:mm A** (icon `RefreshCw`, quay khi đang tải) bấm để tải lại toàn bộ số liệu.
 
-> Có một dashboard riêng cho manager tại `/dashboard-manager` (`pages/home/manager.tsx`) — xem mục 6. Trang Overview này **không** có các chart chuyên sâu của manager (Total Paid by Time, Order by Provider, Top Selling Pie, Order Stats Range, Order Status Summary).
-
----
-
-## 2. Bộ lọc thời gian — `PeriodRangeBar`
-
-> **File:** `apps/web/src/components/home/PeriodRangeBar.tsx`
-
-Thanh chọn kỳ nằm full-width dưới tiêu đề (slot `filters` của PageShell), thay cho RangePicker cũ:
-- Preset dạng **segmented control kiểu iOS** (track xám bo tròn, preset active là viên trắng có bóng): Today · Yesterday · This week · Last week · This month · Last month · This year · Last year. Luôn 1 hàng; màn hẹp thì **cuộn ngang** (không xếp dọc).
-- Viên ngày bên phải (`YYYY-MM-DD – YYYY-MM-DD`) + icon `CalendarClock` (mobile: xuống dòng dưới preset). Bấm vào mở `Calendar` 2 tháng (`mode="range"`, `showOutsideDays={false}`) để chọn range tùy ý; khi đang custom (không trùng preset nào), viên ngày chuyển nền xanh chữ trắng.
-- Dùng chung ở Overview, All Orders, Wallet, Payments, Manager Dashboard.
-- State lưu ở URL query `from`/`to` qua `useSearchParams`. Tuần bắt đầu **Chủ nhật** (mặc định dayjs).
-- Component độc lập, KHÔNG đụng compat `RangePicker` (vẫn dùng ở các trang filter khác).
+> Có một dashboard riêng cho manager tại `/dashboard-manager` (`pages/home/manager.tsx`) — xem mục 6.
 
 ---
 
-## 3. Nội dung trang
+## 2. Nội dung trang
 
-Thứ tự render (chỉ hiển thị chỉ số có dữ liệu thật, số format nghìn qua `Intl.NumberFormat('en-US')`):
+Card chung: `rounded-[18px] border bg-surface-raised shadow-card`. Số format `Intl.NumberFormat('en-US')`, tiền `$1,234.00`.
 
-1. **Hàng 1** (desktop 5/12 + 7/12):
-   - **Tile Balance**: số dư lớn 48–56px từ `profile.balance` (âm → đỏ + câu nhắc nạp tiền), nút viên **Top up** → `PATHS.TOPUPS`, "Total spent" (`profile.totalSpent`) góc dưới phải. Không gọi API riêng (profile đã được `MainLayout` làm mới qua `auth.getMe`).
-   - **Lưới 6 tile KPI** (3×2; mobile 2 cột): All Orders · Revenue (`# Dashboard (Overview) — Function Description
-
-> **File:** `apps/web/src/pages/home/index.tsx`
-> **Route:** `/dashboard` (`PATHS.HOME`)
-
----
-
-## 1. Overview
-
-Trang **Overview** là dashboard mặc định sau khi đăng nhập. Tổng hợp hoạt động fulfillment và hiệu suất đơn hàng theo khoảng thời gian chọn ở đầu trang. Dùng `PageShell` v2 (title + description + slot `filters`) và bố cục **lưới tile (bento) kiểu apple.com** (tile `rounded-[22px] bg-surface-raised shadow-card`) — làm lại ở R7 của `upgrate/hasaprint-redesign-plan.md`.
-
-Header cá nhân hóa: title là lời chào theo giờ (`Good morning/afternoon/evening, {tên}.` — tên riêng lấy từ token cuối của `profile.fullName`, chữ thường không gradient); description: "Your studio at a glance — orders, revenue, and what's moving right now."
-
-> Có một dashboard riêng cho manager tại `/dashboard-manager` (`pages/home/manager.tsx`) — xem mục 6. Trang Overview này **không** có các chart chuyên sâu của manager (Total Paid by Time, Order by Provider, Top Selling Pie, Order Stats Range, Order Status Summary).
+1. **4 KPI** (xl 4 cột, sm 2, mobile 1; card là link, hover nhấc nhẹ):
+   - **Orders · 30 days** = `recent.total`; phụ "Today X · 7 days Y" (từ `daily`) → All Orders.
+   - **In progress** = Awaiting production (`Processing`) + In production (nhóm `IN_PRODUCTION`: InProduction, Produced, Packaging, PickupReady, ShipOut, ShipmentReceived, Manifest, USArrival, CarrierReceived, Pickup) — số **hiện tại toàn thời gian** → All Orders `?status=InProduction`.
+   - **On the way** = nhóm `IN_TRANSIT` (PickedUp, PreTransit, InTransit, OutForDelivery, PartiallyDelivered, TrackingHold) hiện tại; phụ "Delivered N in 30 days" (Delivered + Completed trong 30 ngày) → `?status=InTransit`.
+   - **Balance** = `profile.balance` (âm → đỏ); phụ "Spent $X in 30 days" (`recent.totalMoney`) → Top up.
+2. **Last 30 days** (2/3) — bar chart recharts, cột xanh `#0071E3` bo góc trên, đủ 30 ngày (ngày trống = 0), nhãn trục mỗi 7 ngày tính lùi từ hôm nay; **Segmented Orders / Amount** đổi chỉ số; dòng tổng "Orders created: N" / "Amount spent: $X"; tooltip ngày + giá trị.
+3. **Needs attention** (1/3) — dòng link tới All Orders theo status cho các trạng thái cần seller xử lý có số > 0: Missing artwork (`NoArtwork`), Unmatched products, Artwork errors (`ArtworkError`), On hold, Tracking on hold; số dư âm thêm dòng đỏ → Top up. Không có gì → ô xanh lá "All clear — nothing is waiting."
+4. **Orders by status** — thanh màu xếp chồng theo tỉ lệ + lưới 9 ô (lg 3 cột) link `?status=`: Pending (+Created, Imported) · Processing · In production · In transit · Delivered (+Completed) · On hold · Artwork issues (NoArtwork, Unmatched, ArtworkError) · Canceled (+Rejected) · Refunded (+PartiallyRefunded, Returned). Ô = 0 hiện mờ. Link "Open Orders →".
+5. **Top selling products · 30 days** — chỉ Admin/SuperAdmin/Manager (`isManager`).
 
 ---
 
-## 2. Bộ lọc thời gian — `PeriodRangeBar`
+## 3. Data fetching
 
-> **File:** `apps/web/src/components/home/PeriodRangeBar.tsx`
+Hai call song song tới `order.getStatisticOrders` (`GET /orders/statistic`), chạy khi mount và khi bấm nút Updated:
+- `?from={hôm nay−29}&to={hôm nay}&daily=true` → `recent`: tổng 30 ngày, `totalMoney`, đếm status trong 30 ngày, và `daily: [{ date: 'YYYY-MM-DD', orders, amount }]`.
+- không query → `current`: đếm status toàn thời gian (cho In progress, On the way, Needs attention, Orders by status).
 
-Thanh chọn kỳ nằm full-width dưới tiêu đề (slot `filters` của PageShell), thay cho RangePicker cũ:
-- Preset dạng **segmented control kiểu iOS** (track xám bo tròn, preset active là viên trắng có bóng): Today · Yesterday · This week · Last week · This month · Last month · This year · Last year. Luôn 1 hàng; màn hẹp thì **cuộn ngang** (không xếp dọc).
-- Viên ngày bên phải (`YYYY-MM-DD – YYYY-MM-DD`) + icon `CalendarClock` (mobile: xuống dòng dưới preset). Bấm vào mở `Calendar` 2 tháng (`mode="range"`, `showOutsideDays={false}`) để chọn range tùy ý; khi đang custom (không trùng preset nào), viên ngày chuyển nền xanh chữ trắng.
-- Dùng chung ở Overview, All Orders, Wallet, Payments, Manager Dashboard.
-- State lưu ở URL query `from`/`to` qua `useSearchParams`. Tuần bắt đầu **Chủ nhật** (mặc định dayjs).
-- Component độc lập, KHÔNG đụng compat `RangePicker` (vẫn dùng ở các trang filter khác).
+**Tham số `daily`** (`GetOrderStatisticsZod`, `BooleanZod`): khi `true`, `OrderService.getStatistics` thêm facet `daily` — `$group` theo `$dateToString('%Y-%m-%d', createdAt)` (**ngày UTC**, khớp `applyDateFilters`), `orders` = số đơn, `amount` = Σ `total` với cùng điều kiện của `totalMoney` (`isPaid` và status ∉ Pending/Canceled/Refunded). Kiểu trả về `OrderStatistics` (`packages/shared/dtos/order.dto.ts`). Không truyền `daily` → response như cũ.
 
----
-
-## 3. Nội dung trang
-
-Thứ tự render (chỉ hiển thị chỉ số có dữ liệu thật, số format nghìn qua `Intl.NumberFormat('en-US')`):
-
-) · All Items · Quantity — từ `orderStatistic`; Products (`productStatistic.total`) · Pending Topups (`transactionStatistic.total`). Mỗi tile: icon màu hệ thống Apple, số 28px, nhãn 13px.
-2. **Hàng 2** (8/12 + 4/12):
-   - **Order Growth:** Area chart (recharts) nét xanh `#0071E3` 2px, nền gradient xanh nhạt, lưới ngang mảnh; **Segmented** Year/Quarter/Month/Week (ghi vào query `type`, giá trị lấy từ URL). Data từ `orderStatisticChart`.
-   - **Status Mix (donut):** dựng từ `orderStatistic` theo `STATUS_META` (Pending, Processing, InProduction, InTransit, Delivered, Completed — màu hệ thống Apple), lọc bỏ status = 0; tâm hiện tổng đơn, legend bên dưới kèm số + %. **Không gọi API riêng.**
-3. **Top Selling Products** (chỉ Admin/Manager) — tile full width.
-4. Empty state (`Inbox`) khi chart không có data.
-
-Phân quyền: donut/hero/order-growth cho mọi role; **Top Selling** chỉ `Admin`/`Manager` (`isManager`).
-
----
-
-## 4. Data fetching (đã tối ưu)
-
-`index.tsx` gọi đúng 4 API nuôi UI đang hiển thị, không có call thừa:
-- `order.getStatisticOrders` → `orderStatistic` (hero + donut)
-- `order.getStatisticOrdersChart` → `orderStatisticChart` (Order Growth) — refetch khi `location.search` đổi
-- `product.statisticProducts` → `productStatistic` (tile Products)
-- `transactions.getStatistics` (status=Pending) → `transactionStatistic` (tile Pending Topups)
-
-Top Selling tự fetch nội bộ (`order.getTopSellingProducts`) và refetch theo prop `query`.
-
-Các chart đã bỏ (Total Paid by Time, Order Count by Provider, Top Selling PieChart, Order Status Range, Order Status by Day) từng tự fetch khi mount → gỡ khỏi trang = **0 call**. Các file component vẫn giữ vì `manager.tsx` còn dùng.
+Balance lấy từ `profile` (MainLayout đã làm mới qua `auth.getMe`). Top Selling tự fetch (`order.getTopSellingProducts`) theo prop `query`.
 
 ---
 

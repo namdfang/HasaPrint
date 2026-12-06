@@ -1,6 +1,7 @@
 /* eslint-disable prettier/prettier */
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import axios from 'axios';
+import { randomBytes } from 'node:crypto';
 import { convertEndDate, convertStartDate, generateHash, UserNotFoundException, validateHash } from 'core';
 import type { FilterQuery } from 'mongoose';
 import type {
@@ -18,7 +19,17 @@ import type {
   UpdateUserDto,
   UserLog,
 } from 'shared';
-import { ChangePasswordZod, CODE_LENGTH, NotificationType, RoleType, Status, StoreType, UserLogType } from 'shared';
+import {
+  AuthProvider,
+  ChangePasswordZod,
+  CODE_LENGTH,
+  NotificationType,
+  RoleType,
+  Status,
+  StoreType,
+  UserLogType,
+  WELCOME_DISCOUNT_ORDERS,
+} from 'shared';
 import { Logger } from 'winston';
 import * as XLSX from 'xlsx';
 
@@ -354,60 +365,108 @@ export class UserService {
     return newUser;
   }
 
+  /**
+   * Đăng ký email + mật khẩu: tạo Seller (không phòng ban), emailVerified=false (phải nhập mã mới login được).
+   * Email đã đăng ký nhưng chưa xác thực -> cập nhật lại tên/mật khẩu để người dùng làm lại.
+   */
   async register(registerDto: RegisterDto): Promise<UserDocument> {
-    const existingUser = await this.userRepository.findOne({
-      email: registerDto.email,
-    });
+    const email = registerDto.email.toLowerCase().trim();
+    const existingUser = await this.userRepository.findOne({ email });
 
-    if (existingUser) {
+    if (existingUser && existingUser.emailVerified !== false) {
       throw new BadRequestException('Email already registered');
     }
 
-    const password: string = registerDto.password; // generateRandomPassword(16);
-    const passwordHash = generateHash(password);
-    const role = await this.roleRepository.findOne({ name: RoleType.SellerManager });
+    const referrerId = await this.resolveReferrerId(registerDto.refCode);
+    const passwordHash = generateHash(registerDto.password);
 
-    let referrer;
+    if (existingUser) {
+      await this.userRepository.updateOne(
+        { _id: existingUser._id },
+        { $set: { fullName: registerDto.fullName, password: passwordHash, ...(referrerId && { referrerId }) } },
+      );
 
-    if (registerDto.refCode) {
-      referrer = await this.userRepository.findOne({ refCode: registerDto.refCode });
-
-      if (!referrer) {
-        throw new BadRequestException('Invalid referrer code');
-      }
+      return existingUser;
     }
 
-    const department = await this.departmentRepository.findOne({ name: 'PKD-1' });
-
-    if (!department) {
-      throw new BadRequestException('The system does not support external sellers yet.');
-    }
-
-    const newStore: CreateStoreDto = {
-      name: `${registerDto.fullName} Default`,
-      description: 'Default',
-      type: StoreType.Manual,
-      status: Status.Active,
-    };
-
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-    const newUser = await this.userRepository.create({
-      ...registerDto,
+    return this.createSelfSignupUser({
+      email,
+      fullName: registerDto.fullName,
       password: passwordHash,
-      roleId: role!._id,
+      referrerId,
+      authProvider: AuthProvider.Password,
+      emailVerified: false,
+    });
+  }
+
+  /** Đăng nhập Google lần đầu với email chưa có tài khoản -> tạo Seller đã xác thực email. */
+  async registerWithGoogle(data: {
+    email: string;
+    fullName: string;
+    googleId: string;
+    refCode?: string;
+  }): Promise<UserDocument> {
+    const referrerId = await this.resolveReferrerId(data.refCode);
+
+    return this.createSelfSignupUser({
+      email: data.email.toLowerCase().trim(),
+      fullName: data.fullName,
+      password: generateHash(randomBytes(24).toString('hex')),
+      referrerId,
+      googleId: data.googleId,
+      authProvider: AuthProvider.Google,
+      emailVerified: true,
+    });
+  }
+
+  async markEmailVerified(userId: string): Promise<void> {
+    await this.userRepository.updateOne({ _id: userId }, { $set: { emailVerified: true } });
+    await this.deleteUserInfoCache(userId);
+  }
+
+  /** Gắn Google vào tài khoản có sẵn cùng email (Google đã xác thực email nên coi như verified). */
+  async linkGoogleAccount(userId: string, googleId: string): Promise<void> {
+    await this.userRepository.updateOne({ _id: userId }, { $set: { googleId, emailVerified: true } });
+    await this.deleteUserInfoCache(userId);
+  }
+
+  private async resolveReferrerId(refCode?: string): Promise<string | undefined> {
+    if (!refCode) {
+      return undefined;
+    }
+
+    const referrer = await this.userRepository.findOne({ refCode });
+
+    if (!referrer) {
+      throw new BadRequestException('Invalid referral code');
+    }
+
+    return referrer._id;
+  }
+
+  private async createSelfSignupUser(
+    data: Pick<UserEntity, 'email' | 'fullName' | 'password' | 'referrerId' | 'googleId' | 'authProvider' | 'emailVerified'>,
+  ): Promise<UserDocument> {
+    const role = await this.roleRepository.findOne({ name: RoleType.Seller });
+
+    if (!role) {
+      throw new BadRequestException('Seller role not found');
+    }
+
+    const newUser = await this.userRepository.create({
+      ...data,
+      roleId: role._id,
       userCode: genCode(CODE_LENGTH),
-      referrerId: referrer?._id || undefined,
-      departmentId: department._id,
-      status: Status.Active, // Status.Inactive,
+      status: Status.Active,
+      welcomeDiscountRemaining: WELCOME_DISCOUNT_ORDERS,
     });
 
-    // if from this refCode, then add 50$ to balance
-    //  also use db transaction to create new record in transactions collection for credit topup with note "Welcome bonus"
-    // if (registerDto.refCode === 'W15JUUFV') {
-    //   await this.userRepository.updateOne({ _id: newUser._id }, { $set: { balance: 50 } });
-    // }
+    await this.storeService.createStore(
+      { name: `${data.fullName} Default`, description: 'Default', type: StoreType.Manual, status: Status.Active },
+      newUser,
+    );
 
-    await this.storeService.createStore(newStore, newUser);
+    await this.userLogRepository.create({ actorId: newUser._id, userId: newUser._id, type: UserLogType.Create });
 
     return newUser;
   }

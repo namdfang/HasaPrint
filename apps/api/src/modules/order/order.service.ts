@@ -52,6 +52,7 @@ import type {
   GetOrderCountByProviderDto,
   GetOrdersDto,
   GetOrderStatisticsDto,
+  OrderStatistics,
   ProductStatistics,
   GetStatisticDashboardDto,
   GetStatisticsDto,
@@ -105,6 +106,7 @@ import {
   myNanoid,
   NEXT_ORDER_STATUS,
   ORDER_CODE_PREFIX,
+  WELCOME_DISCOUNT_AMOUNT,
   ORDER_IMPORT_HEADERS,
   ORDER_TRACKING_IMPORT_HEADERS,
   OrderReviewStatus,
@@ -365,8 +367,9 @@ export class OrderService {
   async getStatistics(
     getOrderStatisticsDto: GetOrderStatisticsDto,
     user: UserDocument,
-  ): Promise<Record<string, number>> {
+  ): Promise<OrderStatistics> {
     const {
+      daily,
       archived,
       status,
       from,
@@ -692,6 +695,32 @@ export class OrderService {
               },
             },
           ],
+          // Dashboard: số đơn + tiền (cùng điều kiện với totalMoney) theo ngày UTC
+          ...(daily && {
+            daily: [
+              {
+                $group: {
+                  _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+                  orders: { $sum: 1 },
+                  amount: {
+                    $sum: {
+                      $cond: [
+                        {
+                          $and: [
+                            { $eq: ['$isPaid', true] },
+                            { $not: [{ $in: ['$status', [OrderStatus.Pending, OrderStatus.Canceled, OrderStatus.Refunded]] }] },
+                          ],
+                        },
+                        '$total',
+                        0,
+                      ],
+                    },
+                  },
+                },
+              },
+              { $sort: { _id: 1 } },
+            ],
+          }),
         },
       },
     ];
@@ -712,6 +741,7 @@ export class OrderService {
           }
         | undefined
       >;
+      daily?: Array<{ _id: string; orders: number; amount: number }>;
     }> = await this.orderRepository.raw(mainPipeline);
     console.timeEnd('getStatistics');
     // console.log('🚀 ~ OrderService ~ resultArray:', resultArray[0]);
@@ -776,6 +806,13 @@ export class OrderService {
 
     statistic.totalItem = result.total[0] ? result.total[0]?.totalItem : 0;
     statistic.totalQuantity = result.total[0] ? result.total[0]?.totalQuantity : 0;
+
+    if (daily) {
+      return {
+        ...statistic,
+        daily: (result.daily ?? []).map((d) => ({ date: d._id, orders: d.orders, amount: d.amount })),
+      };
+    }
 
     return statistic;
   }
@@ -8058,8 +8095,14 @@ export class OrderService {
       ],
     });
 
-    const result = [];
+    const result: { orderId: string; storeName?: string; total?: number; discount?: number; message?: string }[] = [];
     let totalAmount = new Big(0);
+
+    // Ưu đãi chào mừng: giảm WELCOME_DISCOUNT_AMOUNT$/đơn cho các đơn đầu (đọc DB, không dùng user cache)
+    const payer = await this.userRepository.findOneById(user._id, { select: ['welcomeDiscountRemaining'] });
+    let welcomeRemaining = payer?.welcomeDiscountRemaining ?? 0;
+    let welcomeDiscount = new Big(0);
+    let welcomeDiscountOrders = 0;
 
     for (const order of orders) {
       if (order.status !== OrderStatus.Pending) {
@@ -8077,10 +8120,19 @@ export class OrderService {
           message: 'Order is already paid',
         });
       } else {
+        const discount = welcomeRemaining > 0 && order.total > 0 ? Math.min(WELCOME_DISCOUNT_AMOUNT, order.total) : 0;
+
+        if (discount > 0) {
+          welcomeRemaining -= 1;
+          welcomeDiscountOrders += 1;
+          welcomeDiscount = welcomeDiscount.add(discount);
+        }
+
         result.push({
           orderId: order._id,
           storeName: order.store?.name,
           total: order.total,
+          ...(discount > 0 && { discount }),
         });
 
         totalAmount = totalAmount.add(order.total);
@@ -8088,7 +8140,11 @@ export class OrderService {
     }
 
     return {
-      totalAmount: totalAmount.toNumber(),
+      subtotal: totalAmount.toNumber(),
+      welcomeDiscount: welcomeDiscount.toNumber(),
+      welcomeDiscountOrders,
+      welcomeDiscountRemaining: welcomeRemaining,
+      totalAmount: totalAmount.minus(welcomeDiscount).toNumber(),
       orders: result,
     };
   }
@@ -8104,7 +8160,16 @@ export class OrderService {
       throw new BadRequestException('Insufficient balance');
     }
 
-    const transaction = await this.transactionService.payOrders(orderIds, new Big(paymentSummary.totalAmount), user);
+    const welcomeDiscounts = paymentSummary.orders
+      .filter((order) => order.discount && order.total && order.total > 0)
+      .map((order) => ({ orderId: order.orderId, amount: order.discount! }));
+
+    const transaction = await this.transactionService.payOrders(
+      orderIds,
+      new Big(paymentSummary.totalAmount),
+      user,
+      welcomeDiscounts,
+    );
 
     // Telegram payment notification — chỉ tính đơn chứa >=1 product trong cấu hình `paid_notify_product_ids`
     // (SuperAdmin, Tools > Settings). Rỗng/không set = thông báo mọi đơn như trước (hành vi cũ).
@@ -8817,18 +8882,20 @@ export class OrderService {
       }
 
       let totalRefundAmount = 0;
+      // Số tiền seller thực trả (đã trừ ưu đãi chào mừng) — không hoàn quá số này
+      const paidAmount = new Big(order.total).minus(order.welcomeDiscount ?? 0).toNumber();
 
       if (refundAmount) {
         totalRefundAmount = refundAmount;
         refundPercentage = undefined;
       } else if (refundPercentage) {
-        totalRefundAmount = Number(new Big(order.total).mul(refundPercentage).div(100).toNumber().toFixed(2));
+        totalRefundAmount = Number(new Big(paidAmount).mul(refundPercentage).div(100).toNumber().toFixed(2));
       }
 
       console.log('🚀 ~ OrderService ~ totalRefundAmount:', totalRefundAmount);
 
-      if (totalRefundAmount > order.total) {
-        throw new BadRequestException('Error: Refund amount is greater than the total amount');
+      if (totalRefundAmount > paidAmount) {
+        throw new BadRequestException('Error: Refund amount is greater than the amount paid for this order');
       }
 
       if (order.provider?.type === ProviderType.Stock && order.status === OrderStatus.InProduction) {

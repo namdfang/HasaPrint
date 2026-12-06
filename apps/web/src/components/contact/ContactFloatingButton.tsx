@@ -3,9 +3,9 @@ import { Send, X } from '@/components/icons';
 
 import telegramQr from '../../assets/images/telegram-contact.png';
 
-const TELEGRAM_URL = 'https://t.me/PRINT_VERSE';
+const TELEGRAM_URL = 'https://t.me/PHNANAHASA';
 
-// Nút liên hệ nổi góc dưới phải: icon Telegram, bấm mở card QR @PRINT_VERSE (pop từ góc, đóng khi click ngoài/Esc).
+// Nút liên hệ nổi góc dưới phải: icon Telegram, bấm mở card QR @PHNANAHASA (pop từ góc, đóng khi click ngoài/Esc).
 const ContactFloatingButton: React.FC = () => {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -55,7 +55,7 @@ const ContactFloatingButton: React.FC = () => {
         </div>
         <img
           src={telegramQr}
-          alt="QR Telegram @PRINT_VERSE"
+          alt="QR Telegram @PHNANAHASA"
           className="w-full rounded-xl bg-white"
           draggable={false}
         />
@@ -65,7 +65,7 @@ const ContactFloatingButton: React.FC = () => {
           rel="noopener noreferrer"
           className="mt-2.5 flex items-center justify-center gap-1.5 rounded-full bg-primary-600 py-2 text-[13px] font-medium text-white no-underline transition-colors hover:bg-primary-500"
         >
-          <Send size={14} /> @PRINT_VERSE
+          <Send size={14} /> @PHNANAHASA
         </a>
         <p className="mb-0 mt-1.5 text-center text-[11px] text-ink-tertiary">Quét QR hoặc bấm để mở Telegram</p>
       </div>

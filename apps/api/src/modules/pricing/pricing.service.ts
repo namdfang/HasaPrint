@@ -342,14 +342,25 @@ export class PricingService {
 
   // ─── CORE: Price Resolution ───
 
-  async resolvePrice(userId: string, variantId: string): Promise<ResolvedPrice> {
+  /**
+   * userId rỗng + guestGroupIds = khách chưa đăng nhập: bỏ qua customer override, dùng price group cấu hình cho guest
+   * (system-config `guest_price_group_id`), không có thì giá base. Không cache kết quả của khách (tránh lệch khi đổi group).
+   */
+  async resolvePrice(userId: string, variantId: string, guestGroupIds?: string[]): Promise<ResolvedPrice> {
+    const isGuest = !userId;
     const cacheKey = `pricing:${userId}:${variantId}`;
+    const save = async (result: ResolvedPrice) => {
+      if (!isGuest) await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), 3600);
+      return result;
+    };
 
-    const cached = await this.redisCacheService.getKey(cacheKey);
-    if (cached) return JSON.parse(cached);
+    if (!isGuest) {
+      const cached = await this.redisCacheService.getKey(cacheKey);
+      if (cached) return JSON.parse(cached);
+    }
 
     // 1. Check customer override (highest priority)
-    const override = await this.customerPriceRepo.findOne({ userId, variantId });
+    const override = isGuest ? null : await this.customerPriceRepo.findOne({ userId, variantId });
     if (override) {
       const result: ResolvedPrice = {
         variantId,
@@ -358,15 +369,14 @@ export class PricingService {
         extraItemFee: override.extraItemFee,
         source: 'customer_override',
       };
-      await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), 3600);
-      return result;
+      return save(result);
     }
 
     // 2. Check price groups (user can belong to multiple groups — use lowest price)
-    const user = await this.userRepo.findOneById(userId);
-    if (user?.priceGroupIds?.length) {
+    const priceGroupIds = isGuest ? guestGroupIds ?? [] : (await this.userRepo.findOneById(userId))?.priceGroupIds ?? [];
+    if (priceGroupIds.length) {
       const groupItems = await this.priceGroupItemRepo.findAll({
-        priceGroupId: { $in: user.priceGroupIds },
+        priceGroupId: { $in: priceGroupIds },
         variantId,
       });
 
@@ -379,8 +389,7 @@ export class PricingService {
           extraItemFee: bestItem.extraItemFee,
           source: 'price_group',
         };
-        await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), 3600);
-        return result;
+        return save(result);
       }
     }
 
@@ -395,28 +404,29 @@ export class PricingService {
       extraItemFee: variant.extraItemFee,
       source: 'default',
     };
-    await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), 3600);
-    return result;
+    return save(result);
   }
 
-  async resolvePrices(userId: string, variantIds: string[]): Promise<ResolvedPrice[]> {
-    return Promise.all(variantIds.map((vid) => this.resolvePrice(userId, vid)));
+  async resolvePrices(userId: string, variantIds: string[], guestGroupIds?: string[]): Promise<ResolvedPrice[]> {
+    return Promise.all(variantIds.map((vid) => this.resolvePrice(userId, vid, guestGroupIds)));
   }
 
   // Khoảng giá min–max (qua các variant) theo user cho list catalog.
   // Chỉ trả product có override chạm tới (customer override / price group item);
   // product không có override → không trả, caller giữ minPrice/maxPrice mặc định của product.
-  async resolvePriceRanges(userId: string, productIds: string[]): Promise<ResolvedPriceRange[]> {
+  async resolvePriceRanges(userId: string, productIds: string[], guestGroupIds?: string[]): Promise<ResolvedPriceRange[]> {
     const uniqueProductIds = Array.from(new Set(productIds));
     if (uniqueProductIds.length === 0) return [];
 
-    const customerOverrides = await this.customerPriceRepo.findAll({
-      userId,
-      productId: { $in: uniqueProductIds },
-    });
+    const isGuest = !userId;
+    const customerOverrides = isGuest
+      ? []
+      : await this.customerPriceRepo.findAll({
+          userId,
+          productId: { $in: uniqueProductIds },
+        });
 
-    const user = await this.userRepo.findOneById(userId);
-    const groupIds = user?.priceGroupIds || [];
+    const groupIds = isGuest ? guestGroupIds ?? [] : (await this.userRepo.findOneById(userId))?.priceGroupIds ?? [];
     const groupItems = groupIds.length
       ? await this.priceGroupItemRepo.findAll({
           priceGroupId: { $in: groupIds },
@@ -463,19 +473,25 @@ export class PricingService {
   // Trả về chỉ các name được override; caller merge lên Product.modifiers gốc.
   // Chỉ trả name CÒN TỒN TẠI trong Product.modifiers mặc định — row modifier_prices cũ có thể
   // chứa name đã bị xoá/đổi trên product (vd printSide "front"/"back"), không được lộ ra seller.
-  async resolveModifiers(userId: string, productIds: string[]): Promise<Record<string, ModifierOverride>> {
+  async resolveModifiers(
+    userId: string,
+    productIds: string[],
+    guestGroupIds?: string[],
+  ): Promise<Record<string, ModifierOverride>> {
     const result: Record<string, ModifierOverride> = {};
     const uniqueProductIds = Array.from(new Set(productIds));
     if (uniqueProductIds.length === 0) return result;
 
-    const customerOverrides = await this.modifierPriceRepo.findAll({
-      scope: 'customer',
-      ownerId: userId,
-      productId: { $in: uniqueProductIds },
-    });
+    const isGuest = !userId;
+    const customerOverrides = isGuest
+      ? []
+      : await this.modifierPriceRepo.findAll({
+          scope: 'customer',
+          ownerId: userId,
+          productId: { $in: uniqueProductIds },
+        });
 
-    const user = await this.userRepo.findOneById(userId);
-    const groupIds = user?.priceGroupIds || [];
+    const groupIds = isGuest ? guestGroupIds ?? [] : (await this.userRepo.findOneById(userId))?.priceGroupIds ?? [];
     const groupOverrides = groupIds.length
       ? await this.modifierPriceRepo.findAll({
           scope: 'group',

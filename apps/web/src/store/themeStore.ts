@@ -25,6 +25,8 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: 'hasaprint-theme',
+      // không khôi phục chế độ đã lưu — app luôn sáng (toggle chỉ còn ở /dev/ui)
+      merge: (_persisted, current) => current,
     },
   ),
 );
@@ -37,8 +39,10 @@ function applyThemeClass(mode: ThemeMode) {
   }
 }
 
-// Initialize on load
-const stored = JSON.parse(localStorage.getItem('hasaprint-theme') || '{}');
-if (stored?.state?.mode === 'dark') {
-  document.documentElement.classList.add('dark');
+// Đã bỏ chế độ tối (R19): luôn giao diện sáng, bỏ qua giá trị cũ đã lưu.
+document.documentElement.classList.remove('dark');
+try {
+  localStorage.removeItem('hasaprint-theme');
+} catch {
+  // bỏ qua khi storage bị chặn
 }

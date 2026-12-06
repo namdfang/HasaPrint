@@ -50,7 +50,7 @@ export class CategoryController {
   }
 
   @Get('all')
-  @Auth()
+  @Auth([], [], { public: true })
   @ApiOperation({
     summary: 'Get all categories',
   })

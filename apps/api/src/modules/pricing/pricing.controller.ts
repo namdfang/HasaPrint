@@ -39,6 +39,7 @@ import type { Logger } from 'winston';
 import { Auth } from '@/decorators';
 import { isAdminRole } from '@/utils';
 import type { UserDocument } from '../user/user.entity';
+import { GUEST_PRICE_GROUP_KEY, SystemConfigService } from '../system-config/system-config.service';
 import { PricingService } from './pricing.service';
 
 @Controller('pricing')
@@ -46,8 +47,15 @@ import { PricingService } from './pricing.service';
 export class PricingController {
   constructor(
     private readonly pricingService: PricingService,
+    private readonly systemConfigService: SystemConfigService,
     @Inject('winston') private readonly logger: Logger,
   ) {}
+
+  private async getGuestGroupIds(): Promise<string[]> {
+    const groupId = await this.systemConfigService.get<string>(GUEST_PRICE_GROUP_KEY, '');
+
+    return groupId ? [groupId] : [];
+  }
 
   // ─── Price Groups ───
 
@@ -432,23 +440,29 @@ export class PricingController {
   // ─── Price Resolution ───
 
   @Post('resolve')
-  @Auth()
+  @Auth([], [], { public: true })
   @ApiOperation({ summary: 'Resolve prices for variants (current user or target user for Admin/Manager)' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: ResolvePricesResDto })
   async resolvePrices(
     @Body() dto: ResolvePricesDto,
-    @AuthUser() user: UserDocument,
+    @AuthUser() user?: UserDocument,
   ): Promise<ResolvePricesResDto> {
     this.logger.info({
       message: JSON.stringify({
         method: 'POST',
         url: '/pricing/resolve',
         action: 'resolvePrices',
-        userId: user._id,
+        userId: user?._id,
         targetUserId: dto.userId,
       }),
     });
+
+    if (!user) {
+      // Khách chưa đăng nhập: giá theo price group cấu hình cho guest (Settings → Guest Pricing), không set = giá base
+      const data = await this.pricingService.resolvePrices('', dto.variantIds, await this.getGuestGroupIds());
+      return { success: true, data };
+    }
 
     const canResolveForOthers = isAdminRole(user) || user.role?.name === RoleType.Manager;
     const targetUserId = canResolveForOthers && dto.userId ? dto.userId : user._id.toString();
@@ -457,22 +471,28 @@ export class PricingController {
   }
 
   @Post('resolve-modifiers')
-  @Auth()
+  @Auth([], [], { public: true })
   @ApiOperation({ summary: 'Resolve modifier overrides for products (current user or target user for Admin/Manager)' })
   @HttpCode(HttpStatus.OK)
   async resolveModifiers(
     @Body() dto: ResolveModifiersDto,
-    @AuthUser() user: UserDocument,
+    @AuthUser() user?: UserDocument,
   ) {
     this.logger.info({
       message: JSON.stringify({
         method: 'POST',
         url: '/pricing/resolve-modifiers',
         action: 'resolveModifiers',
-        userId: user._id,
+        userId: user?._id,
         targetUserId: dto.userId,
       }),
     });
+
+    if (!user) {
+      // Khách chưa đăng nhập: giá theo price group cấu hình cho guest (Settings → Guest Pricing), không set = giá base
+      const data = await this.pricingService.resolveModifiers('', dto.productIds, await this.getGuestGroupIds());
+      return { success: true, data };
+    }
 
     const canResolveForOthers = isAdminRole(user) || user.role?.name === RoleType.Manager;
     const targetUserId = canResolveForOthers && dto.userId ? dto.userId : user._id.toString();
@@ -481,23 +501,29 @@ export class PricingController {
   }
 
   @Post('resolve-ranges')
-  @Auth()
+  @Auth([], [], { public: true })
   @ApiOperation({ summary: 'Resolve price ranges (min–max) per product for catalog list' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: ResolvePriceRangesResDto })
   async resolvePriceRanges(
     @Body() dto: ResolvePriceRangesDto,
-    @AuthUser() user: UserDocument,
+    @AuthUser() user?: UserDocument,
   ): Promise<ResolvePriceRangesResDto> {
     this.logger.info({
       message: JSON.stringify({
         method: 'POST',
         url: '/pricing/resolve-ranges',
         action: 'resolvePriceRanges',
-        userId: user._id,
+        userId: user?._id,
         targetUserId: dto.userId,
       }),
     });
+
+    if (!user) {
+      // Khách chưa đăng nhập: giá theo price group cấu hình cho guest (Settings → Guest Pricing), không set = giá base
+      const data = await this.pricingService.resolvePriceRanges('', dto.productIds, await this.getGuestGroupIds());
+      return { success: true, data };
+    }
 
     const canResolveForOthers = isAdminRole(user) || user.role?.name === RoleType.Manager;
     const targetUserId = canResolveForOthers && dto.userId ? dto.userId : user._id.toString();

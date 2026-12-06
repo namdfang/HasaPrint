@@ -29,6 +29,8 @@ const PORT = 9333;
 // name, path (hoặc from + pick: mở trang `from` rồi lấy href của phần tử `pick`), auth=false: chụp khi chưa đăng nhập
 const PAGES = [
   { name: 'login', path: '/login', auth: false },
+  { name: 'register', path: '/register', auth: false },
+  { name: 'register-verify', path: '/register?verify=seller%40example.com', auth: false },
   { name: 'dashboard', path: '/dashboard' },
   { name: 'orders', path: '/orders/list' },
   { name: 'order-import', path: '/orders/import' },
@@ -38,6 +40,9 @@ const PAGES = [
   { name: 'notifications', path: '/notifications' },
   { name: 'account', path: '/account' },
   { name: 'about', path: '/about-us' },
+  { name: 'about-guest', path: '/about-us#how-it-works', auth: false },
+  { name: 'catalog-guest', path: '/catalog', auth: false },
+  { name: 'product-detail-guest', from: '/catalog', pick: 'a[href^="/product/"]', auth: false },
   { name: 'developers', path: '/developers' },
 ];
 // --extra ten=/duong-dan?query,ten2=/khac : chụp thêm trang tuỳ ý (cần đăng nhập)
@@ -175,7 +180,7 @@ async function main() {
         }
         const finalUrl = await evaluate('location.pathname');
         const { cssContentSize } = await page.send('Page.getLayoutMetrics');
-        const fullHeight = Math.min(Math.ceil(cssContentSize?.height || v.height), 6000);
+        const fullHeight = Math.min(Math.ceil(cssContentSize?.height || v.height), 12000);
         const shot = await page.send('Page.captureScreenshot', {
           format: 'png', captureBeyondViewport: true,
           clip: { x: 0, y: 0, width: v.width, height: Math.max(fullHeight, v.height), scale: 1 },

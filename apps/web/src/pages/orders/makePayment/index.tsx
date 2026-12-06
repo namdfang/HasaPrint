@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/compat';
 import { toast } from 'sonner';
-import { ChevronLeft, TriangleAlert, Wallet, ReceiptText } from '@/components/icons';
+import { ChevronLeft, Gift, TriangleAlert, Wallet, ReceiptText } from '@/components/icons';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   AlertDialog,
@@ -45,6 +45,10 @@ const MakePayment = () => {
   const [ordersNotPayment, setOrdersNotPayment] = useState<any>({});
   const [calculateOrders, setCalculateOrders] = useState<any>({});
   const [totalAmount, setTotalAmount] = useState<number>(0);
+  const [subtotal, setSubtotal] = useState<number>(0);
+  const [welcomeDiscount, setWelcomeDiscount] = useState<number>(0);
+  const [welcomeDiscountOrders, setWelcomeDiscountOrders] = useState<number>(0);
+  const [welcomeRemaining, setWelcomeRemaining] = useState<number>(0);
   const [enablePayNowButton, setEnablePayNowButton] = useState<boolean>(false);
   const [loading, setLoadingOrder] = useState<boolean>(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState<boolean>(false);
@@ -108,6 +112,10 @@ const MakePayment = () => {
     const onSuccess = (res: any) => {
       if (res) {
         setTotalAmount(res.totalAmount);
+        setSubtotal(res.subtotal ?? res.totalAmount);
+        setWelcomeDiscount(res.welcomeDiscount || 0);
+        setWelcomeDiscountOrders(res.welcomeDiscountOrders || 0);
+        setWelcomeRemaining(res.welcomeDiscountRemaining || 0);
         const orderErr = res.orders.filter((item: any) => item.message);
         const orderPayment = res.orders.filter((item: any) => !item.message);
         if (orderErr.length) setOrdersNotPayment(orderErr);
@@ -184,6 +192,23 @@ const MakePayment = () => {
                 <span className="text-ink-secondary">Orders</span>
                 <span className="font-semibold tabular-nums text-ink-primary">{orderCount}</span>
               </div>
+              {welcomeDiscount > 0 && (
+                <>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-ink-secondary">Subtotal</span>
+                    <span className="font-semibold tabular-nums text-ink-primary">{fmtMoney(subtotal)}</span>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-[#248A3D] dark:text-[#30D158]">
+                      <Gift size={14} />
+                      Welcome offer ({welcomeDiscountOrders} {welcomeDiscountOrders === 1 ? 'order' : 'orders'})
+                    </span>
+                    <span className="font-semibold tabular-nums text-[#248A3D] dark:text-[#30D158]">
+                      −{fmtMoney(welcomeDiscount)}
+                    </span>
+                  </div>
+                </>
+              )}
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-ink-secondary">Current balance</span>
                 <span className="font-semibold tabular-nums text-ink-primary">{fmtMoney(profile?.balance)}</span>
@@ -208,6 +233,13 @@ const MakePayment = () => {
               </div>
             </div>
             <div className="px-6 pb-6">
+              {welcomeDiscount > 0 && (
+                <p className="mb-3 text-[12.5px] text-ink-tertiary">
+                  {welcomeRemaining > 0
+                    ? `${welcomeRemaining} discounted ${welcomeRemaining === 1 ? 'order' : 'orders'} left after this payment.`
+                    : 'This payment uses your last welcome discount.'}
+                </p>
+              )}
               <Button
                 type="primary"
                 className="w-full"
@@ -235,6 +267,14 @@ const MakePayment = () => {
               <span className="text-ink-secondary">Orders</span>
               <span className="font-semibold tabular-nums text-ink-primary">{orderCount}</span>
             </div>
+            {welcomeDiscount > 0 && (
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-ink-secondary">Welcome offer</span>
+                <span className="font-semibold tabular-nums text-[#248A3D] dark:text-[#30D158]">
+                  −{fmtMoney(welcomeDiscount)}
+                </span>
+              </div>
+            )}
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-ink-secondary">Total amount</span>
               <span className="font-semibold tabular-nums text-ink-primary">{fmtMoney(totalAmount)}</span>

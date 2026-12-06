@@ -1,21 +1,25 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion } from 'framer-motion';
-import { ArrowRight } from '@/components/icons';
+import axios from 'axios';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
+import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
-import LogoMark from '../../assets/images/hasaprint-mark.svg';
-import LogoMarkDark from '../../assets/images/hasaprint-mark-dark.svg';
-import { PATHS } from '../../constants/paths';
+
+import { ArrowRight, Lock, Mail } from '@/components/icons';
+
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { RepositoryRemote } from '../../services';
-import { useAuthStore } from '../../store/authStore';
-import { cn, handleAxiosError } from '../../utils';
-import { TopNav } from '@/components/shell/TopNav';
+
+import { PATHS } from '@/constants/paths';
+
+import { RepositoryRemote } from '@/services';
+
+import { AuthInput, AuthSplitLayout, authLabel } from '@/components/auth/AuthSplitLayout';
+import { EMAIL_NOT_VERIFIED, GOOGLE_CLIENT_ID } from '@/components/auth/authUi';
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton';
+import { useCompleteLogin } from '@/hooks/useCompleteLogin';
+
+import { handleAxiosError } from '@/utils';
 
 const loginSchema = z.object({
   email: z.string().min(1, 'Please enter email!').email('Invalid email address'),
@@ -24,18 +28,10 @@ const loginSchema = z.object({
 
 type LoginValues = z.infer<typeof loginSchema>;
 
-// Ô nhập nhãn nổi kiểu Apple: nhãn nằm trong ô, thu nhỏ lên trên khi focus hoặc đã có chữ.
-const floatInput = 'peer h-14 rounded-xl px-4 pt-6 pb-1 text-[17px] placeholder:text-transparent';
-const floatLabel = cn(
-  'pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[17px] font-normal text-ink-tertiary transition-all duration-200',
-  'peer-focus:top-[15px] peer-focus:text-[12px]',
-  'peer-[:not(:placeholder-shown)]:top-[15px] peer-[:not(:placeholder-shown)]:text-[12px]',
-);
-
 function Login() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const { setProfile, setToken, setTokenExpiredAt } = useAuthStore();
+  const { completeLogin, loginWithGoogle } = useCompleteLogin();
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -45,101 +41,92 @@ function Login() {
   const onSubmit = async (value: LoginValues) => {
     try {
       setLoading(true);
-
       const resp = await RepositoryRemote.auth.login({ ...value, recaptchaToken: '' });
-      const loginInfo = resp?.data;
-      const expirationTime = new Date(new Date().getTime() + 24 * 60 * 60 * 1000).getTime();
-
-      if (loginInfo) {
-        setToken(loginInfo.accessToken);
-        setTokenExpiredAt(expirationTime);
-        setProfile(loginInfo.user);
-
-        navigate(PATHS.HOME);
-        toast.success('Success');
-      }
+      completeLogin(resp?.data, 'Success');
     } catch (error) {
-      handleAxiosError(error);
+      if (axios.isAxiosError(error) && error.response?.data?.message === EMAIL_NOT_VERIFIED) {
+        navigate(`${PATHS.REGISTER}?verify=${encodeURIComponent(value.email)}`);
+      } else {
+        handleAxiosError(error);
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const onGoogle = async (credential: string) => {
+    setLoading(true);
+    await loginWithGoogle(credential);
+    setLoading(false);
+  };
+
   return (
-    <div className="flex min-h-screen flex-col bg-surface-base">
-      <TopNav />
+    <AuthSplitLayout
+      mode="login"
+      title="Sign in to HasaPrint"
+      subtitle="Manage your orders, stores and fulfillment — all in one place."
+    >
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <FormLabel className={authLabel}>Email</FormLabel>
+                <FormControl>
+                  <AuthInput icon={Mail} type="email" placeholder="you@email.com" autoComplete="username" {...field} />
+                </FormControl>
+                <FormMessage className="text-[13px]" />
+              </FormItem>
+            )}
+          />
 
-      <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 md:py-20">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, ease: [0.28, 0.11, 0.32, 1] }}
-          className="w-full max-w-[440px]"
-        >
-          <div className="mb-8 text-center">
-            <img src={LogoMark} alt="" className="mx-auto h-14 w-auto select-none dark:hidden" />
-            <img src={LogoMarkDark} alt="" className="mx-auto hidden h-14 w-auto select-none dark:block" />
-            <h1 className="mt-6 text-[32px] font-bold leading-tight tracking-[-0.025em] text-ink-primary md:text-[40px]">
-              Sign in to HasaPrint
-            </h1>
-            <p className="mt-2 text-[17px] text-ink-secondary">Print-on-demand fulfillment for sellers.</p>
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem className="space-y-2">
+                <FormLabel className={authLabel}>Password</FormLabel>
+                <FormControl>
+                  <AuthInput
+                    icon={Lock}
+                    type="password"
+                    placeholder="Enter your password"
+                    autoComplete="current-password"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage className="text-[13px]" />
+              </FormItem>
+            )}
+          />
+
+          <Button type="submit" size="lg" disabled={loading} className="mt-1 w-full text-[16px] font-medium">
+            {loading ? 'Signing in…' : 'Sign in'}
+            {!loading && <ArrowRight size={18} />}
+          </Button>
+        </form>
+      </Form>
+
+      {GOOGLE_CLIENT_ID && (
+        <>
+          <div className="my-6 flex items-center gap-3 text-[13px] text-ink-tertiary">
+            <span className="h-px flex-1 bg-surface-border" />
+            or
+            <span className="h-px flex-1 bg-surface-border" />
           </div>
+          <GoogleSignInButton text="signin_with" disabled={loading} onCredential={onGoogle} />
+        </>
+      )}
 
-          <div className="rounded-[28px] bg-surface-raised p-6 shadow-card md:p-10">
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-3">
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <div className="relative">
-                        <FormControl>
-                          <Input placeholder="Email" autoComplete="username" className={floatInput} {...field} />
-                        </FormControl>
-                        <FormLabel className={floatLabel}>Email</FormLabel>
-                      </div>
-                      <FormMessage className="px-1 text-[13px]" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem className="space-y-1.5">
-                      <div className="relative">
-                        <FormControl>
-                          <Input
-                            type="password"
-                            placeholder="Password"
-                            autoComplete="current-password"
-                            className={floatInput}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormLabel className={floatLabel}>Password</FormLabel>
-                      </div>
-                      <FormMessage className="px-1 text-[13px]" />
-                    </FormItem>
-                  )}
-                />
-
-                <Button type="submit" size="lg" disabled={loading} className="mt-3 w-full text-[17px]">
-                  {loading ? 'Signing in…' : 'Sign in'}
-                  {!loading && <ArrowRight size={18} />}
-                </Button>
-              </form>
-            </Form>
-          </div>
-
-          <p className="mt-8 text-center text-[12px] text-ink-tertiary">
-            © {new Date().getFullYear()} HasaPrint. All rights reserved.
-          </p>
-        </motion.div>
-      </div>
-    </div>
+      <p className="mt-6 hidden text-center text-[14.5px] text-ink-secondary lg:block">
+        No account yet?{' '}
+        <Link to={PATHS.REGISTER} className="font-semibold text-primary-600 hover:underline dark:text-primary-400">
+          Become a seller
+        </Link>
+      </p>
+    </AuthSplitLayout>
   );
 }
 export default Login;

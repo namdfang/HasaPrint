@@ -276,6 +276,19 @@ Tất cả env variables được quản lý qua `ApiConfigService` (`apps/api/s
 | `SMTP_FROM` | Yes | Sender email address |
 | `ADMIN_EMAIL` | No | Admin notification email |
 
+SMTP còn dùng để gửi **mã xác thực đăng ký** (Auth_System.md mục 7). Mailer không bật `secure` (STARTTLS, `requireTLS`) → dùng cổng **587**.
+
+### 6.8b Đăng ký / Google / chống bot
+
+| Variable | Nơi | Mô tả |
+|----------|-----|-------|
+| `GOOGLE_CLIENT_ID` | API | OAuth client ID loại Web (Google Cloud Console). Trống → `POST /auth/google` báo chưa cấu hình |
+| `TURNSTILE_SECRET_KEY` | API | Cloudflare Turnstile secret. Trống → bỏ qua kiểm tra bot |
+| `VITE_GOOGLE_CLIENT_ID` | Web (build) | Cùng giá trị `GOOGLE_CLIENT_ID`. Trống → ẩn nút Google |
+| `VITE_TURNSTILE_SITE_KEY` | Web (build) | Turnstile site key. Trống → ẩn widget |
+
+Biến `VITE_*` được nhúng lúc build web → đổi xong phải build lại web.
+
 ### 6.9 Telegram
 
 | Variable | Required | Mô tả |
@@ -306,7 +319,7 @@ Danh sách providers có API config: `FLASHSHIP`, `BURGERPRINTS`, `BEEFUN`, `PRI
 | `TRACKING_STATUS_API_URL` | No | External tracking API |
 | `OCR_URL` | No | OCR service URL |
 | `RATE_LIMITER_*` | No | Rate limiting config |
-| `CDN_URL` | No | CDN base URL |
+| `CDN_URL` | No | CDN base URL — HasaPrint: `https://cdn.hasaprint.com` (custom domain của bucket R2 `hasaprint`, trỏ thẳng gốc bucket, **không** có `/file`). Image lưu `url = <bucket>/<key>`, `parseUrls` bỏ tiền tố bucket hiện tại rồi ghép `CDN_URL`. Ảnh sản phẩm cũ từ bucket `printverse` đã chuyển sang `hasaprint` (01/12/2026, script `hasaprint-brand-images.mjs`) |
 | `GOAUTH_*` | No | Google OAuth config |
 | `PAYOS_*` | No | PayOS payment gateway |
 

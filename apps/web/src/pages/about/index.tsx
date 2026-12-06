@@ -11,17 +11,24 @@ import {
   type MotionValue,
   type Variants,
 } from 'framer-motion';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   BadgeCheck,
+  Check,
+  Clock,
   Coffee,
+  Eye,
   Factory,
   Gift,
+  Globe,
   Home,
   ImagePlus,
   Layers,
+  MapPin,
   Mail,
+  Package,
   Palette,
   PenTool,
   PlugZap,
@@ -32,10 +39,14 @@ import {
   Store,
   Truck,
   Upload,
+  Users,
   type LucideIcon,
 } from '@/components/icons';
 import LogoMark from '../../assets/images/hasaprint-mark.svg';
+import LogoDark from '../../assets/images/hasaprint-logo-dark.svg';
+import { WELCOME_DISCOUNT_AMOUNT, WELCOME_DISCOUNT_ORDERS } from 'shared';
 import { PATHS } from '@/constants/paths';
+import { useAuthStore } from '@/store/authStore';
 import { cn } from '@/utils';
 import WorldDotMap from './WorldDotMap';
 
@@ -139,6 +150,28 @@ const STEPS: { icon: LucideIcon; title: string; desc: string }[] = [
   { icon: Truck, title: 'Deliver', desc: 'Shipped with live tracking' },
 ];
 
+const HERO_POINTS = [
+  'Printed and shipped inside the US for fast, local delivery',
+  'No inventory, no minimum order quantity',
+  'Live status for every order, from import to doorstep',
+];
+
+const JOURNEY = ['Imported', 'Paid', 'In production', 'Packaging', 'In transit', 'Delivered'];
+
+const PAIN_POINTS: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: Clock, title: 'Orders stuck in a queue', desc: 'An accepted order isn’t a produced order — and nobody tells you why it’s late.' },
+  { icon: Eye, title: 'No visibility', desc: 'You hear about a problem only after the buyer has already messaged you.' },
+  { icon: Layers, title: 'Orders split across vendors', desc: 'Different print shops, different quality, nowhere to see the whole picture.' },
+  { icon: ShieldCheck, title: 'Uneven quality', desc: 'Buyers remember your store’s name — not the print shop behind it.' },
+  { icon: Users, title: 'Everything on one pair of shoulders', desc: 'Selling, designing and chasing suppliers, all at the same time.' },
+];
+
+const PRINCIPLES = [
+  { title: 'Tell you first', desc: 'When something goes wrong, you hear it from us — not from your buyer.' },
+  { title: 'Show, don’t promise', desc: 'Live order statuses, tracking and a full transaction history instead of vague ETAs.' },
+  { title: 'Your store is our reputation', desc: 'Every unit is checked as if it were shipping under our own name.' },
+];
+
 const PLATFORMS = ['TikTok Shop', 'Amazon FBM', 'Etsy', 'eBay', 'USPS', 'UPS', 'FedEx', 'CSV import', 'Partner API'];
 
 /* ───────────────────────── Hero banner: ghép sản phẩm, lơ lửng + parallax theo chuột ───────────────────────── */
@@ -222,7 +255,7 @@ function HeroBanner() {
       ref={ref}
       onPointerMove={onMove}
       onPointerLeave={onLeave}
-      className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-primary-600 via-primary-500 to-sky-400 px-6 py-10 md:px-12 md:py-14 lg:min-h-[460px]"
+      className="relative overflow-hidden rounded-[32px] bg-gradient-brand-deep px-6 py-10 md:px-12 md:py-14 lg:min-h-[460px]"
     >
       <div aria-hidden className="pointer-events-none absolute inset-0">
         <div className="absolute -left-20 -top-24 h-80 w-80 rounded-full bg-white/20 blur-3xl" />
@@ -466,9 +499,20 @@ function AboutUs() {
   const stepsRef = useRef<HTMLDivElement>(null);
   const stepsInView = useInView(stepsRef, { once: true, margin: '-100px' });
   const reduce = useReducedMotion();
+  const location = useLocation();
+  const profile = useAuthStore((st) => st.profile);
+
+  // Tab "How it works" / link "#contact": cuộn tới đúng phần sau khi trang chuyển xong
+  useEffect(() => {
+    if (!location.hash) return;
+    const t = window.setTimeout(() => {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+    }, 120);
+    return () => window.clearTimeout(t);
+  }, [location.hash, location.key, reduce]);
 
   return (
-    <div className="flex flex-col gap-24 pb-10 md:gap-32">
+    <div className="flex flex-col gap-24 md:gap-32">
       {/* ── Hero ── */}
       <section className="flex flex-col gap-10 pt-6 md:gap-14 md:pt-12">
         <div className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:gap-16">
@@ -486,17 +530,33 @@ function AboutUs() {
               minimums — connect your store and we handle production, quality, packing and delivery from our domestic
               facility.
             </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
+            <ul className="mt-5 space-y-2.5">
+              {HERO_POINTS.map((pt) => (
+                <li key={pt} className="flex items-start gap-2.5 text-[15px] text-ink-primary">
+                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary-600 text-white">
+                    <Check size={12} weight="bold" />
+                  </span>
+                  {pt}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-7 flex flex-wrap items-center gap-3">
               <Link
                 to={PATHS.CATALOG}
-                className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary-600 px-6 text-[15px] font-medium text-white transition-colors hover:bg-primary-500"
+                className="group inline-flex h-11 items-center gap-2 rounded-full bg-gradient-brand px-6 text-[15px] font-medium text-white transition-[filter] hover:brightness-110"
               >
                 Browse products
                 <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
               </Link>
               <a
+                href="#journey"
+                className="inline-flex h-11 items-center rounded-full border border-surface-border px-5 text-[15px] font-medium text-ink-primary transition-colors hover:border-primary-300 hover:text-primary-600 dark:hover:text-primary-400"
+              >
+                See how it works
+              </a>
+              <a
                 href="#contact"
-                className="inline-flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-primary-600 transition-colors hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-500/10"
+                className="inline-flex h-11 items-center rounded-full px-4 text-[15px] font-medium text-primary-600 transition-colors hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-primary-500/10"
               >
                 Talk to our team ›
               </a>
@@ -506,6 +566,57 @@ function AboutUs() {
         <Reveal delay={0.2}>
           <HeroBanner />
         </Reveal>
+        <Reveal delay={0.1}>
+          <OrderJourneyBar />
+        </Reveal>
+      </section>
+
+      {/* ── Pain points ── */}
+      <section className="-mx-4 bg-surface-subtle px-4 py-20 md:-mx-8 md:px-8 md:py-24">
+        <div className="mx-auto max-w-6xl">
+          <Reveal className="max-w-2xl">
+            <Eyebrow>What sellers juggle alone</Eyebrow>
+            <h2 className="mt-3 text-[34px] font-bold leading-[1.08] tracking-[-0.03em] text-ink-primary md:text-[48px]">
+              Selling is half the job. The other half shouldn&apos;t keep you up at night.
+            </h2>
+            <p className="mt-4 text-[15.5px] leading-relaxed text-ink-secondary">
+              Most sellers we talk to are fighting the same problems behind the storefront.
+            </p>
+          </Reveal>
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {PAIN_POINTS.map((p, i) => (
+              <Reveal key={p.title} delay={i * 0.05}>
+                <div className="flex h-full flex-col rounded-[22px] bg-surface-raised p-6 ring-1 ring-black/[0.05] dark:ring-white/10">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FF3B30]/[0.08] text-[#D70015] dark:text-[#FF6961]">
+                    <p.icon size={19} />
+                  </span>
+                  <p className="mt-4 text-[16.5px] font-semibold tracking-[-0.01em] text-ink-primary">{p.title}</p>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-ink-secondary">{p.desc}</p>
+                </div>
+              </Reveal>
+            ))}
+            <Reveal delay={PAIN_POINTS.length * 0.05}>
+              <a
+                href="#journey"
+                className="group flex h-full flex-col justify-between rounded-[22px] bg-gradient-brand-deep p-6 text-white transition-[filter] hover:brightness-110"
+              >
+                <div>
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/15">
+                    <Sparkles size={19} />
+                  </span>
+                  <p className="mt-4 text-[16.5px] font-semibold tracking-[-0.01em]">HasaPrint takes the back half</p>
+                  <p className="mt-1.5 text-[14px] leading-relaxed text-white/80">
+                    Production, quality checks, packing and shipping in one place — so you can keep selling.
+                  </p>
+                </div>
+                <span className="mt-5 inline-flex items-center gap-1.5 text-[14px] font-semibold">
+                  See how it works
+                  <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </a>
+            </Reveal>
+          </div>
+        </div>
       </section>
 
       {/* ── Mission ── */}
@@ -543,24 +654,29 @@ function AboutUs() {
       {/* ── Stats ── */}
       <section className="relative pb-8">
         <Reveal>
-          <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-primary-700 via-primary-600 to-primary-500 px-6 pb-16 pt-12 text-white md:px-12 md:pb-20 md:pt-14">
+          <div className="relative overflow-hidden rounded-[32px] bg-[#0B1B33] px-6 pb-16 pt-12 text-white md:px-12 md:pb-20 md:pt-14">
             <div aria-hidden className="pointer-events-none absolute inset-0">
-              <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-sky-300/30 blur-3xl" />
-              <img src={LogoMark} alt="" className="absolute -bottom-10 -left-10 h-64 w-64 opacity-[0.07] brightness-0 invert" />
+              <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-primary-500/30 blur-3xl" />
+              <div className="absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-sky-400/15 blur-3xl" />
+              <img src={LogoMark} alt="" className="absolute -bottom-10 -left-10 h-64 w-64 opacity-[0.06] brightness-0 invert" />
             </div>
             <h2 className="relative text-center text-[28px] font-semibold tracking-[-0.02em] md:text-[40px]">
               Let&apos;s talk numbers
             </h2>
             <div className="relative mt-10 grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-5">
               {STATS.map((s) => (
-                <div key={s.label} className="text-center">
-                  <p className="text-[34px] font-bold tracking-[-0.03em] md:text-[44px]">
+                <div key={s.label} className="text-center md:text-left">
+                  <p className="bg-gradient-to-r from-sky-300 to-primary-400 bg-clip-text text-[34px] font-bold tracking-[-0.03em] text-transparent md:text-[46px]">
                     <CountUp value={s.value} />
                   </p>
-                  <p className="mt-1 text-[13px] text-white/75">{s.label}</p>
+                  <p className="mt-1 text-[13px] text-white/65">{s.label}</p>
                 </div>
               ))}
             </div>
+            <p className="relative mx-auto mt-10 max-w-2xl text-center text-[14px] leading-relaxed text-white/55">
+              We don&apos;t promise that nothing will ever go wrong. We promise to keep mistakes rare — and to tell you first
+              when one happens.
+            </p>
           </div>
         </Reveal>
         <div className="absolute inset-x-0 bottom-0 flex justify-center">
@@ -586,16 +702,23 @@ function AboutUs() {
       <section className="-mx-3 bg-surface-subtle px-3 py-20 md:-mx-8 md:px-8 md:py-24">
         <Reveal className="text-center">
           <Eyebrow>What we do for you</Eyebrow>
-          <h2 className="mt-3 text-[34px] font-bold tracking-[-0.03em] text-ink-primary md:text-[52px]">Services</h2>
+          <h2 className="mx-auto mt-3 max-w-3xl text-[34px] font-bold tracking-[-0.03em] text-ink-primary md:text-[52px]">
+            Six things we handle, so you only have to sell
+          </h2>
         </Reveal>
         <div className="mx-auto mt-12 grid max-w-6xl gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SERVICES.map((s, i) => (
             <Reveal key={s.title} delay={i * 0.06}>
               <div className="group relative flex h-full flex-col overflow-hidden rounded-[22px] bg-surface-raised p-6 ring-1 ring-black/[0.05] transition-all duration-500 ease-apple hover:-translate-y-1.5 hover:shadow-pop dark:ring-white/10">
                 <span className="absolute inset-x-0 bottom-0 h-[3px] origin-left scale-x-0 bg-primary-600 transition-transform duration-500 ease-apple group-hover:scale-x-100" />
-                <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-primary-600 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white dark:bg-primary-500/15 dark:text-primary-300">
-                  <s.icon size={22} />
-                </span>
+                <div className="flex items-start justify-between">
+                  <span className="bg-gradient-brand bg-clip-text text-[40px] font-bold leading-none tracking-[-0.04em] text-transparent">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="grid h-11 w-11 place-items-center rounded-2xl bg-primary-50 text-primary-600 transition-colors duration-300 group-hover:bg-primary-600 group-hover:text-white dark:bg-primary-500/15 dark:text-primary-300">
+                    <s.icon size={20} />
+                  </span>
+                </div>
                 <p className="mt-5 text-[17px] font-semibold tracking-[-0.01em] text-ink-primary">{s.title}</p>
                 <p className="mt-2 text-[14px] leading-relaxed text-ink-secondary">{s.desc}</p>
               </div>
@@ -624,7 +747,7 @@ function AboutUs() {
       </section>
 
       {/* ── How it works ── */}
-      <section>
+      <section id="journey" className="scroll-mt-24">
         <Reveal className="text-center">
           <Eyebrow>How it works</Eyebrow>
           <h2 className="mx-auto mt-3 max-w-2xl text-[34px] font-bold tracking-[-0.03em] text-ink-primary md:text-[52px]">
@@ -679,41 +802,218 @@ function AboutUs() {
         </div>
       </section>
 
-      {/* ── CTA ── */}
-      <section id="contact" className="scroll-mt-24">
-        <Reveal>
-          <div className="relative overflow-hidden rounded-[32px] bg-ink-primary px-6 py-14 text-center dark:bg-surface-raised dark:ring-1 dark:ring-white/10 md:px-12 md:py-20">
-            <div aria-hidden className="pointer-events-none absolute inset-0">
-              <div className="absolute -bottom-24 left-1/2 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-primary-500/35 blur-3xl" />
-            </div>
-            <div className="relative">
-              <h2 className="mx-auto max-w-2xl text-[34px] font-bold tracking-[-0.03em] text-white dark:text-ink-primary md:text-[52px]">
-                Ready to scale your POD business?
-              </h2>
-              <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-relaxed text-white/70 dark:text-ink-secondary">
-                Connect your store and let HasaPrint handle production, packing and delivery.
-              </p>
-              <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to={PATHS.CATALOG}
-                  className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary-600 px-6 text-[15px] font-medium text-white transition-colors hover:bg-primary-500"
-                >
-                  Browse products
-                  <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
-                </Link>
-                <a
-                  href="mailto:support@hasaprint.com"
-                  className="inline-flex h-11 items-center gap-2 rounded-full border border-white/20 px-6 text-[14px] font-semibold text-white transition-colors hover:border-white/50 dark:border-surface-border dark:text-ink-primary"
-                >
-                  <Mail size={16} />
-                  support@hasaprint.com
-                </a>
+      {/* ── Principles ── */}
+      <section>
+        <Reveal className="text-center">
+          <Eyebrow>How we work</Eyebrow>
+          <h2 className="mx-auto mt-3 max-w-2xl text-[34px] font-bold tracking-[-0.03em] text-ink-primary md:text-[48px]">
+            Three promises behind every order
+          </h2>
+        </Reveal>
+        <div className="mx-auto mt-12 grid max-w-6xl gap-4 md:grid-cols-3">
+          {PRINCIPLES.map((p, i) => (
+            <Reveal key={p.title} delay={i * 0.08}>
+              <div className="h-full rounded-[22px] bg-surface-raised p-6 ring-1 ring-black/[0.05] dark:ring-white/10">
+                <span className="block h-1 w-10 rounded-full bg-gradient-brand" />
+                <p className="mt-5 text-[18px] font-semibold tracking-[-0.015em] text-ink-primary">{p.title}</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-ink-secondary">{p.desc}</p>
               </div>
-            </div>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* ── CTA ── */}
+      <section className="text-center">
+        <Reveal>
+          <h2 className="mx-auto max-w-3xl text-[34px] font-bold tracking-[-0.03em] text-ink-primary md:text-[52px]">
+            Open an account and run your first order
+          </h2>
+          <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-relaxed text-ink-secondary">
+            Sign up in minutes — no minimums, no inventory. New accounts get ${WELCOME_DISCOUNT_AMOUNT} off each of their
+            first {WELCOME_DISCOUNT_ORDERS} orders.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={profile ? PATHS.CATALOG : PATHS.REGISTER}
+              className="group inline-flex h-12 items-center gap-2 rounded-full bg-gradient-brand px-7 text-[15px] font-semibold text-white shadow-pop transition-opacity hover:opacity-90"
+            >
+              {profile ? 'Browse products' : 'Create your free account'}
+              <ArrowRight size={16} className="transition-transform group-hover:translate-x-0.5" />
+            </Link>
+            <a
+              href="mailto:support@hasaprint.com"
+              className="inline-flex h-12 items-center gap-2 rounded-full border border-surface-border px-6 text-[15px] font-medium text-ink-primary transition-colors hover:border-primary-300"
+            >
+              <Mail size={16} />
+              Message our team
+            </a>
           </div>
         </Reveal>
       </section>
+
+      <AboutFooter />
     </div>
+  );
+}
+
+const FOOTER_FEATURES: { icon: LucideIcon; title: string; desc: string }[] = [
+  { icon: Package, title: 'Production-ready catalogue', desc: 'Products, variants and prices kept up to date' },
+  { icon: Store, title: 'Built for growing brands', desc: 'Choose products, upload orders, scale fulfilment' },
+];
+
+const FOOTER_EXPLORE: { label: string; to: string; external?: boolean }[] = [
+  { label: 'All products', to: PATHS.CATALOG },
+  { label: 'Create an account', to: PATHS.REGISTER },
+  { label: 'API documentation', to: PATHS.DEVELOPERS },
+  { label: 'Order portal', to: PATHS.LOGIN, external: true },
+];
+
+const FOOTER_SUPPORT: { icon: LucideIcon; label: string; href?: string }[] = [
+  { icon: MapPin, label: 'Made & shipped in the USA' },
+  { icon: Mail, label: 'support@hasaprint.com', href: 'mailto:support@hasaprint.com' },
+  { icon: Globe, label: 'hasaprint.com', href: 'https://hasaprint.com' },
+];
+
+/** Thanh hành trình đơn: các mốc sáng lần lượt khi cuộn tới (6 bước chính của OrderStatus). */
+function OrderJourneyBar() {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, margin: '-60px' });
+  const reduce = useReducedMotion();
+  const on = inView || !!reduce;
+
+  return (
+    <div ref={ref} className="rounded-[22px] bg-surface-raised p-5 ring-1 ring-black/[0.06] dark:ring-white/10 md:px-8 md:py-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-primary-600 dark:text-primary-400">
+          Order journey
+        </p>
+        <p className="text-[13px] text-ink-tertiary">Every stage is visible in your dashboard.</p>
+      </div>
+      <div className="relative mt-6">
+        <div aria-hidden className="absolute left-[6px] right-[6px] top-[5px] hidden h-[2px] rounded-full bg-surface-border md:block">
+          <motion.div
+            className="h-full origin-left rounded-full bg-gradient-brand"
+            initial={{ scaleX: reduce ? 1 : 0 }}
+            animate={{ scaleX: on ? 1 : 0 }}
+            transition={{ duration: 2.2, ease: EASE }}
+          />
+        </div>
+        <ol className="relative grid grid-cols-3 gap-y-5 md:grid-cols-6">
+          {JOURNEY.map((step, i) => (
+            <li key={step} className="flex flex-col items-start gap-2.5">
+              <motion.span
+                className="h-3 w-3 rounded-full ring-4 ring-surface-raised"
+                initial={false}
+                animate={{ backgroundColor: on ? '#0071E3' : '#D2D2D7' }}
+                transition={{ duration: 0.3, delay: reduce ? 0 : 0.2 + i * 0.36 }}
+              />
+              <span className="text-[13px] font-medium text-ink-primary">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+/** Chân trang About Us — đích của tab "How it works" (id how-it-works) và link "Talk to our team" (id contact). */
+function AboutFooter() {
+  return (
+    <footer
+      id="how-it-works"
+      className="relative -mb-10 ml-[calc(50%-50vw)] w-screen scroll-mt-16 bg-[#0B1B33] text-white md:-mb-16"
+    >
+      <div className="mx-auto max-w-[1440px] px-4 md:px-8">
+        <div className="grid border-b border-white/10 md:grid-cols-2">
+          {FOOTER_FEATURES.map((f, i) => (
+            <div
+              key={f.title}
+              className={cn(
+                'flex items-start gap-4 py-6 md:px-8',
+                i > 0 && 'border-t border-white/10 md:border-l md:border-t-0',
+              )}
+            >
+              <f.icon size={22} className="mt-0.5 shrink-0 text-sky-300" />
+              <div>
+                <p className="text-[16px] font-semibold tracking-[-0.01em]">{f.title}</p>
+                <p className="mt-0.5 text-[13.5px] text-white/60">{f.desc}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="grid gap-12 py-14 md:grid-cols-[1.6fr_1fr_1.2fr] md:gap-10 md:py-16">
+          <div className="max-w-sm">
+            <img src={LogoDark} alt="HasaPrint" className="h-10 w-auto select-none" />
+            <p className="mt-1 pl-0.5 text-[12px] tracking-wide text-white/50">Print. Pack. Ship.</p>
+            <p className="mt-6 text-[15px] leading-relaxed text-white/65">
+              A production-focused print-on-demand partner for apparel, drinkware and custom goods — made and shipped in
+              the USA.
+            </p>
+          </div>
+
+          <nav aria-label="Explore">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-sky-300">Explore</p>
+            <ul className="mt-6 space-y-3">
+              {FOOTER_EXPLORE.map((l) => (
+                <li key={l.label}>
+                  <Link
+                    to={l.to}
+                    className="group inline-flex items-center gap-1.5 text-[14.5px] text-white/85 transition-colors hover:text-white"
+                  >
+                    {l.label}
+                    {l.external && (
+                      <ArrowUpRight
+                        size={13}
+                        className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      />
+                    )}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          <div id="contact" className="scroll-mt-24">
+            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-sky-300">Support</p>
+            <ul className="mt-6 space-y-3">
+              {FOOTER_SUPPORT.map((s) => {
+                const body = (
+                  <>
+                    <s.icon size={15} className="shrink-0 text-white/60" />
+                    {s.label}
+                  </>
+                );
+                return (
+                  <li key={s.label}>
+                    {s.href ? (
+                      <a
+                        href={s.href}
+                        className="inline-flex items-center gap-2 text-[14.5px] text-white/85 transition-colors hover:text-white"
+                      >
+                        {body}
+                      </a>
+                    ) : (
+                      <span className="inline-flex items-center gap-2 text-[14.5px] text-white/85">{body}</span>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-6 max-w-xs text-[12.5px] leading-relaxed text-white/45">
+              Product availability and pricing may change as the catalogue is updated.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t border-white/10">
+        <p className="py-5 text-center text-[12.5px] text-white/45">
+          © {new Date().getFullYear()} HasaPrint. All rights reserved.
+        </p>
+      </div>
+    </footer>
   );
 }
 

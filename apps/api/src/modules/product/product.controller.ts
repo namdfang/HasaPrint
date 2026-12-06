@@ -50,8 +50,8 @@ export class ProductController {
   ) {}
 
   @Get('/')
-  // @Perm([PermissionType.ViewProduct])
-  @Auth()
+  // Khách chưa đăng nhập xem được catalog (không thấy hàng hidden, giới hạn theo system-config guest_visible_product_ids)
+  @Auth([], [], { public: true })
   @ApiOperation({
     summary: 'Get products',
   })
@@ -78,7 +78,7 @@ export class ProductController {
   }
 
   @Get('category-counts')
-  @Auth()
+  @Auth([], [], { public: true })
   @ApiOperation({
     summary: 'Count products per category within the current user scope',
   })
@@ -228,14 +228,14 @@ export class ProductController {
   @ApiOperation({
     summary: 'Get product',
   })
-  @Auth()
+  @Auth([], [], { public: true })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
     type: GetProductResDto,
   })
   async getProductDetail(
     @Param('productId') productId: string,
-    @AuthUser() user: UserDocument,
+    @AuthUser() user?: UserDocument,
   ): Promise<GetProductResDto> {
     this.logger.info({
       message: JSON.stringify({

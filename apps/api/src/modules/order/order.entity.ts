@@ -330,6 +330,10 @@ export class OrderEntity extends DatabaseEntityAbstract {
   @Prop()
   refundAmount?: number;
 
+  // Số tiền giảm giá chào mừng đã trừ khi thanh toán (đơn thực trả = total - welcomeDiscount).
+  @Prop()
+  welcomeDiscount?: number;
+
   @Prop()
   refundNote?: string;
 

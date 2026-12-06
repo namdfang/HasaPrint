@@ -1,4 +1,13 @@
-import type { CreateUser, LoginDto, RegisterDto, ResetPasswordDto, UpdateUserDto } from 'shared';
+import type {
+  CreateUser,
+  GoogleLoginDto,
+  LoginDto,
+  RegisterDto,
+  ResendVerifyCodeDto,
+  ResetPasswordDto,
+  UpdateUserDto,
+  VerifyEmailDto,
+} from 'shared';
 import { CONFIG } from '../constants';
 import { callApi } from '../apis';
 
@@ -8,6 +17,18 @@ const login = (form: LoginDto) => {
 
 const register = (form: RegisterDto) => {
   return callApi(`/${CONFIG.API_VERSION}/auth/register`, 'post', form);
+};
+
+const verifyEmail = (form: VerifyEmailDto) => {
+  return callApi(`/${CONFIG.API_VERSION}/auth/verify-email`, 'post', form);
+};
+
+const resendVerifyCode = (form: ResendVerifyCodeDto) => {
+  return callApi(`/${CONFIG.API_VERSION}/auth/resend-verify-code`, 'post', form);
+};
+
+const googleLogin = (form: GoogleLoginDto) => {
+  return callApi(`/${CONFIG.API_VERSION}/auth/google`, 'post', form);
 };
 
 const logout = () => {
@@ -47,5 +68,8 @@ export const auth = {
   createUser,
   deactivateSession,
   register,
+  verifyEmail,
+  resendVerifyCode,
+  googleLogin,
   impersonate,
 };

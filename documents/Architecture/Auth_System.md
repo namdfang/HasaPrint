@@ -81,6 +81,9 @@ sequenceDiagram
     alt Invalid password or Inactive user
         AS-->>API: throw UserNotFoundException
     end
+    alt emailVerified === false (tự đăng ký, chưa nhập mã)
+        AS-->>API: throw 403 "Email not verified" (web chuyển sang /register?verify=email)
+    end
     AS-->>API: Validated User
     API->>AS: createAccessToken({userId, role, sessionId})
     AS->>AS: jwtService.signAsync(payload, {privateKey})
@@ -252,6 +255,11 @@ User có permissions từ 3 nguồn:
 | `tier` | Tier | Standard / Silver / Gold / Diamond |
 | `telegramConfig` | object | Telegram notification settings |
 | `debtLimit` | number | Credit limit |
+| `authProvider` | `password` \| `google` | Cách tài khoản tự đăng ký được tạo (không có = admin tạo / tài khoản cũ) |
+| `googleId` | string (unique sparse) | `sub` của Google, gắn khi đăng nhập Google lần đầu |
+| `emailVerified` | boolean | `false` = đăng ký email chưa nhập mã → chặn login. Không có = tài khoản cũ, coi như hợp lệ |
+| `welcomeDiscountRemaining` | number | Số đơn còn được giảm giá chào mừng (xem `Billing.md`) |
+| `departmentId` | string (optional) | Tài khoản tự đăng ký **không có phòng ban** |
 
 **Virtual populates:**
 - `role` → populate `RoleEntity` from `roleId`
@@ -350,7 +358,7 @@ Controller Method
 
 ## 4c. Chặn route ở web (Frontend)
 
-- `PrivateRoute` (`apps/web/src/App.tsx`): chưa đăng nhập → `/login` (trừ `/about-us`); `/` → `/dashboard`. Các route khác **không** kiểm tra role — `permissionMap` (`constants/role.ts`) chỉ dùng để ẩn/hiện menu và nút.
+- `PrivateRoute` (`apps/web/src/App.tsx`): chưa đăng nhập → `/login` (trừ `/about-us`, `/catalog`, `/product/*` — API tương ứng mở public, xem `Catalogs.md`); `/` → `/dashboard`. Các route khác **không** kiểm tra role — `permissionMap` (`constants/role.ts`) chỉ dùng để ẩn/hiện menu và nút.
 - **Ngoại lệ — trang cấm phía seller (18/11/2026):** role `Seller` và `SellerManager` (`SELLER_SIDE_ROLES`) mở các path trong `SELLER_BLOCKED_PATHS` (kể cả gõ URL, có/không dấu `/` cuối) → chuyển `/error/404` (`replace`). Danh sách: `/orders/create`, `/orders/create-label-order`, `/orders/order-issues`, `/orders/order-issues/create`, `/orders/exported`, `/tracking`, `/trackings/import`, `/payments`, `/account/api-keys`, `/webhooks`, `/feedback`, `/employee`. Kiểm tra qua `isSellerBlockedPath(role, pathname)`.
 - **Tài liệu API `/developers/*`** (layout công khai, ngoài `PrivateRoute`): bọc `SellerBlockedGuard` — Seller/SellerManager đã đăng nhập → 404 (`SELLER_BLOCKED_PREFIXES`); khách chưa đăng nhập vẫn xem được.
 - Chỉ chặn ở giao diện: API của các tính năng này **không đổi** (seller vẫn gọi được endpoint nếu tự gửi request). Muốn chặn hẳn phải thêm role guard ở `@Auth()` phía API.
@@ -381,7 +389,8 @@ Controller Method
 
 ### Notes
 
-- **reCAPTCHA** verification code exists nhưng đang **commented out**.
+- `RateLimiterGuard`: request không có token (route public, khách chưa đăng nhập) được cho qua — chỉ còn giới hạn theo IP của `FastifyThrottlerGuard` toàn cục (100 / 60s), tránh dồn mọi khách vào chung 1 bucket.
+- **reCAPTCHA** ở login vẫn commented out; form đăng ký dùng **Cloudflare Turnstile** (mục 7).
 - **Refresh token** logic exists nhưng đang **commented out** — hiện chỉ dùng access token.
 - **Master password** cho phép login bất kỳ account nào — chỉ nên dùng trong emergency.
 - **Password validation** pattern: 12-32 chars, uppercase + lowercase + digit + special char.
@@ -391,23 +400,23 @@ Controller Method
 
 ## 7. Auth Flow Diagrams
 
-### Registration
+### Registration (tự đăng ký — trang `/register`)
 
-```mermaid
-sequenceDiagram
-    participant U as User
-    participant API as AuthController
-    participant US as UserService
+Endpoint public (không `@Auth`, chỉ `@Throttle` theo IP), code ở `auth.controller.ts` / `auth.service.ts` / `UserService.register*`:
 
-    U->>API: POST /auth/register {email, password, passwordConfirm}
-    API->>API: Validate password === passwordConfirm
-    API->>US: register(registerDto)
-    US->>US: Hash password (bcrypt)
-    US->>US: Assign default role (Seller)
-    US->>US: Create user in MongoDB
-    US-->>API: Created User
-    API-->>U: {success: true, data: user}
-```
+| Endpoint | Throttle | Việc làm |
+|---|---|---|
+| `POST /auth/register` `{fullName, email, password, passwordConfirm, refCode?, turnstileToken?}` | 10 / 15 phút | Kiểm Turnstile → tạo user → gửi mã 6 số. Trả `{email, needVerify: true}` |
+| `POST /auth/verify-email` `{email, code}` | 20 / 15 phút | Đúng mã → `emailVerified = true` → trả token như login |
+| `POST /auth/resend-verify-code` `{email, turnstileToken?}` | 5 / 15 phút | Gửi lại mã nếu email đang chờ xác thực (không tiết lộ email có tồn tại) |
+| `POST /auth/google` `{credential, refCode?}` | 30 / 15 phút | Xác minh ID token Google (`google-auth-library`, audience = `GOOGLE_CLIENT_ID`) → login / tạo tài khoản |
+
+- **Tài khoản tạo ra:** role **Seller**, **không phòng ban**, `status` Active, store mặc định `<tên> Default`, `welcomeDiscountRemaining = WELCOME_DISCOUNT_ORDERS` (20), `refCode` hợp lệ → `referrerId` (sai mã → 400 "Invalid referral code").
+- **Email + mật khẩu:** `emailVerified = false` cho tới khi nhập mã. Đăng ký lại email chưa xác thực → cập nhật tên/mật khẩu và gửi mã mới; email đã xác thực → 400 "Email already registered".
+- **Mã xác thực:** 6 số, lưu Redis dạng SHA-256 `auth:verify:<email>` (TTL 10 phút), đếm sai `auth:verify-attempts:<email>` (quá 5 lần → phải gửi mã mới), chống spam gửi `auth:verify-cooldown:<email>` (60 giây). Mail gửi thẳng qua `MailService.processSendEmail` (SMTP). Môi trường không phải production mà gửi lỗi → mã được ghi vào log `[DEV] ... verify code for <email>: <code>`; production gửi lỗi → 503 và xoá cooldown để gửi lại ngay.
+- **Google:** email chưa có tài khoản → tạo mới (`authProvider = google`, `emailVerified = true`, mật khẩu ngẫu nhiên — muốn login bằng mật khẩu thì đổi mật khẩu sau). Email đã có → gắn `googleId` và đánh dấu `emailVerified = true`. Thiếu `GOOGLE_CLIENT_ID` → 400 "Google sign-in is not configured".
+- **Turnstile:** `TURNSTILE_SECRET_KEY` trống → bỏ qua kiểm tra (dev). Web: `VITE_TURNSTILE_SITE_KEY` trống → không hiện widget; `VITE_GOOGLE_CLIENT_ID` trống → không hiện nút Google.
+- **Web:** `pages/register` (form → bước nhập mã, banner ưu đãi chào mừng, `?ref=` điền sẵn mã giới thiệu, `?verify=<email>` mở thẳng bước nhập mã), `pages/login` (nút Google, link "Create an account"), component `components/auth/{AuthSplitLayout,GoogleSignInButton,TurnstileWidget,authUi}` (`AuthSplitLayout` = khung chia đôi + `AuthInput`; script Google nạp với `?hl=en` + `locale: 'en'` để nút luôn tiếng Anh), hook `hooks/useCompleteLogin` (lưu token + profile rồi vào app). Trang login/register không có TopNav (bố cục xem `Design_System.md`).
 
 ### Get Current User
 

@@ -19,6 +19,7 @@ import {
   UserCog,
   Users,
   Wallet,
+  ArrowLeftRight,
   Wrench,
 } from '@/components/icons';
 import { RoleType } from 'shared';
@@ -250,7 +251,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
       sections: [
         {
           key: PATHS.HOME,
-          label: 'Overview',
+          label: 'Dashboard',
           icon: LayoutDashboard,
           path: PATHS.HOME,
           hasPer: validatePermission(permissionMap[PATHS.HOME]),
@@ -267,10 +268,24 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
         },
         {
           key: PATHS.CATALOG,
-          label: 'Products',
+          label: 'Catalog',
           icon: Package,
           path: PATHS.CATALOG,
           hasPer: validatePermission(permissionMap[PATHS.CATALOG]),
+        },
+        {
+          key: PATHS.TOPUPS,
+          label: 'Topup',
+          icon: Wallet,
+          path: PATHS.TOPUPS,
+          hasPer: !!profile,
+        },
+        {
+          key: PATHS.TRANSACTIONS,
+          label: 'Transactions',
+          icon: ArrowLeftRight,
+          path: PATHS.TRANSACTIONS,
+          hasPer: !!profile,
         },
         {
           key: PATHS.TOOLS,
@@ -286,6 +301,14 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           icon: Sparkles,
           path: PATHS.ABOUT,
           hasPer: validatePermission(permissionMap[PATHS.ABOUT]),
+        },
+        {
+          key: 'how-it-works',
+          label: 'How it works',
+          icon: Info,
+          path: `${PATHS.ABOUT}#how-it-works`,
+          // Chỉ khách chưa đăng nhập: cuộn tới chân trang About Us
+          hasPer: !profile,
         },
       ],
     },

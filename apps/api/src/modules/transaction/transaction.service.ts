@@ -122,7 +122,7 @@ export class TransactionService {
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
   async getTransactions(getTransactionsDto: GetTransactionsDto, user: UserDocument): Promise<GetTransactionsResDto> {
-    const { limit, page, email, search, types, topupType, method, from, to, sort, order, externalId } =
+    const { limit, page, email, search, types, topupType, method, from, to, sort, order, externalId, status } =
       getTransactionsDto;
 
     const regexSearchEmail = {
@@ -157,6 +157,13 @@ export class TransactionService {
       filterQuery = {
         ...filterQuery,
         topupType: { $in: [topupType] },
+      };
+    }
+
+    if (status) {
+      filterQuery = {
+        ...filterQuery,
+        status,
       };
     }
 
@@ -317,6 +324,10 @@ export class TransactionService {
             },
             {
               externalId: search,
+            },
+            // mã đơn của khách (order.externalId / dropship orderId) gắn với giao dịch
+            {
+              orderIds: search,
             },
           ],
         },
@@ -886,7 +897,12 @@ Attachment: ${topupImage?.previewUrl ?? 'N/A'}`,
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
-  async payOrders(orderIds: string[], amount: Big, user: UserDocument): Promise<TransactionDocument> {
+  async payOrders(
+    orderIds: string[],
+    amount: Big,
+    user: UserDocument,
+    welcomeDiscounts: { orderId: string; amount: number }[] = [],
+  ): Promise<TransactionDocument> {
     if (amount.toNumber() <= 0) {
       throw new BadRequestException('Amount must be greater than 0');
     }
@@ -914,6 +930,27 @@ Attachment: ${topupImage?.previewUrl ?? 'N/A'}`,
         }
       }
 
+      const welcomeTotal = welcomeDiscounts.reduce((sum, d) => sum.add(d.amount), new Big(0)).toNumber();
+
+      if (welcomeDiscounts.length > 0) {
+        // Trừ lượt ưu đãi có điều kiện: 2 lần thanh toán song song không thể dùng quá số lượt còn lại
+        const consumed = await this.userRepository.updateOne(
+          { _id: user._id, welcomeDiscountRemaining: { $gte: welcomeDiscounts.length } },
+          { $inc: { welcomeDiscountRemaining: -welcomeDiscounts.length } },
+          { session },
+        );
+
+        if (!consumed.modifiedCount) {
+          throw new BadRequestException('Your welcome offer has changed, please reload the page and try again');
+        }
+
+        await Promise.all(
+          welcomeDiscounts.map((d) =>
+            this.orderRepository.updateOne({ _id: d.orderId }, { $set: { welcomeDiscount: d.amount } }, { session }),
+          ),
+        );
+      }
+
       const userUpdate = await this.userRepository.adjustMoney(
         user._id,
         { balance: -amount.toNumber(), totalSpent: amount.toNumber() },
@@ -923,6 +960,9 @@ Attachment: ${topupImage?.previewUrl ?? 'N/A'}`,
       const newTransaction: TransactionEntity = {
         code: genCode(),
         amount: amount.toNumber(),
+        ...(welcomeDiscounts.length > 0 && {
+          systemNote: `Welcome offer: -$${welcomeTotal} on ${welcomeDiscounts.length} order(s)`,
+        }),
         referenceIds: orderIds,
         balanceBefore: targetUser.balance,
         balanceAfter: new Big(targetUser.balance).minus(amount).toNumber(),

@@ -41,7 +41,7 @@ export default function ProductGalleryCard({
   const detailPath = `/product/${product._id}/${encodeURIComponent(
     product.title.toLocaleLowerCase().replace(/\s/g, '-'),
   )}`;
-  const primaryImg = product?.images?.[0]?.thumbUrl || CONFIG.DEFAULT_IMAGE;
+  const primaryImg = product?.images?.[0]?.previewUrl || product?.images?.[0]?.url || product?.images?.[0]?.thumbUrl || CONFIG.DEFAULT_IMAGE;
   const prodTime = product.productionTimeStart || product.productionTimeEnd;
   const prodTimeLabel =
     product.productionTimeEnd === product.productionTimeStart
@@ -69,13 +69,13 @@ export default function ProductGalleryCard({
         <Link
           to={detailPath}
           state={{ id: product._id }}
-          className="relative block aspect-[4/3] overflow-hidden border-b border-surface-border bg-surface-subtle"
+          className="relative block aspect-square overflow-hidden border-b border-surface-border bg-surface-subtle"
         >
           <img
             src={primaryImg}
             alt={product.title}
             loading="lazy"
-            className="h-full w-full object-contain p-5 transition-transform duration-500 ease-apple group-hover:scale-[1.04]"
+            className="h-full w-full object-cover transition-transform duration-500 ease-apple group-hover:scale-[1.04]"
             onError={(e) => {
               const t = e.target as HTMLImageElement;
               t.onerror = null;

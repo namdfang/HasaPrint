@@ -117,7 +117,10 @@ export default {
         'field-hover': 'inset 0 0 0 1px rgb(0 0 0 / 0.3)',
       },
       backgroundImage: {
-        'gradient-brand': 'linear-gradient(135deg, #0071E3 0%, #2997FF 100%)',
+        // Gradient thương hiệu: xanh dương → xanh trời → chàm (nút chính, điểm nhấn)
+        'gradient-brand': 'linear-gradient(120deg, #0071E3 0%, #2E9BFF 55%, #5E5CE6 100%)',
+        // Bản đậm cho mảng nền lớn (panel phải trang login/register, banner)
+        'gradient-brand-deep': 'linear-gradient(155deg, #0A5BD6 0%, #1E86F5 40%, #3F63DE 72%, #5B3FC4 100%)',
         'gradient-brand-soft': 'linear-gradient(135deg, #F0F7FF 0%, #DDEDFF 100%)',
         'gradient-silver': 'linear-gradient(180deg, #FFFFFF 0%, #F5F5F7 100%)',
         'gradient-mesh':
