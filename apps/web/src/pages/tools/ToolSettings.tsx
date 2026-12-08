@@ -18,6 +18,7 @@ const TOOL_LABELS: Record<string, string> = {
   [ToolType.CotikToHs]: 'Cotik → HS — convert file đơn Cotik sang form Import Order HasaPrint',
   [ToolType.PvToHs]: 'PV → HS — convert đơn export từ instance PrintVerse khác sang form Import Order',
   [ToolType.HapixClone]: 'Hapix Clone — clone sản phẩm từ hapixprint.com sang form Create Product',
+  [ToolType.CatalogStudio]: 'Catalog Studio — nhập bộ sản phẩm dựng từ ảnh phôi (skill /them-san-pham) sang form Create Product',
 };
 
 interface MapItem {

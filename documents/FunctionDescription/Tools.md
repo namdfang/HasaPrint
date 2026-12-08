@@ -77,3 +77,27 @@ FE `pages/tools/HapixCloneTool.tsx`. Luồng: **prefill form Create Product** (k
 - Clone: `POST /tools/hapix-import-images` — BE tải từng ảnh (chỉ nhận URL hapixprint.com), **chuẩn hoá pass validation ProductImage**: flatten nền trắng + pad vuông `fit: contain` + clamp cạnh vào [1000, 3000]px + JPEG q92 + density 72, rồi upload qua `UploadService.uploadImage` như ảnh thường (lỗi trả per-ảnh). Xong navigate `PRODUCT_CREATE` với `location.state.prefill`.
 - Prefill form Create Product: imagesData (ảnh đã lên CDN), title, description = description + precautions (nối HTML), `printGuide`/`importantNotes` giữ nguyên hapix (form có editor riêng để review/sửa), categoryId, production time parse từ "1-2 days", variantsSetting Color×Size + dataTable đủ tổ hợp: **giá giữ nguyên giá SKU hapix**, `variant_code` hapix → Factory SKU (`providerSku`). Shipping time/fee user tự điền.
 - Hỗ trợ prefill ở form: `productForm/index.tsx` đọc `location.state.prefill` (chỉ create mode) và reset form; `Providers.tsx` auto-select provider đầu tiên khi providers có sẵn (trước đây chỉ auto-select ở edit mode). 3 field `sizeGuide`/`printGuide`/`importantNotes` được load khi edit + gửi khi submit (`|| undefined`) nên edit không làm mất giá trị cũ.
+
+## Tool: Catalog Studio (nhập bộ sản phẩm dựng từ ảnh phôi → form Create Product)
+
+FE `pages/tools/CatalogStudioTool.tsx`, không có API riêng. Bộ sản phẩm được dựng ở local bằng giao diện Studio (`pnpm studio`, http://localhost:2010) hoặc skill `/them-san-pham`, đều dùng script `apps/api/scripts/catalog-studio/build.js` (xem `Scripts.md`). Quy tắc đặt tên, mẫu mô tả và định dạng `product.json` ở `catalog-studio/README.md`.
+
+- Nút **Chọn thư mục** (input `webkitdirectory`): chọn `catalog-studio/out` (nhiều sản phẩm, hiện thành các chip để chọn) hoặc `out/<slug>`. Mỗi thư mục con có `product.json` là một sản phẩm. File được validate bằng zod; thiếu field hoặc thiếu ảnh khai báo trong `images` thì báo lỗi đỏ và khoá nút nhập.
+- Xem trước: các ảnh, tên, category, production/shipping time, giá (kèm `priceBySize`), màu × size và số variant, `notes` cần xác nhận (khung cam, không lưu vào sản phẩm), mô tả HTML.
+- Category tự chọn theo tên trùng `product.category` (không phân biệt hoa thường), sửa tay được. Provider chọn tay.
+- **Upload ảnh → mở form Create Product**: upload từng ảnh trong `images` qua `POST /upload/image` (type `ProductImage`; ảnh build ra là PNG vuông 1200px, 72 DPI nên qua validation), rồi navigate `PRODUCT_CREATE` với `state.prefill` gồm imagesData, title, description, size/print guide, important notes, categoryId, production/shipping time, Color × Size và giá theo size. Phí ship, giá provider và Factory SKU người dùng tự điền ở form, rồi bấm Create.
+- Đồng bộ lên production: mở tool này trên web production và chọn đúng thư mục `out` đó (ảnh upload lên CDN production, sản phẩm tạo qua form như thường).
+- Hàm dựng prefill dùng chung với Hapix Clone: `pages/tools/productPrefill.ts` (`buildProductPrefill`).
+
+### Dựng ảnh chuẩn trong Edit Product (API `tools/studio/*`, chỉ SuperAdmin)
+
+Cho sản phẩm đã có (hoặc đang tạo), dựng ảnh ngay ở form sản phẩm thay vì đi qua thư mục `out` (giao diện xem `Catalogs.md`, mục Images → "Dựng ảnh chuẩn"). BE `modules/tool/catalog-studio.service.ts` (provider của `ToolModule`), dùng chung bộ dựng `apps/api/scripts/catalog-studio/build.js`. DTO trong `shared/dtos/tool.dto.ts` (`StudioSettingsZod`: `madeIn`, `badges` đúng 3 thẻ, `layout` scale 0.5–1.3 / offset ±300, `rembgModel`).
+
+| Endpoint | Việc |
+|---|---|
+| `GET /tools/studio/meta` | Danh sách icon, model rembg, và `rembg`/`claude` có chạy được trên máy API không (thử `REMBG_BIN --help`, `claude --version`, cache 5 phút) |
+| `POST /tools/studio/render` `{source, settings}` | `source` = link ảnh trên CDN (chỉ `https://` + host của `CDN_URL` hoặc `cdn.hasaprint.com`, chặn link khác) hoặc data URL. Tách nền bằng rembg (PNG đã trong suốt thì dùng luôn), cache ở `os.tmpdir()/hasaprint-studio/` theo sha1 ảnh + model (dọn file > 3 ngày). Trả 2 data URL JPEG 1200×1200: `thumbnail` (khung thương hiệu), `clean` (nền trơn). Chưa cài rembg thì 400 kèm hướng dẫn |
+| `POST /tools/studio/ai` `{source, settings, prompt, title?, description?}` | Chạy `claude -p` (model `STUDIO_MODEL`, mặc định sonnet; bin `CLAUDE_BIN`) trong thư mục tạm chứa `source.png`, chỉ cho tool Read, timeout 4 phút. Claude trả JSON `{settings, message}`, được validate bằng zod; thẻ 3 luôn giữ như form gửi. Không có Claude CLI thì 400 |
+| `POST /tools/studio/push` `{images: dataURL[]}` (1–4) | Chuẩn hoá JPEG 1200×1200, 72 DPI rồi `UploadService.uploadImage(ProductImage)` lên R2, trả `ResImage[]`. Không tự gắn vào sản phẩm: FE thêm vào form, người dùng bấm Save |
+
+Chạy trên production cần: `apps/web/node_modules` (icon Phosphor) và logo `apps/web/src/assets/images/hasaprint-logo.svg` có trên VPS, rembg cài và trỏ `REMBG_BIN` (không có thì chỉ dựng được từ PNG đã tách nền). Chữ trên thẻ dùng font Segoe UI, Linux sẽ thay bằng Arial/sans nên nét chữ hơi khác bản local. "Nhờ Claude" thường chỉ có ở local.

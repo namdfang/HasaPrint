@@ -65,6 +65,7 @@ import {
   DownloadSimpleIcon,
   EnvelopeIcon,
   EnvelopeOpenIcon,
+  PhoneIcon,
   EyeIcon,
   EyeSlashIcon,
   FactoryIcon,
@@ -75,6 +76,7 @@ import {
   FilesIcon,
   FloppyDiskIcon,
   FolderIcon,
+  FolderOpenIcon,
   FolderPlusIcon,
   FunnelIcon,
   GearSixIcon,
@@ -275,6 +277,7 @@ export const FileStack = wrap(FilesIcon, 'FileStack');
 export const FileUp = wrap(FileArrowUpIcon, 'FileUp');
 export const Filter = wrap(FunnelIcon, 'Filter');
 export const Folder = wrap(FolderIcon, 'Folder');
+export const FolderOpen = wrap(FolderOpenIcon, 'FolderOpen');
 export const FolderPlus = wrap(FolderPlusIcon, 'FolderPlus');
 export const Gift = wrap(GiftIcon, 'Gift');
 export const Globe = wrap(GlobeIcon, 'Globe');
@@ -301,6 +304,7 @@ export const LogIn = wrap(SignInIcon, 'LogIn');
 export const LogOut = wrap(SignOutIcon, 'LogOut');
 export const Mail = wrap(EnvelopeIcon, 'Mail');
 export const Mails = wrap(EnvelopeOpenIcon, 'Mails');
+export const Phone = wrap(PhoneIcon, 'Phone');
 export const MapPin = wrap(MapPinIcon, 'MapPin');
 export const Maximize2 = wrap(ArrowsOutIcon, 'Maximize2');
 export const Menu = wrap(ListIcon, 'Menu');

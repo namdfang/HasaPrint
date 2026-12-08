@@ -1,0 +1,19 @@
+{
+  "slug": "20oz-skinny-tumbler",
+  "title": "20oz Stainless Steel Skinny Tumbler",
+  "image": "../inbox/20oz-skinny-tumbler.png",
+  "madeIn": "US",
+  "category": "Tumbler",
+  "productionTime": [2, 3],
+  "shippingTime": [3, 7],
+  "colors": ["White"],
+  "sizes": ["20oz"],
+  "price": 9,
+  "badges": [
+    { "icon": "Thermometer", "line1": "STAINLESS STEEL", "line2": "DOUBLE-WALL" },
+    { "icon": "Printer", "line1": "SUBLIMATION", "line2": "FULL WRAP" },
+    { "icon": "Clock", "line1": "2–3 DAYS", "line2": "PRODUCTION" }
+  ],
+  "description": "<p>A slim 20oz skinny tumbler with a full-wrap print area — perfect for photo collages, names and all-over patterns.</p><h3>Features</h3><ul><li>Slim straight body, fits most cup holders</li><li>Comes with lid and straw</li><li>Full 360° wrap design</li></ul><h3>Material</h3><ul><li>Stainless steel, double-wall</li></ul><h3>Print Method</h3><ul><li>Sublimation, full wrap</li></ul><h3>Care</h3><ul><li>Hand wash only; not dishwasher or microwave safe</li></ul>",
+  "notes": "Cần xác nhận: double-wall/giữ nhiệt, cách in sublimation, phụ kiện kèm theo (nắp, ống hút)."
+}

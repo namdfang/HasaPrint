@@ -223,7 +223,6 @@ export class UserController {
         url: '/change-password',
         message: 'Change password',
         userId: user._id,
-        body: changePasswordDto,
       }),
     });
 

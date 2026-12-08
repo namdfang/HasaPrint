@@ -66,6 +66,7 @@ export const UserZod = BaseEntityZod.extend({
   // Tự đăng ký (email/Google)
   authProvider: z.enum(getObjectValues(AuthProvider)).optional(),
   googleId: z.string().optional(),
+  googleAvatarUrl: z.string().optional(),
   emailVerified: z.boolean().optional(),
   welcomeDiscountRemaining: z.number().optional(),
 
@@ -248,9 +249,10 @@ export class ActivitiesDto extends createZodDto(extendApi(ActivitiesZod)) {}
 
 export const ChangePasswordZod = z
   .object({
-    oldPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+    // Mật khẩu cũ chỉ cần có (tài khoản cũ có thể đặt trước khi tăng PASSWORD_MIN_LENGTH)
+    oldPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
     newPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
-    newConfirmPassword: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
+    newConfirmPassword: z.string().min(1).max(PASSWORD_MAX_LENGTH),
   })
   .superRefine((data, ctx) => {
     if (data.newPassword !== data.newConfirmPassword) {

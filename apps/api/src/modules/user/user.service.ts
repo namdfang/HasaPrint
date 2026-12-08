@@ -215,6 +215,7 @@ export class UserService {
           providerId: 1,
           forcePassChange: 1,
           refCode: 1,
+          googleAvatarUrl: 1,
 
           avatar: {
             url: 1,
@@ -404,6 +405,7 @@ export class UserService {
     email: string;
     fullName: string;
     googleId: string;
+    googleAvatarUrl?: string;
     refCode?: string;
   }): Promise<UserDocument> {
     const referrerId = await this.resolveReferrerId(data.refCode);
@@ -414,6 +416,7 @@ export class UserService {
       password: generateHash(randomBytes(24).toString('hex')),
       referrerId,
       googleId: data.googleId,
+      googleAvatarUrl: data.googleAvatarUrl,
       authProvider: AuthProvider.Google,
       emailVerified: true,
     });
@@ -425,8 +428,8 @@ export class UserService {
   }
 
   /** Gắn Google vào tài khoản có sẵn cùng email (Google đã xác thực email nên coi như verified). */
-  async linkGoogleAccount(userId: string, googleId: string): Promise<void> {
-    await this.userRepository.updateOne({ _id: userId }, { $set: { googleId, emailVerified: true } });
+  async linkGoogleAccount(userId: string, googleId: string, googleAvatarUrl?: string): Promise<void> {
+    await this.userRepository.updateOne({ _id: userId }, { $set: { googleId, emailVerified: true, googleAvatarUrl } });
     await this.deleteUserInfoCache(userId);
   }
 
@@ -445,7 +448,7 @@ export class UserService {
   }
 
   private async createSelfSignupUser(
-    data: Pick<UserEntity, 'email' | 'fullName' | 'password' | 'referrerId' | 'googleId' | 'authProvider' | 'emailVerified'>,
+    data: Pick<UserEntity, 'email' | 'fullName' | 'password' | 'referrerId' | 'googleId' | 'googleAvatarUrl' | 'authProvider' | 'emailVerified'>,
   ): Promise<UserDocument> {
     const role = await this.roleRepository.findOne({ name: RoleType.Seller });
 
@@ -585,6 +588,8 @@ export class UserService {
     if (!updatedUser) {
       throw new UserNotFoundException();
     }
+
+    await this.deleteUserInfoCache(user._id);
 
     return updatedUser;
   }
@@ -1181,13 +1186,7 @@ export class UserService {
     const validData = ChangePasswordZod.safeParse(changePasswordDto);
 
     if (!validData.success) {
-      // eslint-disable-next-line no-console
-      console.log('Invalid import data:', validData.error);
-
-      throw new Error(
-        'Invalid: ' +
-          validData.error.errors.map((error) => '`' + error.path.join('.') + '` ' + error.message).join('; '),
-      );
+      throw new BadRequestException(validData.error.errors[0]?.message ?? 'Invalid password');
     }
 
     const currentUser = await this.findByIdOrUsernameOrEmail({ _id: user._id });

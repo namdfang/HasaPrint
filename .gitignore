@@ -81,3 +81,11 @@ upgrate/redesign-shots/
 
 # Erlang/RabbitMQ crash dump
 erl_crash.dump
+
+# Catalog Studio: ảnh thả vào và ảnh dựng ra (chỉ ở local)
+catalog-studio/inbox/
+catalog-studio/out/
+
+# Báo cáo / file xuất do script sinh ra (regen-public-sku.js, sync-catalog.js)
+regen-public-sku-report*.csv
+catalog-export*.json.gz

@@ -23,7 +23,7 @@ export const ProductShippingMethod = {
 } as const;
 export type ProductShippingMethod = (typeof ProductShippingMethod)[keyof typeof ProductShippingMethod];
 
-// Loại sản phẩm — dùng để sinh typeCode (WS01, TS01...) cho SKU public.
+// Loại sản phẩm — dùng để sinh typeCode (TEE01, HOODIE02...) cho SKU public.
 export const ProductType = {
   Washed: 'Washed',
   TShirt: 'T-Shirt',
@@ -32,16 +32,69 @@ export const ProductType = {
   LongSleeve: 'Long Sleeve',
   TankTop: 'Tank Top',
   DenimJacket: 'Denim Jacket',
+  Jersey: 'Jersey',
+  Underwear: 'Underwear',
+  Cap: 'Cap',
+  Tumbler: 'Tumbler',
+  Glass: 'Glass',
+  Mug: 'Mug',
+  Blanket: 'Blanket',
+  Tapestry: 'Tapestry',
+  Flag: 'Flag',
+  LicensePlate: 'License Plate',
+  Accessory: 'Accessory',
 } as const;
 export type ProductType = (typeof ProductType)[keyof typeof ProductType];
 
-// Viết tắt loại sản phẩm dùng trong typeCode / SKU public.
+// Từ chỉ loại (tiếng Anh, đọc là hiểu) đứng đầu SKU public: TEE01-BLACK-S.
 export const PRODUCT_TYPE_ABBR: Record<ProductType, string> = {
-  [ProductType.Washed]: 'WS',
-  [ProductType.TShirt]: 'TS',
-  [ProductType.Hoodie]: 'HD',
-  [ProductType.Sweatshirt]: 'SW',
-  [ProductType.LongSleeve]: 'LS',
-  [ProductType.TankTop]: 'TT',
-  [ProductType.DenimJacket]: 'DJ',
+  [ProductType.Washed]: 'WASHED',
+  [ProductType.TShirt]: 'TEE',
+  [ProductType.Hoodie]: 'HOODIE',
+  [ProductType.Sweatshirt]: 'SWEAT',
+  [ProductType.LongSleeve]: 'LONGTEE',
+  [ProductType.TankTop]: 'TANK',
+  [ProductType.DenimJacket]: 'JACKET',
+  [ProductType.Jersey]: 'JERSEY',
+  [ProductType.Underwear]: 'UNDIE',
+  [ProductType.Cap]: 'CAP',
+  [ProductType.Tumbler]: 'TUMBLER',
+  [ProductType.Glass]: 'GLASS',
+  [ProductType.Mug]: 'MUG',
+  [ProductType.Blanket]: 'BLANKET',
+  [ProductType.Tapestry]: 'TAPESTRY',
+  [ProductType.Flag]: 'FLAG',
+  [ProductType.LicensePlate]: 'PLATE',
+  [ProductType.Accessory]: 'ACC',
 };
+
+// Đoán loại sản phẩm từ tên category (ưu tiên) rồi tới title — dùng khi form không chọn Product type
+// và trong scripts/regen-public-sku.js. Thứ tự rule quan trọng (vd "Washed denim baseball cap" phải ra Cap).
+const PRODUCT_TYPE_RULES: Array<[RegExp, ProductType]> = [
+  [/tumbler|bottle|car cup/i, ProductType.Tumbler],
+  [/glass/i, ProductType.Glass],
+  [/\bmug/i, ProductType.Mug],
+  [/blanket/i, ProductType.Blanket],
+  [/tapestry/i, ProductType.Tapestry],
+  [/\bflag/i, ProductType.Flag],
+  [/license plate/i, ProductType.LicensePlate],
+  [/\bcaps?\b|\bhats?\b/i, ProductType.Cap],
+  [/jersey/i, ProductType.Jersey],
+  [/pant(y|ies)|underwear|brief/i, ProductType.Underwear],
+  [/hoodie|hooded/i, ProductType.Hoodie],
+  [/long sleeve/i, ProductType.LongSleeve],
+  [/sweat/i, ProductType.Sweatshirt],
+  [/tank/i, ProductType.TankTop],
+  [/jacket|denim/i, ProductType.DenimJacket],
+  [/t-?shirt|\btee\b/i, ProductType.TShirt],
+  [/accessor|card|plank/i, ProductType.Accessory],
+];
+
+export function guessProductType(...texts: Array<string | undefined>): ProductType | undefined {
+  for (const text of texts) {
+    if (!text) continue;
+    const hit = PRODUCT_TYPE_RULES.find(([re]) => re.test(text));
+    if (hit) return hit[1];
+  }
+  return undefined;
+}

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Catalog Studio · HasaPrint</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">H</span>
+        <div>
+          <strong>Catalog Studio</strong>
+          <span class="muted">HasaPrint · local</span>
+        </div>
+      </div>
+      <p class="muted hint">Xong thì nhập lên web: <b>Tools → Catalog Studio → Chọn thư mục</b> <code>catalog-studio/out</code></p>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <span class="dz-icon">＋</span>
+          <span><b>Thêm ảnh phôi</b><br /><small class="muted">Kéo thả hoặc bấm để chọn</small></span>
+        </label>
+        <div class="list" id="productList"></div>
+      </aside>
+
+      <main class="stage" id="stage">
+        <div class="empty" id="emptyState">
+          <h2>Bắt đầu từ một ảnh phôi trơn</h2>
+          <p class="muted">Thêm ảnh ở cột trái → điền thông số (hoặc để Claude tự điền) → xem ảnh dựng ngay tại đây.</p>
+        </div>
+
+        <div class="workspace hidden" id="workspace">
+          <div class="previews">
+            <figure class="preview main">
+              <img id="imgThumb" alt="Ảnh đại diện" />
+              <figcaption>01 · Ảnh đại diện</figcaption>
+              <div class="overlay hidden" id="overlay"><span class="spinner"></span><span id="overlayText">Đang dựng…</span></div>
+            </figure>
+            <div class="side-previews">
+              <figure class="preview"><img id="imgClean" alt="Nền trơn" /><figcaption>02 · Nền trơn</figcaption></figure>
+              <figure class="preview"><img id="imgSource" alt="Ảnh gốc" /><figcaption>Ảnh phôi gốc</figcaption></figure>
+            </div>
+          </div>
+
+          <div class="status" id="status"></div>
+
+          <section class="ai card">
+            <div class="ai-head">
+              <strong>✦ Nhờ Claude</strong>
+              <span class="muted">Claude Code trên máy bạn sửa spec rồi dựng lại · 20–90 giây</span>
+            </div>
+            <textarea id="aiPrompt" rows="2" placeholder="VD: phóng to sản phẩm một chút, đổi thẻ 2 thành DTF PRINT, viết lại mô tả ngắn hơn, tách nền lại bằng model khác…"></textarea>
+            <div class="ai-actions">
+              <button class="btn ghost" id="aiFill">Tự điền từ ảnh</button>
+              <button class="btn primary" id="aiEdit">Gửi yêu cầu</button>
+            </div>
+            <div class="ai-log" id="aiLog"></div>
+          </section>
+        </div>
+      </main>
+
+      <aside class="panel hidden" id="panel">
+        <form id="form" autocomplete="off">
+          <section class="card">
+            <h3>Cơ bản</h3>
+            <label>Tên sản phẩm<input name="title" placeholder="VD: Gildan 5000 Unisex Heavy Cotton T-Shirt" /></label>
+            <div class="row">
+              <label class="grow">Category<input name="category" list="categoryList" placeholder="Chọn category con" /></label>
+              <label class="w90">Made in
+                <select name="madeIn"><option>US</option><option>VN</option><option>CN</option><option>UK</option><option>EU</option></select>
+              </label>
+            </div>
+            <datalist id="categoryList"></datalist>
+          </section>
+
+          <section class="card">
+            <h3>Biến thể &amp; giá</h3>
+            <label>Màu <small class="muted">gõ rồi Enter</small><div class="chips" data-field="colors"></div></label>
+            <label>Size <small class="muted">gõ rồi Enter</small><div class="chips" data-field="sizes"></div></label>
+            <div class="presets">
+              <button type="button" data-sizes="S,M,L,XL,2XL">S–2XL</button>
+              <button type="button" data-sizes="S,M,L,XL,2XL,3XL">S–3XL</button>
+              <button type="button" data-sizes="S,M,L,XL,2XL,3XL,4XL,5XL">S–5XL</button>
+              <button type="button" data-sizes="One Size">One Size</button>
+            </div>
+            <div class="row">
+              <label class="grow">Giá mặc định (USD)<input name="price" type="number" step="0.01" min="0" /></label>
+              <label class="grow">Số variant<input id="variantCount" disabled /></label>
+            </div>
+            <div id="priceBySize" class="price-grid"></div>
+          </section>
+
+          <section class="card">
+            <h3>Thời gian (ngày)</h3>
+            <div class="row">
+              <label class="grow">Sản xuất<span class="range"><input name="prodMin" type="number" min="0" />–<input name="prodMax" type="number" min="0" /></span></label>
+              <label class="grow">Vận chuyển<span class="range"><input name="shipMin" type="number" min="0" />–<input name="shipMax" type="number" min="0" /></span></label>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>3 thẻ trên ảnh</h3>
+            <div id="badges"></div>
+            <p class="muted small">Thẻ 3 tự lấy số ngày sản xuất. Chữ in hoa, dòng 1 ≤ 15 ký tự, dòng 2 ≤ 18.</p>
+          </section>
+
+          <section class="card">
+            <h3>Bố cục ảnh</h3>
+            <label>Cỡ sản phẩm <output id="scaleOut"></output><input name="scale" type="range" min="0.5" max="1.3" step="0.02" /></label>
+            <label>Dịch ngang <output id="xOut"></output><input name="offsetX" type="range" min="-200" max="200" step="5" /></label>
+            <label>Dịch dọc <output id="yOut"></output><input name="offsetY" type="range" min="-250" max="150" step="5" /></label>
+            <label>Model tách nền<select name="rembgModel" id="modelSelect"></select></label>
+            <p class="muted small">Kéo thanh trượt là ảnh tự dựng lại. Đổi model sẽ tách nền lại (birefnet đẹp nhất nhưng tải ~900MB lần đầu).</p>
+          </section>
+
+          <section class="card">
+            <h3>Nội dung (HTML)</h3>
+            <label>Mô tả<textarea name="description" rows="7"></textarea></label>
+            <details>
+              <summary>Size guide · Print guide · Important notes</summary>
+              <label>Size guide<textarea name="sizeGuide" rows="4"></textarea></label>
+              <label>Print guide<textarea name="printGuide" rows="4"></textarea></label>
+              <label>Important notes<textarea name="importantNotes" rows="4"></textarea></label>
+            </details>
+            <label>Ghi chú cần xác nhận <small class="muted">không lưu vào sản phẩm</small><textarea name="notes" rows="2"></textarea></label>
+          </section>
+
+          <div class="savebar">
+            <button type="button" class="btn danger-ghost" id="deleteBtn">Xoá</button>
+            <span class="muted small" id="dirtyText"></span>
+            <button type="submit" class="btn primary" id="saveBtn">Lưu &amp; dựng ảnh</button>
+          </div>
+        </form>
+      </aside>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

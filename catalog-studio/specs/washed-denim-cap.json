@@ -1,0 +1,52 @@
+{
+  "slug": "washed-denim-cap",
+  "title": "Washed Denim Baseball Cap",
+  "image": "../inbox/washed-denim-cap.png",
+  "madeIn": "US",
+  "category": "Washed Baseball Cap",
+  "productionTime": [
+    1,
+    2
+  ],
+  "shippingTime": [
+    3,
+    7
+  ],
+  "colors": [
+    "Black",
+    "Hemp Red",
+    "Orange",
+    "Khaki",
+    "Deep Navy",
+    "Forest Green"
+  ],
+  "sizes": [
+    "One Size"
+  ],
+  "price": 6.5,
+  "badges": [
+    {
+      "icon": "Sparkle",
+      "line1": "WASHED DENIM",
+      "line2": "VINTAGE LOOK"
+    },
+    {
+      "icon": "Ruler",
+      "line1": "ADJUSTABLE",
+      "line2": "ONE SIZE"
+    },
+    {
+      "icon": "Clock",
+      "line1": "1–2 DAYS",
+      "line2": "PRODUCTION"
+    }
+  ],
+  "description": "<p>A low-profile washed denim cap with a soft, lived-in vintage look — great for embroidered logos and minimal front designs.</p><h3>Features</h3><ul><li>Six-panel unstructured crown</li><li>Pre-curved bill with visible stitching</li><li>Adjustable back strap, one size fits most</li></ul><h3>Material</h3><ul><li>Washed cotton denim</li></ul><h3>Print Method</h3><ul><li>Front panel print</li></ul><h3>Care</h3><ul><li>Spot clean or hand wash cold; air dry</li></ul>",
+  "layout": {
+    "scale": 0.6,
+    "offsetX": -5,
+    "offsetY": -220
+  },
+  "rembgModel": "isnet-general-use",
+  "notes": "Cần xác nhận: cách in (thêu hay DTF), chất liệu chính xác, kiểu khoá sau."
+}

@@ -16,7 +16,7 @@ export const dataTemplateImportOrder: Record<keyof ExcelImportOrder, string | nu
     zip: '34472-4345',
     productName: 'T-Shirt',
     variantId: 'LJSDDUZ8',
-    sku: 'HS-WS01-BLK-S',
+    sku: 'TEE01-BLACK-S',
     printSide: '1 side',
     printType: 'DTG',
     fulfillShipping: 'Ship By Label',

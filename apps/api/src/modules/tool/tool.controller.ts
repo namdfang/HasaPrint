@@ -1,13 +1,20 @@
+import { ZodValidationPipe } from '@anatine/zod-nestjs';
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Patch, Post, UsePipes } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ZodValidationPipe } from '@anatine/zod-nestjs';
 import { AuthUser } from 'core';
 import {
   GetMyToolsResDto,
   GetPeToHsMapResDto,
   GetRiinAccountResDto,
+  GetStudioMetaResDto,
   GetToolVisibilityResDto,
   RoleType,
+  StudioAiDto,
+  StudioAiResDto,
+  StudioPushDto,
+  StudioPushResDto,
+  StudioRenderDto,
+  StudioRenderResDto,
   ToolCotikToHsDto,
   ToolCotikToHsResDto,
   ToolHapixImportImagesDto,
@@ -29,6 +36,7 @@ import { Logger } from 'winston';
 import { Auth } from '@/decorators';
 
 import { UserDocument } from '../user/user.entity';
+import { CatalogStudioService } from './catalog-studio.service';
 import { ToolService } from './tool.service';
 
 @Controller('tools')
@@ -37,6 +45,7 @@ import { ToolService } from './tool.service';
 export class ToolController {
   constructor(
     private readonly toolService: ToolService,
+    private readonly catalogStudioService: CatalogStudioService,
     @Inject('winston') private readonly logger: Logger,
   ) {}
 
@@ -227,5 +236,67 @@ export class ToolController {
     });
 
     return { success: true, data: await this.toolService.priceCheck(user, dto) };
+  }
+
+  @Get('studio/meta')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({
+    summary: 'Catalog Studio in Edit Product: icons, rembg models, rembg/Claude availability (SuperAdmin only)',
+  })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: GetStudioMetaResDto })
+  async studioMeta(@AuthUser() user: UserDocument): Promise<GetStudioMetaResDto> {
+    this.logger.info({ message: JSON.stringify({ method: 'GET', url: '/tools/studio/meta', userId: user._id }) });
+
+    return { success: true, data: await this.catalogStudioService.getMeta() };
+  }
+
+  @Post('studio/render')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Render branded + clean product images from a blank product photo (SuperAdmin only)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: StudioRenderResDto })
+  async studioRender(@Body() dto: StudioRenderDto, @AuthUser() user: UserDocument): Promise<StudioRenderResDto> {
+    this.logger.info({
+      message: JSON.stringify({
+        method: 'POST',
+        url: '/tools/studio/render',
+        userId: user._id,
+        settings: dto.settings,
+      }),
+    });
+
+    return { success: true, data: await this.catalogStudioService.render(dto) };
+  }
+
+  @Post('studio/ai')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Ask local Claude Code to adjust render settings by prompt (SuperAdmin only)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: StudioAiResDto })
+  async studioAi(@Body() dto: StudioAiDto, @AuthUser() user: UserDocument): Promise<StudioAiResDto> {
+    this.logger.info({
+      message: JSON.stringify({ method: 'POST', url: '/tools/studio/ai', userId: user._id, prompt: dto.prompt }),
+    });
+
+    return { success: true, data: await this.catalogStudioService.ai(dto) };
+  }
+
+  @Post('studio/push')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Upload rendered studio images to R2 as ProductImage (SuperAdmin only)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: StudioPushResDto })
+  async studioPush(@Body() dto: StudioPushDto, @AuthUser() user: UserDocument): Promise<StudioPushResDto> {
+    this.logger.info({
+      message: JSON.stringify({
+        method: 'POST',
+        url: '/tools/studio/push',
+        userId: user._id,
+        count: dto.images.length,
+      }),
+    });
+
+    return { success: true, data: await this.catalogStudioService.push(user, dto) };
   }
 }

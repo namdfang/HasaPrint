@@ -11,11 +11,13 @@ import { ProductRepository } from '../product/product.repository';
 import { RiinModule } from '../riin/riin.module';
 import { SystemConfigModule } from '../system-config/system-config.module';
 import { UploadModule } from '../upload/upload.module';
+import { CatalogStudioService } from './catalog-studio.service';
 import { ToolController } from './tool.controller';
 import { ToolService } from './tool.service';
 
 // Module tiện ích (tab Tools): không có collection riêng — visibility/map lưu ở system_configs,
 // data đọc từ orders/products/productVariants + API PrintEra (tool PE->HS) + API Hapix (tool Hapix Clone).
+// CatalogStudioService: dựng ảnh chuẩn ở trang Edit Product (SuperAdmin), dùng chung scripts/catalog-studio/build.js.
 @Module({
   imports: [
     UploadModule,
@@ -41,6 +43,6 @@ import { ToolService } from './tool.service';
     RiinModule, // switch tài khoản riin active (Tools > Settings)
   ],
   controllers: [ToolController],
-  providers: [ToolService, OrderRepository, ProductRepository, ProductVariantRepository],
+  providers: [ToolService, CatalogStudioService, OrderRepository, ProductRepository, ProductVariantRepository],
 })
 export class ToolModule {}

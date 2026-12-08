@@ -247,7 +247,8 @@ export default function ImportOrder() {
   const dataPreview = useMemo(() => {
     const results = productList.map((item, index) => {
       const variant = variants?.find(
-        (variant) => (item.sku && variant.sku === item.sku) || variant.code === item.variantId,
+        (variant) =>
+          (item.sku && (variant.sku === item.sku || variant.legacySku === item.sku)) || variant.code === item.variantId,
       );
 
       if (variant) {

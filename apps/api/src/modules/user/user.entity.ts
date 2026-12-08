@@ -168,6 +168,10 @@ export class UserEntity extends DatabaseEntityAbstract {
   @Prop({ index: { unique: true, sparse: true } })
   googleId?: string;
 
+  // Ảnh đại diện Google (claim `picture`), cập nhật mỗi lần login Google. Header ưu tiên ảnh tự upload (avatarId).
+  @Prop()
+  googleAvatarUrl?: string;
+
   // false = đăng ký email chưa nhập mã xác thực (chặn login). undefined = tài khoản cũ / admin tạo.
   @Prop()
   emailVerified?: boolean;

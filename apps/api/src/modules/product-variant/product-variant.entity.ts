@@ -84,6 +84,10 @@ export class ProductVariantEntity extends DatabaseEntityAbstract {
   @Prop()
   providerSku?: string;
 
+  // SKU cũ trước khi đổi sang SKU public mới (scripts/regen-public-sku.js) — import đơn vẫn nhận
+  @Prop({ index: true })
+  legacySku?: string;
+
   @Prop({
     required: true,
   })

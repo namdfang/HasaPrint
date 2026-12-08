@@ -30,11 +30,20 @@ import LogoDark from '../../assets/images/hasaprint-logo-dark.svg';
 import LogoMark from '../../assets/images/hasaprint-mark.svg';
 import LogoMarkDark from '../../assets/images/hasaprint-mark-dark.svg';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn, handleAxiosError } from '@/utils';
@@ -245,7 +254,6 @@ function MobileMenu({ open, onClose, groups }: { open: boolean; onClose: () => v
 }
 
 export function TopNav() {
-  const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
   const { profile } = useAuthStore();
@@ -264,7 +272,7 @@ export function TopNav() {
   const balance = profile?.balance ?? 0;
   const isDebt = balance < 0;
 
-  // Nút CTA tối: Import orders nếu được phép, không thì Catalog; chưa đăng nhập → Login (đang ở trang Login → Sign up)
+  // Nút CTA tối (nằm trái chip số dư): Create order (→ trang Import order) nếu được phép, không thì Catalog; chưa đăng nhập → Login (đang ở trang Login → Sign up)
   const canImport =
     !!profile &&
     validatePermission(permissionMap[PATHS.IMPORT_ORDER] ?? []) &&
@@ -274,7 +282,7 @@ export function TopNav() {
   const cta = !profile
     ? guestCta
     : canImport
-      ? { to: PATHS.IMPORT_ORDER, label: 'Import orders' }
+      ? { to: PATHS.IMPORT_ORDER, label: 'Create order' }
       : { to: PATHS.CATALOG, label: 'Catalog' };
 
   return (
@@ -300,6 +308,17 @@ export function TopNav() {
           )}
 
           <div className={cn('flex shrink-0 items-center gap-1', isMobile && 'ml-auto')}>
+            {(!profile || !isMobile) && (
+              <Link
+                to={cta.to}
+                className="group mr-1.5 flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1d1d1f] px-5 text-[14px] font-semibold text-white transition-all duration-300 hover:bg-primary-600 hover:shadow-pop dark:bg-white dark:text-[#1d1d1f] dark:hover:bg-primary-400"
+              >
+                {!profile && <LogIn size={15} />}
+                {cta.label}
+                <ArrowUpRight size={14} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+              </Link>
+            )}
+
             {profile && (
               <Link
                 to={PATHS.TOPUPS}
@@ -347,50 +366,54 @@ export function TopNav() {
 
             <ImpersonatePopover />
 
-            {(!profile || !isMobile) && (
-              <Link
-                to={cta.to}
-                className="group ml-1.5 flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#1d1d1f] px-5 text-[14px] font-semibold text-white transition-all duration-300 hover:bg-primary-600 hover:shadow-pop dark:bg-white dark:text-[#1d1d1f] dark:hover:bg-primary-400"
-              >
-                {!profile && <LogIn size={15} />}
-                {cta.label}
-                <ArrowUpRight size={14} className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-              </Link>
-            )}
-
             {profile && (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button type="button" className="ml-1 rounded-full border-0 bg-transparent p-0 outline-none cursor-pointer" aria-label="Account menu">
-                    {profile?.avatar?.url ? (
-                      <Avatar src={profile.avatar.url} size={34} />
-                    ) : (
-                      <Avatar size={34} className="flex items-center justify-center bg-primary-50 text-primary-600 dark:bg-primary-500/20 dark:text-primary-300" icon={<User size={15} />} />
-                    )}
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={8} className="min-w-[240px] rounded-2xl p-1.5">
-                  <DropdownMenuLabel className="px-2.5 py-2 font-normal">
-                    <p className="truncate text-[14px] font-semibold text-ink-primary">{profile?.fullName}</p>
-                    <p className="truncate text-[12px] text-ink-tertiary">
-                      {profile?.role?.name}
-                      {profile?.email ? ` · ${profile.email}` : ''}
-                    </p>
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem className="cursor-pointer gap-2.5 rounded-lg py-2 text-[13px]" onClick={() => navigate('/account')}>
-                    <User size={16} className="text-ink-tertiary" />
-                    Account
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    className="cursor-pointer gap-2.5 rounded-lg py-2 text-[13px] text-[#D70015] focus:text-[#D70015] dark:text-[#FF6961] dark:focus:text-[#FF6961]"
-                    onClick={handleLogout}
-                  >
-                    <LogOut size={16} />
-                    Sign out
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <>
+                <Link
+                  to={PATHS.ACCOUNT}
+                  title={profile.fullName || profile.email}
+                  aria-label="Account"
+                  className={cn(
+                    'ml-1 flex h-10 min-w-0 items-center gap-2 rounded-full p-1 transition-colors hover:bg-black/[0.05] lg:pr-3.5 dark:hover:bg-white/[0.08]',
+                    location.pathname === PATHS.ACCOUNT && 'bg-black/[0.05] dark:bg-white/[0.08]',
+                  )}
+                >
+                  {profile.avatar?.url || profile.googleAvatarUrl ? (
+                    <Avatar src={profile.avatar?.url || profile.googleAvatarUrl} size={32} className="shrink-0" />
+                  ) : (
+                    <Avatar size={32} className="flex shrink-0 items-center justify-center bg-primary-50 text-primary-600 dark:bg-primary-500/20 dark:text-primary-300" icon={<User size={15} />} />
+                  )}
+                  <span className="hidden max-w-[8.5rem] truncate text-[14px] font-medium text-ink-primary lg:block xl:max-w-[11rem]">
+                    {profile.fullName || profile.email}
+                  </span>
+                </Link>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <button
+                      type="button"
+                      className={cn(iconBtn, 'hover:text-[#D70015] dark:hover:text-[#FF6961]')}
+                      aria-label="Sign out"
+                      title="Sign out"
+                    >
+                      <LogOut size={18} />
+                    </button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="max-w-[400px]">
+                    <AlertDialogHeader>
+                      <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]">
+                        <LogOut size={20} />
+                      </span>
+                      <AlertDialogTitle>Sign out of HasaPrint?</AlertDialogTitle>
+                      <AlertDialogDescription>You&apos;ll need to sign in again to manage your orders.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+                      <AlertDialogAction onClick={handleLogout} className="rounded-full !bg-none bg-[#FF3B30] text-white shadow-none hover:bg-[#D70015]">
+                        Sign out
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              </>
             )}
 
             {isMobile && (

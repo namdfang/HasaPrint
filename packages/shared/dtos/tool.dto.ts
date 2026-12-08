@@ -182,3 +182,69 @@ export class GetRiinAccountResDto extends createZodDto(extendApi(ResZod.extend({
 
 export const UpdateRiinAccountZod = z.object({ active: z.string().trim().min(1).max(50) });
 export class UpdateRiinAccountDto extends createZodDto(extendApi(UpdateRiinAccountZod)) {}
+
+// Dựng ảnh chuẩn (Catalog Studio) ở trang Edit Product — chỉ SuperAdmin. Ảnh nguồn: link CDN của ảnh sản phẩm hoặc data URL.
+export const STUDIO_REMBG_MODELS = ['isnet-general-use', 'u2net', 'birefnet-general', 'silueta'] as const;
+const StudioSourceZod = z
+  .string()
+  .max(14_000_000)
+  .refine((s) => /^https?:\/\//.test(s) || /^data:image\/(png|jpe?g|webp);base64,/.test(s), 'Ảnh nguồn không hợp lệ');
+
+export const StudioBadgeZod = z.object({
+  icon: z.string().regex(/^[A-Za-z0-9]{1,40}$/),
+  line1: z.string().trim().min(1).max(30),
+  line2: z.string().trim().max(30).default(''),
+});
+export const StudioSettingsZod = z.object({
+  madeIn: z.string().trim().min(2).max(4).default('US'),
+  badges: z.array(StudioBadgeZod).length(3),
+  layout: z
+    .object({
+      scale: z.number().min(0.5).max(1.3).default(1),
+      offsetX: z.number().min(-300).max(300).default(0),
+      offsetY: z.number().min(-300).max(300).default(0),
+    })
+    .default({}),
+  rembgModel: z.enum(STUDIO_REMBG_MODELS).default('isnet-general-use'),
+});
+export type StudioSettings = z.infer<typeof StudioSettingsZod>;
+
+export const StudioMetaZod = z.object({
+  icons: z.array(z.string()),
+  models: z.array(z.string()),
+  rembg: z.boolean(),
+  claude: z.boolean(),
+});
+export type StudioMeta = z.infer<typeof StudioMetaZod>;
+export class GetStudioMetaResDto extends createZodDto(extendApi(ResZod.extend({ data: StudioMetaZod }))) {}
+
+export const StudioRenderZod = z.object({ source: StudioSourceZod, settings: StudioSettingsZod });
+export type StudioRender = z.infer<typeof StudioRenderZod>;
+export class StudioRenderDto extends createZodDto(extendApi(StudioRenderZod)) {}
+export const StudioRenderResultZod = z.object({ thumbnail: z.string(), clean: z.string() });
+export type StudioRenderResult = z.infer<typeof StudioRenderResultZod>;
+export class StudioRenderResDto extends createZodDto(extendApi(ResZod.extend({ data: StudioRenderResultZod }))) {}
+
+export const StudioAiZod = z.object({
+  source: StudioSourceZod,
+  settings: StudioSettingsZod,
+  prompt: z.string().trim().min(1).max(2000),
+  title: z.string().max(500).optional(),
+  description: z.string().max(10_000).optional(), // FE gửi chữ thuần (bỏ HTML), cắt 4000 ký tự
+});
+export type StudioAi = z.infer<typeof StudioAiZod>;
+export class StudioAiDto extends createZodDto(extendApi(StudioAiZod)) {}
+export const StudioAiResultZod = z.object({ settings: StudioSettingsZod, message: z.string() });
+export type StudioAiResult = z.infer<typeof StudioAiResultZod>;
+export class StudioAiResDto extends createZodDto(extendApi(ResZod.extend({ data: StudioAiResultZod }))) {}
+
+// Ảnh đã dựng (data URL JPEG/PNG trả từ render) → upload R2 thành ProductImage.
+export const StudioPushZod = z.object({
+  images: z
+    .array(z.string().max(6_000_000).regex(/^data:image\/(png|jpeg);base64,/))
+    .min(1)
+    .max(4),
+});
+export type StudioPush = z.infer<typeof StudioPushZod>;
+export class StudioPushDto extends createZodDto(extendApi(StudioPushZod)) {}
+export class StudioPushResDto extends createZodDto(extendApi(ResZod.extend({ data: z.array(ResImageZod) }))) {}

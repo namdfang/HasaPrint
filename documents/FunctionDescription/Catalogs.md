@@ -163,7 +163,7 @@ User truy cập /product/:id/:title
 
 - **Breadcrumb** (không nền): `‹ Catalog` xanh đậm (`navigate(-1)`, giữ filter trang trước) / tên category (link `/catalog?category=<id>`) / tên sản phẩm; bên phải (Admin/Manager) selector **"Xem giá theo customer"** + `{N} variants`.
 - **2 cột** (`lg:grid-cols-[47%_1fr]`, gap 48px):
-  - **Trái**: chỉ card **Product preview** (`ProductMedia` — ảnh chính + thumbnail hàng ngang; ảnh chính & zoom dùng ảnh gốc `image.url`, fallback `previewUrl`/`thumbUrl`), **dính khi cuộn** (`lg:sticky top-20`).
+  - **Trái**: **gallery** `ProductMedia` (không bọc card; ảnh chính + dải thumbnail dọc bên trái, mobile hàng ngang; ảnh chính & zoom dùng ảnh gốc `image.url`, fallback `previewUrl`/`thumbUrl`), **dính khi cuộn** (`lg:sticky top-20`).
   - **Phải** (không card, nằm trên nền trang), từ trên xuống:
     1. Dòng nhỏ in hoa xanh `{category} · {code}` + tên 32/48px.
     2. Thẻ **Selected price**: giá tổng `${grandTotal}` 34px (+ giá gạch nếu giá custom khác giá gốc) + pill `Range $min – $max` bên phải.
@@ -224,12 +224,15 @@ User chọn provider
 
 **Variant** = tổ hợp **Color × Size** duy nhất (`optionNames` khoá cố định `['Color','Size']`, 2 trục — form không cho thêm/đổi tên trục). Mỗi variant:
 - `price` — giá base (blank, chưa cộng modifier).
-- `sku` — **SKU public** tự sinh: `HS-{typeCode}-{COLORCODE}-{SIZE}` (vd `HS-WS01-BLK-S`). Backend sinh từ `product.typeCode` + bảng mã màu (`packages/shared/constants/color-code.ts`, helper `buildPublicSku`).
+- `sku` — **SKU public** tự sinh: `{TYPECODE}-{COLOR}-{SIZE}`, không có tiền tố (vd `TEE01-SGREY-2XL`, `TUMBLER02-WHITE-20OZ`, `TAPESTRY01-ALL-40X30IN`). Backend sinh từ `product.typeCode` + `buildPublicSku` (`packages/shared/constants/color-code.ts`):
+  - Màu (`toColorCode`): 1 từ giữ nguyên (`BLACK`, `MAROON`); nhiều từ ghép ≤ 8 ký tự thì ghép (`ROSERED`, `DARKBLUE`); dài hơn thì chữ đầu các từ trước + từ cuối (`Sport Grey` → `SGREY`, `Light Blue` → `LBLUE`). Ngoại lệ ghi trong `COLOR_CODE` (`Military Green` → `MILGREEN`, `Mint Green` → `MINT`, `All Color` → `ALL`...). Thêm màu dễ trùng thì thêm vào bảng này.
+  - Size (`toSizeCode`): viết hoa, bỏ ký tự lạ; `XXL` → `2XL`, `40*30 IN` → `40X30IN`, `20 oz` → `20OZ`.
+- `legacySku` — SKU cũ (trước khi chạy `scripts/regen-public-sku.js`), không hiện cho khách; import đơn vẫn khớp theo SKU này trong thời gian chuyển tiếp.
 - `providerSku` — **factory SKU** (vd `DG001-Black-S`), ẩn hoàn toàn với user, chỉ gửi provider khi fulfill.
 - `code` — nanoid 8 ký tự unique nội bộ (không đổi).
 
 **Product** thêm field (`packages/shared/dtos/product.dto.ts`, entity tương ứng):
-- `productType` (Washed/T-Shirt/Hoodie/Sweatshirt/Long Sleeve/Tank Top/**Denim Jacket**) → sinh `typeCode` (WS01, TS01, **DJ01**... số tự tăng theo loại, 1 lần lúc tạo, giữ ổn định khi update). Enum + viết tắt ở `packages/shared/enums/variation.ts` (`ProductType` / `PRODUCT_TYPE_ABBR`) — thêm loại mới phải update cả 2 rồi rebuild shared.
+- `productType` (T-Shirt, Hoodie, Sweatshirt, Long Sleeve, Tank Top, Denim Jacket, Jersey, Underwear, Cap, Tumbler, Glass, Mug, Blanket, Tapestry, Flag, License Plate, Accessory, Washed) → sinh `typeCode` = từ chỉ loại + số tự tăng (`TEE01`, `HOODIE02`, `LONGTEE01`, `TUMBLER01`, `ACC01`...), 1 lần lúc tạo, giữ ổn định khi update. Form không chọn Product type → backend đoán theo tên category rồi title (`guessProductType`). Enum, từ chỉ loại và rule đoán ở `packages/shared/enums/variation.ts` (`ProductType` / `PRODUCT_TYPE_ABBR` / `guessProductType`) — thêm loại mới phải update cả 3 rồi rebuild shared.
 - `modifiers`: `{ printSide[], printType[], shippingMethod[] }` — bộ chuẩn bật/tắt + giá per product:
   - `printSide` **theo số mặt in**: `no print` / `1 side` / `2 side` / `3 side` (enum `PrintSide`, `enums/variation.ts` — không phân biệt trước/sau; Front/Back cũ = 1 mặt) & `printType` (DTG/DTF/Embroidery): mỗi option có `priceDelta`.
   - `shippingMethod` (Ship By Label/Seller): mỗi option có `shippingFee` (+ `extraItemFee?`).
@@ -249,6 +252,7 @@ User chọn provider
 | Field | Type | Mô tả |
 |-------|------|-------|
 | Images | Drag & Drop Upload | Danh sách ảnh đọc qua **`useWatch({ control, name: 'imagesData' })`** (KHÔNG dùng `form.watch` — component `memo`, `form.watch` chỉ re-render cha nên ảnh từ reset/upload không cập nhật ⇒ trước đây không hiện ảnh nào). Upload qua `DragAndDropFile` (dropzone dùng `inputRef` riêng — không query global `input[type=file]`, chọn nhiều file). Ảnh render qua lưới sortable tự viết (`SortableImageTile` + dnd-kit `rectSortingStrategy`), `<img src={thumbUrl\|previewUrl\|url}>`; kéo thả sắp xếp (ảnh đầu = ảnh chính), hover có nút preview/remove. `imgKey` = `_id \|\| uid \|\| thumbUrl \|\| url` làm id sortable ổn định |
+| Dựng ảnh chuẩn | Nút cạnh nhãn Images (**chỉ SuperAdmin**) → modal `StudioImageModal.tsx` | Dựng ảnh theo khung HasaPrint từ ảnh phôi, không cần rời form. Nguồn: một ảnh đang có của sản phẩm (gửi link CDN gốc, ảnh vừa upload thì dùng `previewUrl`) hoặc **Từ máy** (data URL, ≤ 10MB). Điền 3 thẻ (icon + 2 dòng IN HOA; thẻ 3 khoá, tự lấy `productionTimeStart–End` → "X–Y DAYS / PRODUCTION", chưa có Production time thì không dựng được), Made in, thanh trượt Cỡ/Dịch ngang/Dịch dọc, model tách nền → **Dựng ảnh** gọi `POST /tools/studio/render`, xem 2 ảnh (khung thương hiệu + nền trơn). Đã dựng thì kéo thanh trượt/đổi model tự dựng lại (debounce 500ms; cutout cache phía server nên ~0,5s). Ô **Nhờ Claude** (gõ yêu cầu hoặc "Gợi ý thẻ từ ảnh") gọi `POST /tools/studio/ai`, nhận thông số mới rồi dựng lại; chỉ bật khi `GET /tools/studio/meta` báo máy chạy API có Claude Code CLI (thường là local). Tick ảnh muốn thêm → **Đẩy lên R2 & thêm vào ảnh** (`POST /tools/studio/push` → ResImage) → thêm vào `imagesData` (tuỳ chọn đưa ảnh khung lên đầu làm ảnh chính). Người dùng vẫn phải bấm **Save** để lưu sản phẩm. API ở `Tools.md` mục "Dựng ảnh chuẩn" |
 | Image color | Select (mỗi ảnh) | Dropdown **gán màu cho từng ảnh** (dưới mỗi tile). Option = giá trị trục **Color** của variant (`providersWatch[0].variantsSetting` → setting `Color`) + `All colors` (rỗng = ảnh dùng chung mọi màu). Đổi màu → `handleSetColor` cập nhật `imagesData[i].color`. Khi submit gửi kèm `imageColors: [{imageId, color}]`; backend `applyImageColors` (nhóm theo màu → updateMany/màu) lưu vào `image.color` (field `color?: string` trên `ImageEntity` — **bắt buộc phải có**, nếu thiếu Mongoose strict mode âm thầm bỏ qua update → màu không lưu). Trang chi tiết `ProductMedia` lọc mockup theo màu đang chọn (ảnh không màu = hiện ở mọi màu). **Lưu ý:** product tạo/sửa TRƯỚC khi field `image.color` được thêm chưa có màu đã lưu → cần mở product **edit rồi Save lại** để `applyImageColors` ghi màu |
 | Title | Input | Tên sản phẩm |
 | Category | Select | Chọn danh mục ở **bất kỳ cấp nào**; nhãn option là đường dẫn đầy đủ `Gốc › Cấp 2 › Cấp 3` (`buildCategoryOptions`, thứ tự theo cây). Cùng kiểu nhãn ở bộ lọc Product Manager và tool Hapix Clone |
@@ -306,7 +310,7 @@ Bảng dynamic hiển thị tất cả tổ hợp variant:
 | Weight | Cân nặng (chỉ Stock providers, beta) |
 | Shipping Fee | Phí vận chuyển |
 | Extra Item Fee | Phí thêm SP |
-| Public SKU | **SKU public (`HS-...`) — chỉ đọc** (`record.sku`), khách nhìn thấy; backend tự sinh khi lưu (chưa lưu → "auto on save") |
+| Public SKU | **SKU public (vd `TEE01-BLACK-S`) — chỉ đọc** (`record.sku`), khách nhìn thấy; backend tự sinh khi lưu (chưa lưu → "auto on save") |
 | Factory SKU | Nhập factory SKU (`DG001-Black-S`) → lưu vào `providerSku` (ẩn với khách); text Input |
 | Actions | Edit stock, View logs |
 
@@ -414,9 +418,9 @@ Tương tự ProductMatch nhưng:
 - Date presets: Today, Yesterday, 7/14/30 days
 
 ### ProductMedia (`components/products/ProductMedia.tsx`)
-- Ảnh chính + **thumbnail hàng ngang bên dưới** (scroll-x) **luôn hiện TẤT CẢ ảnh** (không lọc theo màu — để thấy tổng số ảnh), thumbnail active viền xanh. Nút prev/next `‹ ›`, counter `n/total` góc dưới. Badge production/shipping góc phải **được hỗ trợ nhưng ProductDetail không truyền `productionTime` nữa → ẩn** (thông tin production vẫn ở info tiles bên dưới). Ảnh chính + zoom dùng **ảnh gốc `image.url`** (fallback `previewUrl`/`thumbUrl`), thumbnail dùng `thumbUrl`.
+- **Bố cục**: desktop lưới `72px | ảnh` — dải thumbnail **dọc bên trái** (cuộn trong chiều cao ảnh chính), mobile thành hàng ngang vuốt được dưới ảnh. **Luôn hiện TẤT CẢ ảnh** (không lọc theo màu). Thumbnail active viền xanh, còn lại mờ 55%; dải tự cuộn để ảnh đang chọn luôn trong khung (`keepInView`, không cuộn cả trang). Khung ảnh chính vuông, nền trắng bo 24px, bóng xanh nhạt. Lớp nổi trên ảnh: nhãn màu của ảnh (`image.color`) góc trái trên, nút xem toàn màn hình góc phải, viên điều khiển `‹ 02 / 14 ›` giữa đáy + thanh tiến trình mảnh; lớp nổi ẩn khi đang phóng to. Chuyển ảnh: bấm thumbnail, phím ←/→ khi khung ảnh được focus, vuốt trái/phải trên mobile (≥ 40px). Bấm ảnh (hoặc Enter) mở **xem lớn** (`Dialog` nền tối: ảnh lớn, viên điều khiển, dải thumbnail, phím ←/→). Badge production/shipping vẫn hỗ trợ qua props nhưng ProductDetail không truyền → ẩn. Ảnh chính dùng **ảnh gốc `image.url`** (fallback `previewUrl`/`thumbUrl`), thumbnail dùng `thumbUrl`.
 - **Chống lag khi đổi màu/đổi ảnh**: `useEffect` **preload sẵn ảnh gốc của tất cả ảnh** (`new Image().src = url`) ngay khi có `media` → đổi ảnh lấy từ cache. Ảnh chính có **layer placeholder nhẹ** (`thumbUrl`/`previewUrl`, blur nhẹ) hiện ngay bên dưới trong lúc ảnh gốc decode để không bị trống; `<img>` gốc dùng `key={mainSrc}` + `decoding="async"`.
-- **Hover-zoom (magnifier)**: di chuột trên ảnh chính hiện **lens** (ô mờ) + **panel zoom** (`aspect-square w-[480px]`) nổi bên phải ảnh (`absolute left-[calc(100%+16px)]`, `z-50`, chỉ `lg`), dùng `background-image` (ảnh gốc) scale theo `ZOOM=2.5`, `LENS=190px`. Tự ẩn khi ảnh hiển thị nhỏ hơn lens.
+- **Hover-zoom tại chỗ**: di chuột trên ảnh chính → ảnh (cùng lớp placeholder) phóng to `ZOOM=2.5` ngay trong khung (`overflow-hidden`), tâm phóng (`transform-origin`) bám theo vị trí con trỏ; rời chuột thì thu về. Không có lens hay panel zoom bên cạnh. Con trỏ `zoom-in`.
 - **Đồng bộ màu 2 chiều** (`selectedColor` + `onSelectColor`): (1) bấm ảnh có gắn `image.color` → gọi `onSelectColor` để chọn màu đó ở selector bên phải (`ProductDetail.handleSelectColorFromImage` set `selectedOptions[colorIndex]`, khớp case-insensitive với option Color); (2) đổi màu ở selector → nhảy tới **ảnh đầu tiên** của màu đó (nếu ảnh hiện tại chưa đúng màu → tránh loop). Field `color` có ở `ResImageZod` + `ImageEntity` + projection ảnh của `getProductDetail`; gắn màu qua `applyImageColors`.
 
 ### ProductDescription (`components/products/ProductDescription.tsx`)

@@ -5,6 +5,7 @@ export enum ToolType {
   CotikToHs = 'cotik-to-hs',
   PvToHs = 'pv-to-hs',
   HapixClone = 'hapix-clone',
+  CatalogStudio = 'catalog-studio',
 }
 
 export const TOOL_TYPES = Object.values(ToolType);

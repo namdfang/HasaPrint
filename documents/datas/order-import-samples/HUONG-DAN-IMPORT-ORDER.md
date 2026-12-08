@@ -13,7 +13,7 @@
 
 Hệ thống đã đổi mô hình variant: **variant chỉ còn Color × Size**. Các trục **Print Side / Type Print / Ship By** tách ra thành **cột riêng**. Cột **Print area cũ đã bỏ** — số mặt in **tự suy từ Print Side** (2 Side/3 Side ⇒ in 2 mặt, cần cả Front + Back artwork). Hệ quả:
 
-1. **Phải dùng SKU public mới** dạng `HS-<typeCode>-<COLOR>-<SIZE>` (vd `HS-WS01-BLK-M`), **không** dùng `Variant ID` 8 ký tự kiểu cũ hay SKU factory (`DG004-...`). Sai SKU → lỗi **`Variant not found`**.
+1. **Phải dùng SKU public mới** dạng `<TYPECODE>-<COLOR>-<SIZE>` (vd `TEE01-BLACK-M`, `TUMBLER02-WHITE-20OZ`), **không** dùng `Variant ID` 8 ký tự kiểu cũ hay SKU factory (`DG004-...`). Sai SKU → lỗi **`Variant not found`**.
 2. **Print Side / Type Print / Ship By phải khớp CHÍNH XÁC tên option của sản phẩm** (khớp hệt, phân biệt hoa/thường). Nếu gõ sai (vd `front` thay vì `Front`, hay để trống), hệ thống **không báo lỗi** nhưng **cộng delta = 0 → sai giá**. Đây là lỗi âm thầm hay gặp nhất của template cũ.
 3. Cột `Variant Label`, `Variant Option 1..5` của template cũ **không còn dùng** để dựng đơn — bỏ đi.
 
@@ -68,7 +68,7 @@ Hệ thống tự nhận diện theo việc bạn có điền `Shipping label ur
 | `Zip` | ✅ (Normal) | |
 | `Country` | ✅ (Normal) | vd `US` |
 | `Product name` | — | Chỉ để tham chiếu; việc khớp dựa vào **SKU** |
-| `SKU` | ✅ | **SKU public** `HS-...` (vd `HS-WS01-BLK-M`). Là căn cứ khớp variant |
+| `SKU` | ✅ | **SKU public** (vd `TEE01-BLACK-M`). Là căn cứ khớp variant |
 | `Color`, `Size` | — | Chỉ hiển thị; màu/size thật đã nằm trong SKU |
 | `Print Side` | ✅* | **Khớp hệt** tên option của sản phẩm (vd áo: `Blank`/`Front`/`Back`/`2 Side`; denim: `No Print`/`1 Side`/`2 Side`/`3 Side`). **Cũng quyết định số mặt in** (đã gộp `Print area`): `2 Side`/`3 Side` ⇒ cần cả Front + Back artwork |
 | `Type Print` | ✅* | Khớp hệt (vd áo: `DTG`/`DTF`). Sản phẩm **không có** trục này (vd denim) → để trống |
@@ -122,7 +122,7 @@ Mockup url 1 | Mockup url 2 | Shipping label url | Tracking number | Seller Note
 
 | Thông báo / hiện tượng | Nguyên nhân | Cách sửa |
 |---|---|---|
-| `Variant not found` / `Variant ID not found` | SKU sai, dùng SKU factory (`DG004-…`) hoặc Variant ID cũ | Dùng **SKU public `HS-…`** đúng của sản phẩm |
+| `Variant not found` / `Variant ID not found` | SKU sai, dùng SKU factory (`DG004-…`) hoặc Variant ID cũ | Dùng **SKU public** (vd `TEE01-BLACK-M`) đúng của sản phẩm |
 | `SKU or Variant ID is required` | Thiếu cột SKU | Điền `SKU` |
 | `Design cannot be empty` | Thiếu cả Front lẫn Back | Điền ít nhất 1 artwork; nếu Print Side là 2 mặt (`2 Side`/`3 Side`) cần cả 2 |
 | `Back/Front artwork URL is required when print area is 2 side` | Print Side là 2 mặt nhưng thiếu 1 artwork | Điền cả Front + Back |
@@ -164,7 +164,7 @@ Mở/Import vào Google Sheets (File → Import → Upload). Giữ nguyên màu 
 
 ## 8. Lưu ý về file mẫu
 
-- SKU và store trong file mẫu lấy từ **DB local hiện tại** (`HS-WS01-*`, `HS-DJ01-*`, store `seller1 Default`) → import **local** chạy ngay.
+- SKU và store trong file mẫu lấy từ **DB local hiện tại** (`TEE01-*`, `JACKET01-*` — có sau khi chạy `scripts/regen-public-sku.js --apply`, store `seller1 Default`) → import **local** chạy ngay.
 - Nếu import lên **hệ thống khác/production**: thay `SKU` bằng SKU public thật ở Product Manager của hệ thống đó, và `Store name` bằng store có thật. Cấu trúc cột giữ nguyên.
 - File `2_...LABEL...csv`: cột `Shipping label url` đang để chỗ trống `REPLACE_WITH_YOUR_LIVE_LABEL_ID` — thay bằng link label thật (tải được) thì đơn mới tạo thành công.
 - Artwork trong mẫu trỏ tới 1 ảnh dev có thật; đổi sang artwork của bạn khi dùng thật.

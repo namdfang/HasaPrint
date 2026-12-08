@@ -168,8 +168,8 @@ export class ProductVariantService {
           deletedAt: {
             $exists: false,
           },
-          // match theo code (import cũ) hoặc sku public (import mới)
-          $or: [{ code: { $in: uniqueCodes } }, { sku: { $in: uniqueSkus } }],
+          // match theo code (import cũ), sku public, hoặc legacySku (SKU cũ trước khi đổi)
+          $or: [{ code: { $in: uniqueCodes } }, { sku: { $in: uniqueSkus } }, { legacySku: { $in: uniqueSkus } }],
         },
       },
       {
@@ -192,6 +192,7 @@ export class ProductVariantService {
           productId: 1,
           code: 1,
           sku: 1,
+          legacySku: 1,
           options: 1,
           price: 1,
           shippingFee: 1,
@@ -205,7 +206,9 @@ export class ProductVariantService {
     ]);
 
     const existingCodes = new Set(existingProductVariants.map((variant) => variant.code));
-    const existingSkus = new Set(existingProductVariants.map((variant) => variant.sku));
+    const existingSkus = new Set(
+      existingProductVariants.flatMap((variant) => [variant.sku, variant.legacySku].filter(Boolean)),
+    );
     const nonExistingCodes = [
       ...uniqueCodes.filter((id) => !existingCodes.has(id)),
       ...uniqueSkus.filter((sku) => !existingSkus.has(sku)),

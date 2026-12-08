@@ -267,14 +267,15 @@ export class AuthService {
         throw new UserNotFoundException('User is inactive');
       }
 
-      if (!user.googleId || user.emailVerified === false) {
-        await this.userService.linkGoogleAccount(user._id, payload.sub);
+      if (!user.googleId || user.emailVerified === false || user.googleAvatarUrl !== payload.picture) {
+        await this.userService.linkGoogleAccount(user._id, payload.sub, payload.picture);
       }
     } else {
       await this.userService.registerWithGoogle({
         email,
         fullName: payload.name || email.split('@')[0],
         googleId: payload.sub,
+        googleAvatarUrl: payload.picture,
         refCode,
       });
     }

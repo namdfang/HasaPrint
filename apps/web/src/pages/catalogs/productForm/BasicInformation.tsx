@@ -1,12 +1,13 @@
 import { closestCenter, DndContext, PointerSensor, useSensor } from '@dnd-kit/core';
-import { Modal, Select } from '@/components/compat';
 import { SortableContext, arrayMove, rectSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { AxiosResponse } from 'axios';
-import { Eye, Trash2 } from '@/components/icons';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { cn } from '@/utils';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
+import { RoleType, type ResImage } from 'shared';
+import { Modal, Select } from '@/components/compat';
+import { Eye, Sparkles, Trash2 } from '@/components/icons';
+import { cn } from '@/utils';
 import DragAndDropFile from '../../../components/upload/DragAndDropFile';
 import 'react-quill/dist/quill.snow.css';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -15,6 +16,8 @@ import { RepositoryRemote } from '../../../services';
 import { handleAxiosError } from '../../../utils';
 import type { ProductFormValues } from '.';
 import { buildCategoryOptions } from '@/utils/category';
+import { useAuthStore } from '@/store/authStore';
+import StudioImageModal from './StudioImageModal';
 
 function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) {
   const [loading, setLoading] = useState(false);
@@ -22,6 +25,8 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState('');
   const [previewTitle, setPreviewTitle] = useState('');
+  const [studioOpen, setStudioOpen] = useState(false);
+  const isSuperAdmin = useAuthStore((state) => state.profile?.role?.name === RoleType.SuperAdmin);
 
   // useWatch (KHÔNG dùng form.watch): component này bị memo — form.watch chỉ re-render component cha
   // nên ảnh từ reset (edit) / setValue (upload) không cập nhật. useWatch subscribe đúng component con.
@@ -39,6 +44,7 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
       }
       if (!cancelled) setLoading(false);
     })();
+
     return () => {
       cancelled = true;
     };
@@ -56,6 +62,7 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
       (s: any) => (s?.variantName?.value || '').toLowerCase() === 'color',
     );
     const vals = (setting?.options || []).map((o: any) => o?.value).filter(Boolean) as string[];
+
     return Array.from(new Set(vals)).map((c) => ({ label: c, value: c }));
   }, [providersWatch]);
 
@@ -181,6 +188,17 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
     [form],
   );
 
+  // Ảnh từ "Dựng ảnh chuẩn" (đã lên R2): ảnh khung thương hiệu có thể đưa lên đầu làm ảnh chính
+  const handleStudioAdd = useCallback(
+    (uploaded: ResImage[], asMain: boolean) => {
+      const prev = form.getValues('imagesData') || [];
+      const added = uploaded.map((item) => ({ ...item, name: item.fileName, status: 'done', url: item.thumbUrl }));
+      const next = asMain ? [added[0], ...prev, ...added.slice(1)] : [...prev, ...added];
+      form.setValue('imagesData', next, { shouldValidate: true, shouldDirty: true });
+    },
+    [form],
+  );
+
   const handlePreview = useCallback(async (file: any) => {
     setPreviewImage(file.previewUrl);
     setPreviewOpen(true);
@@ -195,7 +213,18 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
         name="imagesData"
         render={() => (
           <FormItem className="mb-0">
-            <FormLabel className="font-semibold">Images</FormLabel>
+            <div className="flex items-center justify-between gap-2">
+              <FormLabel className="font-semibold">Images</FormLabel>
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setStudioOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary-50 px-3 py-1 text-xs font-semibold text-primary-700 transition-colors hover:bg-primary-100 dark:bg-primary-500/15 dark:text-primary-200"
+                >
+                  <Sparkles size={14} /> Dựng ảnh chuẩn
+                </button>
+              )}
+            </div>
             <FormControl>
               <DragAndDropFile uploadType="ProductImage" onFinish={handleFinishUploadImages} />
             </FormControl>
@@ -282,6 +311,17 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
           </FormItem>
         )}
       />
+      {isSuperAdmin && studioOpen && (
+        <StudioImageModal
+          open={studioOpen}
+          onClose={() => setStudioOpen(false)}
+          images={dataImages || []}
+          title={form.getValues('title')}
+          description={form.getValues('description')}
+          productionTime={[form.getValues('productionTimeStart'), form.getValues('productionTimeEnd')]}
+          onAdd={handleStudioAdd}
+        />
+      )}
       <Modal open={previewOpen} title={previewTitle} footer={null} onCancel={() => setPreviewOpen(false)}>
         <img alt={previewTitle} style={{ width: '100%' }} src={previewImage} />
       </Modal>

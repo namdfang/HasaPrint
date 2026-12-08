@@ -1,7 +1,5 @@
 import React from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { InputNumber, Select } from '@/components/compat';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   getObjectValues,
   PrintSide,
@@ -10,6 +8,8 @@ import {
   ProductType,
   type ProductModifiers,
 } from 'shared';
+import { InputNumber, Select } from '@/components/compat';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { ProductFormValues } from '.';
 
 const PRINT_SIDES = getObjectValues(PrintSide);
@@ -22,7 +22,7 @@ const EMPTY_MODIFIERS: ProductModifiers = { printSide: [], printType: [], shippi
 export default function VariationOptions({ form }: { form: UseFormReturn<ProductFormValues> }) {
   const productType = (form.watch('productType') as string) || '';
   const typeCode = form.watch('typeCode') as string | undefined;
-  const modifiers = ((form.watch('modifiers') as ProductModifiers) || EMPTY_MODIFIERS);
+  const modifiers = (form.watch('modifiers') as ProductModifiers) || EMPTY_MODIFIERS;
 
   const setModifiers = (next: ProductModifiers) => form.setValue('modifiers', next);
 
@@ -52,6 +52,7 @@ export default function VariationOptions({ form }: { form: UseFormReturn<Product
           {allValues.map((name) => {
             const active = !!find(name);
             const isLegacy = !values.includes(name);
+
             return (
               <div key={name} className="flex items-center gap-3">
                 <label className="flex w-[150px] items-center gap-2 cursor-pointer">
@@ -106,6 +107,7 @@ export default function VariationOptions({ form }: { form: UseFormReturn<Product
         <div className="flex flex-col gap-2">
           {SHIPPING_METHODS.map((name) => {
             const active = !!find(name);
+
             return (
               <div key={name} className="flex items-center gap-3">
                 <label className="flex w-[150px] items-center gap-2 cursor-pointer">
@@ -140,7 +142,8 @@ export default function VariationOptions({ form }: { form: UseFormReturn<Product
     <div className="bg-white rounded-md p-7" style={{ boxShadow: '0 1px 4px rgba(0,0,0,.12)' }}>
       <p className="mb-1 text-[20px] font-semibold">Variation options</p>
       <p className="mb-5 text-[13px] text-ink-tertiary">
-        Variant chỉ gồm Color × Size. Print Side / Type Print / Shipping Method là tuỳ chọn cộng thêm — không nhân tổ hợp.
+        Variant chỉ gồm Color × Size. Print Side / Type Print / Shipping Method là tuỳ chọn cộng thêm — không nhân tổ
+        hợp.
       </p>
 
       <div className="mb-6 flex flex-wrap items-end gap-6">
@@ -159,11 +162,14 @@ export default function VariationOptions({ form }: { form: UseFormReturn<Product
           <div className="pb-1">
             <span className="text-[13px] text-ink-tertiary">Type code: </span>
             <span className="font-semibold text-primary-600">{typeCode}</span>
-            <span className="ml-2 text-[12px] text-ink-tertiary">→ SKU: HS-{typeCode}-{'{COLOR}'}-{'{SIZE}'}</span>
+            <span className="ml-2 text-[12px] text-ink-tertiary">
+              → SKU: {typeCode}-{'{COLOR}'}-{'{SIZE}'}
+            </span>
           </div>
         ) : (
           <p className="pb-1 text-[12px] text-ink-tertiary">
-            SKU public sẽ tự sinh khi lưu: HS-{'{type}'}-{'{COLOR}'}-{'{SIZE}'}
+            SKU public sẽ tự sinh khi lưu: {'{TYPE}'}
+            {'{số}'}-{'{COLOR}'}-{'{SIZE}'} (vd TEE01-SGREY-2XL). Không chọn Product type thì tự đoán theo category
           </p>
         )}
       </div>

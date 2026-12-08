@@ -26,7 +26,16 @@ import type {
   UpdateProductDto,
   UpdateProductProvider,
 } from 'shared';
-import { buildPublicSku, ImageType, PRODUCT_TYPE_ABBR, ProductType, ProviderType, RoleType, Status } from 'shared';
+import {
+  buildPublicSku,
+  guessProductType,
+  ImageType,
+  PRODUCT_TYPE_ABBR,
+  ProductType,
+  ProviderType,
+  RoleType,
+  Status,
+} from 'shared';
 import { Logger } from 'winston';
 import * as XLSX from 'xlsx';
 
@@ -540,14 +549,14 @@ export class ProductService {
     };
   }
 
-  // SKU public dùng typeCode của product; sinh factory-free public SKU. Trống typeCode → fallback code cũ.
+  // SKU public {TYPECODE}-{COLOR}-{SIZE} (TEE01-SGREY-2XL), không lộ factory SKU. Trống typeCode → fallback code cũ.
   buildVariantSku(product: ProductDocument, options: string[], fallback: string): string {
     if (!product.typeCode) return fallback;
     const { color, size } = this.resolveColorSize(options, product.optionNames);
     return buildPublicSku(product.typeCode, color, size);
   }
 
-  // typeCode = viết tắt loại (WS/TS/HD...) + số tự tăng, unique per product (WS01, WS02...)
+  // typeCode = từ chỉ loại (TEE/HOODIE/TUMBLER...) + số tự tăng, unique per product (TEE01, TEE02...)
   async genTypeCode(productType: ProductType, session: mongoose.ClientSession): Promise<string> {
     const abbr = PRODUCT_TYPE_ABBR[productType];
     if (!abbr) return '';
@@ -619,7 +628,7 @@ export class ProductService {
       const code = genCode();
       // factory SKU (ẩn) nhận từ providerSku, hoặc từ sku cũ nếu form chưa đổi
       const factorySku = newVariant.providerSku ?? newVariant.sku;
-      // sku public mới (HS-WS01-BLK-S) — ẩn hoàn toàn factory SKU
+      // sku public mới (TEE01-BLACK-S) — ẩn hoàn toàn factory SKU
       const sku = this.buildVariantSku(product, newVariant.options, newVariant.sku || code);
 
       const hash = crypto
@@ -713,10 +722,17 @@ export class ProductService {
         }
       }
 
-      // typeCode dùng cho SKU public — sinh 1 lần lúc tạo (WS01, TS01...)
+      // typeCode dùng cho SKU public — sinh 1 lần lúc tạo (TEE01, TUMBLER01...).
+      // Form không chọn Product type → đoán theo category/title để SKU không rơi về factory SKU.
+      let productType = createProductDto.productType;
+      if (!productType) {
+        const category = await this.categoryRepository.findOneById(createProductDto.categoryId);
+        productType = guessProductType(category?.name, createProductDto.title);
+      }
+
       let typeCode = createProductDto.typeCode;
-      if (!typeCode && createProductDto.productType) {
-        typeCode = await this.genTypeCode(createProductDto.productType, session);
+      if (!typeCode && productType) {
+        typeCode = await this.genTypeCode(productType, session);
       }
 
       const productData: ProductEntity = {
@@ -738,7 +754,7 @@ export class ProductService {
         labelFee: createProductDto.labelFee,
         optionNames: createProductDto.optionNames,
         country: createProductDto.country,
-        productType: createProductDto.productType,
+        productType,
         typeCode,
         modifiers: createProductDto.modifiers,
         providers: [],
@@ -1052,9 +1068,14 @@ export class ProductService {
         throw new NotFoundException('Product not found');
       }
 
-      // Giữ typeCode ổn định; chỉ sinh nếu product chưa có mà nay có productType (SKU public phụ thuộc typeCode)
-      if (!updatedProduct.typeCode && updateProductDto.productType) {
-        const newTypeCode = await this.genTypeCode(updateProductDto.productType, session);
+      // Giữ typeCode ổn định; chỉ sinh nếu product chưa có (SKU public phụ thuộc typeCode)
+      let typeForCode = updateProductDto.productType;
+      if (!updatedProduct.typeCode && !typeForCode) {
+        const category = await this.categoryRepository.findOneById(updatedProduct.categoryId);
+        typeForCode = guessProductType(category?.name, updatedProduct.title);
+      }
+      if (!updatedProduct.typeCode && typeForCode) {
+        const newTypeCode = await this.genTypeCode(typeForCode, session);
         updatedProduct.typeCode = newTypeCode;
         await this.productRepository.updateOne({ _id: updatedProduct._id }, { typeCode: newTypeCode }, { session });
       }

@@ -420,7 +420,7 @@ Trang sử dụng **local state + URL params** (không dùng Zustand store riên
 
 Do variant chỉ còn Color × Size (xem `Catalogs.md` §6.0), form import đơn cập nhật:
 
-- **Cột nhận diện variant:** `SKU` (SKU public `HS-WS01-BLK-S`) — ưu tiên. Cột `Variant ID` (code) vẫn giữ để backward-compat.
+- **Cột nhận diện variant:** `SKU` (SKU public `TEE01-BLACK-S`) — ưu tiên; SKU cũ (`variant.legacySku`, vd `HS-WS01-BLK-S`) vẫn khớp trong thời gian chuyển tiếp (`getProductVariantsByCodes`, `order.service.formatOrders`, trang import). Cột `Variant ID` (code) vẫn giữ để backward-compat.
 - **Cột riêng cho trục tách khỏi variant:** `Print Side`, `Type Print`, `Ship By` (= `ProductShippingMethod`). Không nhân vào variant.
 - **Print area đã GỘP vào Print Side (08/2026):** bỏ cột `Print area` khỏi template. Print Side nay theo **hệ số mặt** (`no print`/`1 side`/`2 side`/`3 side`). Số mặt suy tự động qua `isTwoSidePrint(printArea?, printSide?)` trong `order.dto.ts` — `2 side`/`3 side`/`…` (regex `\b[2-9]\s*side`) hoặc `both` ⇒ 2 mặt; superRefine dùng `isTwoSide` cho yêu cầu Front+Back + mockup; `.transform` set lại `printArea`. Vẫn tôn trọng `Print area` nếu file cũ còn gửi.
 - **Match variant:** FE validate qua `POST /v1/product-variants/bulk` (nhận `codes` + `skus`, match `$or code|sku`). Backend `order.service.formatOrders`/`formatSingleOrder` resolve variant theo **sku (ưu tiên) → code**.

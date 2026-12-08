@@ -2,8 +2,7 @@ import React from 'react';
 import { CloudDownload, ExternalLink, Search } from '@/components/icons';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { v4 as uuidv4 } from 'uuid';
-import { Status, type Provider, type ResImage } from 'shared';
+import { type Provider, type ResImage } from 'shared';
 
 import { Button, Select } from '@/components/compat';
 import { Input } from '@/components/ui/input';
@@ -15,6 +14,8 @@ import { RepositoryRemote } from '@/services';
 import { handleAxiosError } from '@/utils';
 import type { Category } from 'shared';
 import { buildCategoryOptions } from '@/utils/category';
+
+import { buildProductPrefill } from './productPrefill';
 
 interface HapixSku {
   color: string;
@@ -45,78 +46,25 @@ const parseProductionTime = (value: string): [number, number] | null => {
   return single ? [Number(single[1]), Number(single[1])] : null;
 };
 
-const newId = (prefix: string) => `${prefix}_${uuidv4().substring(0, 8)}`;
-
-// Dựng prefill cho form Create Product theo đúng shape mà form dùng ở chế độ edit
-// (variantsSetting + providers[].dataTable với key khớp variantName.id-option.id)
-const buildPrefill = (
-  data: HapixProduct,
-  images: ResImage[],
-  categoryId: string,
-  provider: Provider,
-) => {
-  const colors = [...new Set(data.skus.map((sku) => sku.color).filter(Boolean))];
-  const sizes = [...new Set(data.skus.map((sku) => sku.size).filter(Boolean))];
+const buildPrefill = (data: HapixProduct, images: ResImage[], categoryId: string, provider: Provider) => {
   const skuByKey = new Map(data.skus.map((sku) => [`${sku.color}|${sku.size}`, sku]));
 
-  const colorVar = {
-    variantName: { id: newId('VA'), value: 'Color' },
-    options: colors.map((value) => ({ id: newId('OP'), value })),
-    isDone: true,
-  };
-  const sizeVar = {
-    variantName: { id: newId('VA'), value: 'Size' },
-    options: sizes.map((value) => ({ id: newId('OP'), value })),
-    isDone: true,
-  };
-  const variantsSetting = [colorVar, sizeVar];
-
-  // Thứ tự combination phải khớp generateCombinations của form: color-major rồi tới size
-  const dataTable = colorVar.options.flatMap((colorOpt) =>
-    sizeVar.options.map((sizeOpt) => {
-      const sku = skuByKey.get(`${colorOpt.value}|${sizeOpt.value}`);
-
-      return {
-        key: `${colorVar.variantName.id}-${colorOpt.id}&${sizeVar.variantName.id}-${sizeOpt.id}`,
-        Color: colorOpt.value,
-        Size: sizeOpt.value,
-        options: [colorOpt.value, sizeOpt.value],
-        price: sku ? sku.price : '',
-        providerPrice: '',
-        weight: '',
-        shippingFee: '',
-        extraItemFee: '',
-        providerSku: sku?.variantCode ?? '',
-        sku: '',
-      };
-    }),
-  );
-
-  const production = parseProductionTime(data.productionTime);
-  const description = [data.description, data.precautions].filter(Boolean).join('<p><br/></p>');
-
-  return {
-    imagesData: images.map((image) => ({ ...image, name: image.fileName, status: 'done', url: image.thumbUrl })),
+  return buildProductPrefill({
     title: data.title,
-    description,
-    sizeGuide: '',
+    description: [data.description, data.precautions].filter(Boolean).join('<p><br/></p>'),
     printGuide: data.printGuide,
     importantNotes: data.importantNotes,
+    productionTime: parseProductionTime(data.productionTime),
+    images,
     categoryId,
-    ...(production ? { productionTimeStart: production[0], productionTimeEnd: production[1] } : {}),
-    variantsSetting,
-    providers: [
-      {
-        _id: provider._id,
-        name: provider.name,
-        status: Status.Active,
-        providerId: provider._id,
-        type: (provider as { type?: string }).type,
-        dataTable,
-        variantsSetting,
-      },
-    ],
-  };
+    provider,
+    colors: [...new Set(data.skus.map((sku) => sku.color).filter(Boolean))],
+    sizes: [...new Set(data.skus.map((sku) => sku.size).filter(Boolean))],
+    variantData: (color, size) => {
+      const sku = skuByKey.get(`${color}|${size}`);
+      return sku ? { price: sku.price, providerSku: sku.variantCode } : undefined;
+    },
+  });
 };
 
 export default function HapixCloneTool() {

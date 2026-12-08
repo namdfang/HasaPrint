@@ -27,6 +27,7 @@ const ProductVariantZod = BaseEntityZod.extend({
   code: CodeZod.trim().toUpperCase(),
   sku: z.string().min(0).max(NAME_MAX_LENGTH).trim().optional(),
   providerSku: NameZod.optional(),
+  legacySku: z.string().optional(), // SKU hệ thống cũ — vẫn nhận khi import đơn trong thời gian chuyển tiếp
   status: z.enum(getObjectValues(Status)).default(Status.Active),
   description: z.string().optional(),
   quantity: z.number().nullable(),
@@ -105,7 +106,7 @@ export class DeleteProductVariantResDto extends createZodDto(extendApi(DeletePro
 //
 export const GetProductVariantsByCodesZod = z.object({
   codes: z.array(CodeZod).optional(),
-  skus: z.array(z.string()).optional(), // SKU public để match variant khi import đơn
+  skus: z.array(z.string()).optional(), // SKU public (hoặc legacySku) để match variant khi import đơn
   // Chỉ SuperAdmin được set — preview giá/modifier theo user được "nhập hộ" (xem order.dto.ts ImportOrdersZod).
   targetUserId: IDZod.optional(),
 });

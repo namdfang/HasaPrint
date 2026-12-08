@@ -39,7 +39,7 @@ export const Avatar = React.forwardRef<HTMLSpanElement, AvatarProps>(
         style={dimension}
         {...rest}
       >
-        {src && <AvatarImage src={src} alt={alt} />}
+        {src && <AvatarImage src={src} alt={alt} referrerPolicy="no-referrer" />}
         <AvatarFallback className={cn('bg-transparent', shape === 'square' ? 'rounded-lg' : 'rounded-full')} delayMs={src ? 300 : 0}>
           {icon || children}
         </AvatarFallback>

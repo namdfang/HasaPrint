@@ -1,0 +1,68 @@
+{
+  "slug": "gildan-5000-tee",
+  "title": "Gildan 5000 Unisex Heavy Cotton T-Shirt",
+  "image": "../inbox/gildan-5000-tee.png",
+  "madeIn": "US",
+  "category": "T-Shirt",
+  "productionTime": [
+    1,
+    2
+  ],
+  "shippingTime": [
+    3,
+    7
+  ],
+  "colors": [
+    "Black",
+    "White",
+    "Charcoal",
+    "Sand",
+    "Sport Grey",
+    "Dark Heather",
+    "Forest Green",
+    "Military Green"
+  ],
+  "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL"
+  ],
+  "price": 6.5,
+  "badges": [
+    {
+      "icon": "TShirt",
+      "line1": "100% COTTON",
+      "line2": "GILDAN 5000"
+    },
+    {
+      "icon": "Ruler",
+      "line1": "38 × 58 CM",
+      "line2": "PRINT AREA"
+    },
+    {
+      "icon": "Clock",
+      "line1": "1–2 DAYS",
+      "line2": "PRODUCTION"
+    }
+  ],
+  "description": "<p>The classic Gildan 5000 heavy cotton tee — a reliable everyday blank for bold front prints, team shirts and gift designs.</p><h3>Features</h3><ul><li>Classic unisex fit with crew neck</li><li>Double-needle sleeve and bottom hems</li><li>Wide size range from S to 5XL</li></ul><h3>Material</h3><ul><li>Gildan 5000 Heavy Cotton</li><li>100% cotton (solid colors); heather colors are cotton/poly blends</li></ul><h3>Print Method</h3><ul><li>DTG / DTF, front and back</li><li>Max print area 38 × 58 cm</li></ul><h3>Care</h3><ul><li>Machine wash cold, inside out</li><li>Tumble dry low; do not iron directly on the print</li></ul>",
+  "layout": {
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  },
+  "rembgModel": "isnet-general-use",
+  "priceBySize": {
+    "2XL": 7,
+    "3XL": 8,
+    "4XL": 9,
+    "5XL": 10
+  },
+  "printGuide": "<ul><li>Max print area: 38 × 58 cm (front / back)</li><li>Artwork: PNG with transparent background, 300 DPI</li></ul>",
+  "notes": "Cần xác nhận: mã phôi Gildan 5000 và thành phần vải (100% cotton, màu heather pha poly); cách in (DTG/DTF), mặt in sau, vùng in 38 × 58 cm; đường may đôi ở tay và lai; hướng dẫn giặt; Made in US; bảng màu lấy từ sản phẩm cũ (có thể thiếu màu). Ảnh phôi đang có logo Hasa in sẵn trên áo, không phải phôi trơn: nếu muốn ảnh áo trơn thì thay ảnh khác."
+}

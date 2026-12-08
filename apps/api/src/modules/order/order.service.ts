@@ -4374,7 +4374,9 @@ export class OrderService {
     // }
 
     const variantId = variants.find(
-      (variant) => (importOrder.sku && variant.sku === importOrder.sku) || variant.code === importOrder.variantId,
+      (variant) =>
+        (importOrder.sku && (variant.sku === importOrder.sku || variant.legacySku === importOrder.sku)) ||
+        variant.code === importOrder.variantId,
     )?._id;
 
     if (!variantId) {
@@ -4523,7 +4525,9 @@ export class OrderService {
 
     // eslint-disable-next-line @typescript-eslint/no-shadow
     const variant = variants.find(
-      (variant) => (importOrder.sku && variant.sku === importOrder.sku) || variant.code === importOrder.variantId,
+      (variant) =>
+        (importOrder.sku && (variant.sku === importOrder.sku || variant.legacySku === importOrder.sku)) ||
+        variant.code === importOrder.variantId,
     );
 
     if (!variant) {
@@ -4673,9 +4677,9 @@ export class OrderService {
     const variantCodes = [...new Set(importOrderRows.map((item) => item.variantId).filter(Boolean))];
     const variantSkus = [...new Set(importOrderRows.map((item) => item.sku).filter(Boolean))];
     const variants = await this.productVariantRepository.findAll(
-      { $or: [{ code: { $in: variantCodes } }, { sku: { $in: variantSkus } }] },
+      { $or: [{ code: { $in: variantCodes } }, { sku: { $in: variantSkus } }, { legacySku: { $in: variantSkus } }] },
       {
-        select: ['_id', 'code', 'sku', 'productId'],
+        select: ['_id', 'code', 'sku', 'legacySku', 'productId'],
         populate: {
           path: 'product',
           select: ['sellerId'],
@@ -4684,7 +4688,11 @@ export class OrderService {
     );
 
     const unresolvedRows = importOrderRows.filter(
-      (item) => !variants.some((variant) => (item.sku && variant.sku === item.sku) || variant.code === item.variantId),
+      (item) =>
+        !variants.some(
+          (variant) =>
+            (item.sku && (variant.sku === item.sku || variant.legacySku === item.sku)) || variant.code === item.variantId,
+        ),
     );
 
     if (unresolvedRows.length) {

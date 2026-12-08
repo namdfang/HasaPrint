@@ -1,3 +1,4 @@
+import type { StudioAi, StudioRender } from 'shared';
 import { CONFIG } from '../constants';
 import { callApi } from '../apis';
 
@@ -53,6 +54,23 @@ const hapixImportImages = (urls: string[]) => {
   return callApi(`/${CONFIG.API_VERSION}/tools/hapix-import-images`, 'post', { urls });
 };
 
+// Dựng ảnh chuẩn (Catalog Studio) ở Edit Product — SuperAdmin
+const studioMeta = () => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/studio/meta`, 'get');
+};
+
+const studioRender = (body: StudioRender) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/studio/render`, 'post', body);
+};
+
+const studioAi = (body: StudioAi) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/studio/ai`, 'post', body);
+};
+
+const studioPush = (images: string[]) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/studio/push`, 'post', { images });
+};
+
 export const tool = {
   getMyTools,
   getToolVisibility,
@@ -67,4 +85,8 @@ export const tool = {
   pvToHs,
   hapixProduct,
   hapixImportImages,
+  studioMeta,
+  studioRender,
+  studioAi,
+  studioPush,
 };

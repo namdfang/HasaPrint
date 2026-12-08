@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useToolStore } from '@/store/toolStore';
 
 import CotikToHsTool from './CotikToHsTool';
+import CatalogStudioTool from './CatalogStudioTool';
 import HapixCloneTool from './HapixCloneTool';
 import PeToHsTool from './PeToHsTool';
 import PriceCheckTool from './PriceCheckTool';
@@ -20,6 +21,7 @@ const TOOL_META: Record<string, { label: string; component: React.ReactNode }> =
   [ToolType.CotikToHs]: { label: 'Cotik → HS', component: <CotikToHsTool /> },
   [ToolType.PvToHs]: { label: 'PV → HS', component: <PvToHsTool /> },
   [ToolType.HapixClone]: { label: 'Hapix Clone', component: <HapixCloneTool /> },
+  [ToolType.CatalogStudio]: { label: 'Catalog Studio', component: <CatalogStudioTool /> },
 };
 
 export default function Tools() {

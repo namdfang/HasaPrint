@@ -116,8 +116,8 @@ const ProductZod = BaseEntityZod.extend({
   country: z.string(),
   brand: z.string().optional(), // Gildan
   brandSku: z.string().optional(), // 5000
-  productType: z.nativeEnum(ProductType).optional(), // Washed, T-Shirt... → sinh typeCode
-  typeCode: z.string().optional(), // WS01, TS01... — dùng trong SKU public, sinh 1 lần lúc tạo
+  productType: z.nativeEnum(ProductType).optional(), // T-Shirt, Tumbler... → sinh typeCode
+  typeCode: z.string().optional(), // TEE01, TUMBLER02... — đầu SKU public, sinh 1 lần lúc tạo
   modifiers: ProductModifiersZod.optional(), // Print Side / Type Print / Shipping Method tách khỏi variant
   attributes: z.array(ProductAttributeZod).optional(),
   printOptions: z.string().array().optional(), // 1-side, 2-sides

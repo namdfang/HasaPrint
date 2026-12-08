@@ -1,0 +1,41 @@
+{
+  "slug": "3-4-7dc7ee77fb73b21c23256ef4e79b45a17d2c7e3d",
+  "title": "",
+  "image": "../inbox/3-4-7dc7ee77fb73b21c23256ef4e79b45a17d2c7e3d.jpg",
+  "madeIn": "US",
+  "category": "",
+  "productionTime": [
+    1,
+    2
+  ],
+  "shippingTime": [
+    3,
+    7
+  ],
+  "colors": [],
+  "sizes": [],
+  "price": 0,
+  "badges": [
+    {
+      "icon": "Stack",
+      "line1": "",
+      "line2": ""
+    },
+    {
+      "icon": "Printer",
+      "line1": "",
+      "line2": ""
+    },
+    {
+      "icon": "Clock",
+      "line1": "1–2 DAYS",
+      "line2": "PRODUCTION"
+    }
+  ],
+  "description": "",
+  "layout": {
+    "scale": 1,
+    "offsetX": 0,
+    "offsetY": 0
+  }
+}

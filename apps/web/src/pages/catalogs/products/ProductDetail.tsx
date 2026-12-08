@@ -314,7 +314,7 @@ const ProductDetail: React.FC = () => {
             <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,47%)_minmax(0,1fr)] lg:gap-12">
               {/* Trái: ảnh (dính khi cuộn) */}
               <div>
-                <div className="rounded-[22px] bg-surface-raised p-4 ring-1 ring-black/[0.06] dark:ring-white/[0.08] lg:sticky lg:top-20">
+                <div className="lg:sticky lg:top-20">
                   <p className="sr-only">Product preview</p>
                   <ProductMedia
                     media={productItem?.images}
