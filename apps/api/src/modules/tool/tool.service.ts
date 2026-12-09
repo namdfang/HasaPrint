@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
 import axios from 'axios';
 import type { IFile } from 'core';
-import { ImageType, myNanoid, TOOL_TYPES, ToolType } from 'shared';
+import { ImageType, myNanoid, SUPER_ADMIN_ONLY_TOOLS, TOOL_TYPES, ToolType } from 'shared';
 import type {
   PeToHsMapItem,
   RiinAccountConfig,
@@ -17,6 +17,9 @@ import type {
   ToolPriceCheckResult,
   ToolPvToHs,
   ToolPvToHsResult,
+  ToolS2bProduct,
+  ToolS2bProductResult,
+  ToolS2bSku,
   ToolVisibility,
 } from 'shared';
 import sharp from 'sharp';
@@ -95,6 +98,152 @@ const cotikProductIdForType = (type: string): string => {
 // Hapix: API public của SPA — trả JSON khi có header `server: true`, thiếu thì trả HTML. Không cần cookie.
 const HAPIX_BASE = 'https://www.hapixprint.com';
 const HAPIX_PRODUCT_CACHE_TTL = 3600;
+
+// S2b (s2bdiy.com): API public của SPA Vue, không cần đăng nhập. Giá trả về là CNY.
+const S2B_API = 'https://s2bdiy.com/req/frontend/basicProduct';
+const S2B_IMAGE_HOSTS = ['https://image.s2bdiy.com/', 'https://cdn.s2bdiy.com/'];
+const S2B_CNY_PER_USD = 6.7;
+const S2B_PRODUCT_CACHE_TTL = 3600;
+const S2B_PRICE_CONCURRENCY = 6;
+
+// Dịch các cụm tiếng Trung hay gặp trong data s2b (chất liệu, công nghệ in, thông số size, địa chỉ kho).
+// Cụm dài đặt trước cụm ngắn chứa nó. Từ không có trong bảng giữ nguyên để người dùng sửa ở form.
+const S2B_TERMS: Array<[string, string]> = [
+  ['胸围1/2', 'Half chest'],
+  ['腰围1/2', 'Half waist'],
+  ['臀围1/2', 'Half hip'],
+  ['下单专用地址', ' order address'],
+  ['详细地址', 'Address'],
+  ['邮政编码', 'Zip code'],
+  ['联系电话', 'Phone'],
+  ['联系人', 'Contact'],
+  ['城市', 'City'],
+  ['州', 'State'],
+  ['地址', ' address'],
+  ['工厂', ' factory'],
+  ['衣长', 'Length'],
+  ['裤长', 'Pants length'],
+  ['袖长', 'Sleeve length'],
+  ['肩宽', 'Shoulder width'],
+  ['胸围', 'Chest'],
+  ['腰围', 'Waist'],
+  ['臀围', 'Hip'],
+  ['帽围', 'Head circumference'],
+  ['帽檐', 'Brim'],
+  ['容量', 'Capacity'],
+  ['厚度', 'Thickness'],
+  ['直径', 'Diameter'],
+  ['重量', 'Weight'],
+  ['长', 'Length'],
+  ['宽', 'Width'],
+  ['高', 'Height'],
+  ['UV喷印', 'UV printing'],
+  ['热转印', 'Heat transfer'],
+  ['烫画', 'Heat transfer'],
+  ['数码直喷', 'DTG'],
+  ['直喷', 'DTG'],
+  ['刺绣', 'Embroidery'],
+  ['热升华', 'Sublimation'],
+  ['升华', 'Sublimation'],
+  ['数码印花', 'Digital printing'],
+  ['丝印', 'Screen printing'],
+  ['激光雕刻', 'Laser engraving'],
+  ['激光', 'Laser'],
+  ['亚克力', 'Acrylic'],
+  ['涤棉', 'Poly-cotton'],
+  ['仿棉', 'Cotton-like'],
+  ['纯棉', 'Cotton'],
+  ['棉', 'Cotton'],
+  ['涤纶', 'Polyester'],
+  ['聚酯纤维', 'Polyester'],
+  ['法兰绒', 'Flannel'],
+  ['帆布', 'Canvas'],
+  ['皮革', 'Leather'],
+  ['陶瓷', 'Ceramic'],
+  ['不锈钢', 'Stainless steel'],
+  ['铝', 'Aluminum'],
+  ['铁', 'Iron'],
+  ['玻璃', 'Glass'],
+  ['木', 'Wood'],
+  ['毛绒', 'Plush'],
+  ['塑料', 'Plastic'],
+];
+
+// Dấu câu toàn khổ -> ASCII
+const S2B_PUNCTUATION: Record<string, string> = { '（': ' (', '）': ')', '：': ': ', '，': ', ', '；': '; ' };
+
+const translateS2b = (text: string): string =>
+  S2B_TERMS.reduce((acc, [cn, en]) => acc.split(cn).join(en), text)
+    .replace(/[（）：，；]/g, (char) => S2B_PUNCTUATION[char])
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+const roundUsd = (value: number): number => Math.round(value * 100) / 100;
+
+const cnyToUsd = (cny: number): number => roundUsd(cny / S2B_CNY_PER_USD);
+
+// "One  size" -> "One Size"
+const tidyOption = (value: string): string =>
+  value
+    .trim()
+    .replace(/\s+/g, ' ')
+    .replace(/\b([a-z])/g, (char) => char.toUpperCase());
+
+const countryName = (code: string): string => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+
+const s2bImageOriginal = (url: string): string => url.split('?')[0];
+
+// Chạy fn trên từng phần tử với tối đa `limit` request song song
+async function mapWithLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await fn(items[index]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+
+  return results;
+}
+
+interface S2bNamed {
+  id: number;
+  name?: string;
+  en_name?: string;
+}
+
+interface S2bAttrValue {
+  size_id: number;
+  attr_value?: Array<{ attr_name: string; attr_value: string; sort?: number }>;
+}
+
+interface S2bSizeSpec {
+  size_id: number;
+  weight?: string;
+  length?: string;
+  width?: string;
+  height?: string;
+}
+
+interface S2bLogistic {
+  name: string;
+  category?: number; // 1 = 跨境小包 (cross-border parcel), 3 = 国内物流 (nội địa TQ), 4 = 其他物流 (tuyến tại kho nước ngoài)
+  type?: number; // 101 = hàng lô (空派 / UPS红单 — gửi FBA)
+  amount?: string;
+  day_from?: number;
+  day_to?: number;
+}
 
 const PE_API_BASE = 'https://api.printera.space/api/v1/products/detail';
 // Cloudflare trước api.printera.space chặn UA mặc định của axios — cần UA browser
@@ -205,7 +354,9 @@ export class ToolService {
     const visibility = await this.getVisibility();
     const userId = String(user._id);
 
-    return TOOL_TYPES.filter((tool) => visibility[tool]?.map(String).includes(userId));
+    return TOOL_TYPES.filter(
+      (tool) => !SUPER_ADMIN_ONLY_TOOLS.includes(tool) && visibility[tool]?.map(String).includes(userId),
+    );
   }
 
   private async assertCanUseTool(user: UserDocument, tool: ToolType): Promise<void> {
@@ -508,7 +659,9 @@ export class ToolService {
       { _id: { $in: productIds } },
       { select: ['_id', 'title'] },
     );
-    const titleByProductId = new Map(products.map((product) => [String(product._id), product.title ?? String(product._id)]));
+    const titleByProductId = new Map(
+      products.map((product) => [String(product._id), product.title ?? String(product._id)]),
+    );
 
     return dto.items.map((item) => {
       const providerSku = item.providerSku.trim();
@@ -623,54 +776,334 @@ export class ToolService {
     return result;
   }
 
-  // Kéo ảnh hapix về, chuẩn hoá đạt ràng buộc ProductImage (vuông, 1000-3000px, có DPI) rồi upload CDN như ảnh thường
   async hapixImportImages(user: UserDocument, dto: ToolHapixImportImages): Promise<ToolHapixImportImageResult[]> {
     await this.assertCanUseTool(user, ToolType.HapixClone);
 
     return await Promise.all(
-      dto.urls.map(async (url): Promise<ToolHapixImportImageResult> => {
-        if (!url.startsWith(`${HAPIX_BASE}/`)) {
-          return { url, image: null, error: 'Chỉ hỗ trợ ảnh từ hapixprint.com' };
-        }
+      dto.urls.map((url) =>
+        url.startsWith(`${HAPIX_BASE}/`)
+          ? this.importRemoteImage(user, url, 'hapix')
+          : { url, image: null, error: 'Chỉ hỗ trợ ảnh từ hapixprint.com' },
+      ),
+    );
+  }
 
-        try {
-          const resp = await axios.get(url, {
-            responseType: 'arraybuffer',
-            timeout: 30_000,
-            maxContentLength: 50 * 1024 * 1024,
-            headers: { 'User-Agent': PE_USER_AGENT },
-          });
-          const source = Buffer.from(resp.data as ArrayBuffer);
-          const metadata = await sharp(source).metadata();
+  // Kéo ảnh ngoài về, chuẩn hoá đạt ràng buộc ProductImage (vuông, 1000-3000px, có DPI) rồi upload CDN như ảnh thường
+  private async importRemoteImage(
+    user: UserDocument,
+    url: string,
+    prefix: string,
+  ): Promise<ToolHapixImportImageResult> {
+    try {
+      const resp = await axios.get(url, {
+        responseType: 'arraybuffer',
+        timeout: 30_000,
+        maxContentLength: 50 * 1024 * 1024,
+        headers: { 'User-Agent': PE_USER_AGENT },
+      });
+      const source = Buffer.from(resp.data as ArrayBuffer);
+      const metadata = await sharp(source).metadata();
 
-          if (!metadata.width || !metadata.height) {
-            return { url, image: null, error: 'Không đọc được kích thước ảnh' };
-          }
+      if (!metadata.width || !metadata.height) {
+        return { url, image: null, error: 'Không đọc được kích thước ảnh' };
+      }
 
-          // Pad vuông nền trắng + clamp cạnh vào [1000, 3000] để pass validation ProductImage
-          const side = Math.min(3000, Math.max(1000, Math.max(metadata.width, metadata.height)));
-          const buffer = await sharp(source)
-            .flatten({ background: '#ffffff' })
-            .resize({ width: side, height: side, fit: 'contain', background: '#ffffff' })
-            .withMetadata({ density: 72 })
-            .jpeg({ quality: 92 })
-            .toBuffer();
+      // Pad vuông nền trắng + clamp cạnh vào [1000, 3000] để pass validation ProductImage
+      const side = Math.min(3000, Math.max(1000, Math.max(metadata.width, metadata.height)));
+      const buffer = await sharp(source)
+        .flatten({ background: '#ffffff' })
+        .resize({ width: side, height: side, fit: 'contain', background: '#ffffff' })
+        .withMetadata({ density: 72 })
+        .jpeg({ quality: 92 })
+        .toBuffer();
 
-          const file: IFile = {
-            encoding: '7bit',
-            buffer,
-            fieldname: 'file',
-            mimetype: 'image/jpeg',
-            originalname: `hapix-${myNanoid(10)}.jpg`,
-            size: buffer.byteLength,
-          };
-          const image = await this.uploadService.uploadImage(ImageType.ProductImage, file, user);
+      const file: IFile = {
+        encoding: '7bit',
+        buffer,
+        fieldname: 'file',
+        mimetype: 'image/jpeg',
+        originalname: `${prefix}-${myNanoid(10)}.jpg`,
+        size: buffer.byteLength,
+      };
+      const image = await this.uploadService.uploadImage(ImageType.ProductImage, file, user);
 
-          return { url, image, error: null };
-        } catch (error) {
-          return { url, image: null, error: (error as Error).message || 'Import ảnh thất bại' };
-        }
+      return { url, image, error: null };
+    } catch (error) {
+      return { url, image: null, error: (error as Error).message || 'Import ảnh thất bại' };
+    }
+  }
+
+  // Link s2b (…/productDesignDetail/<id>) hoặc id trần -> id
+  private s2bProductId(url: string): string {
+    const fromPath = url.match(/productDesignDetail\/(\d+)/);
+
+    if (fromPath) return fromPath[1];
+
+    return /^\d+$/.test(url.trim()) ? url.trim() : '';
+  }
+
+  // API s2b trả { status_code, data }; status_code khác 200 -> null
+  private async s2bGet<T>(path: string, params?: Record<string, string | number>): Promise<T | null> {
+    const resp = await axios.get(`${S2B_API}${path}`, {
+      params,
+      timeout: 20_000,
+      headers: { 'User-Agent': PE_USER_AGENT, accept: 'application/json, text/plain, */*' },
+    });
+
+    return resp.data?.status_code === 200 ? (resp.data.data as T) : null;
+  }
+
+  async s2bProduct(user: UserDocument, dto: ToolS2bProduct): Promise<ToolS2bProductResult> {
+    await this.assertCanUseTool(user, ToolType.S2bClone);
+
+    const id = this.s2bProductId(dto.url);
+
+    if (!id) {
+      throw new BadRequestException('Link sản phẩm S2b không hợp lệ');
+    }
+
+    const cacheKey = `s2b_product:${id}`;
+    const cached = await this.redisCacheService.getKey(cacheKey);
+
+    if (cached) {
+      try {
+        return JSON.parse(cached) as ToolS2bProductResult;
+      } catch {
+        // cache hỏng -> fetch lại
+      }
+    }
+
+    let data: Record<string, any> | null;
+
+    try {
+      data = await this.s2bGet<Record<string, any>>(`/${id}`);
+    } catch {
+      throw new BadRequestException('Không gọi được API S2b — thử lại sau');
+    }
+
+    if (!data?.id) {
+      throw new BadRequestException(`Không tìm thấy sản phẩm S2b với id "${id}"`);
+    }
+
+    const colors = (data.colors ?? []) as S2bNamed[];
+    const sizes = (data.sizes ?? []) as S2bNamed[];
+    const colorName = (color: S2bNamed) => tidyOption(color.en_name || color.name || '');
+    const sizeName = (size: S2bNamed) => tidyOption(size.en_name || size.name || '');
+    const canSale = (data.can_sale_sku ?? {}) as Record<string, number[]>;
+    const isForSale = (color: S2bNamed, size: S2bNamed) => (canSale[String(color.id)] ?? []).includes(size.id);
+    const basePrice = Number(data.purchase_price) || 0;
+
+    const combos = colors.flatMap((color) => sizes.map((size) => ({ color, size })));
+    const skus = await mapWithLimit(combos, S2B_PRICE_CONCURRENCY, async ({ color, size }): Promise<ToolS2bSku> => {
+      let priceCny = basePrice;
+
+      try {
+        const price = await this.s2bGet<{ unit_price?: number }>(`/getPurchasePrice/${id}`, {
+          color_id: color.id,
+          size_id: size.id,
+        });
+        priceCny = Number(price?.unit_price) || basePrice;
+      } catch {
+        // giữ giá base
+      }
+
+      return {
+        color: colorName(color),
+        size: sizeName(size),
+        priceCny,
+        price: cnyToUsd(priceCny),
+        forSale: isForSale(color, size),
+      };
+    });
+
+    const result: ToolS2bProductResult = {
+      id,
+      code: String(data.code ?? ''),
+      title: String(data.en_name || data.name || id).trim(),
+      titleCn: String(data.name ?? ''),
+      description: String(data.en_desc || data.desc || ''),
+      material: translateS2b(String(data.product_material_text ?? '')),
+      technology: translateS2b(String(data.product_technology_text ?? '')),
+      productionTime: String(data.deliver_goods_text ?? ''),
+      produceCountry: data.produce_country ? countryName(String(data.produce_country)) : '',
+      sizeGuide: this.s2bSizeGuide(data, sizes, sizeName),
+      saleMaterials: this.s2bSaleMaterials(data.stock_sku_listing_materials),
+      warehouseInfo: this.s2bWarehouseInfo(data),
+      detailImages: String(data.detail_imgs ?? ''),
+      categoryPath: ((data.stock_sku_category_parents?.[0] ?? []) as S2bNamed[]).map((category) => ({
+        name: String(category.name ?? ''),
+        enName: String(category.en_name ?? ''),
+      })),
+      images: this.s2bImages(data.product_show_images, (colorId) => {
+        const color = colors.length > 1 ? colors.find((item) => item.id === colorId) : undefined;
+
+        return color ? colorName(color) : '';
       }),
+      skus,
+      shipping: await this.s2bShipping(
+        id,
+        data.produce_country === 'CN',
+        combos.find(({ color, size }) => isForSale(color, size)) ?? combos[0],
+      ),
+      cnyPerUsd: S2B_CNY_PER_USD,
+    };
+
+    await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), S2B_PRODUCT_CACHE_TTL);
+
+    return result;
+  }
+
+  // Ảnh show theo màu -> bản gốc (bỏ x-oss-process). Màu do colorOf quyết định ('' = ảnh dùng chung).
+  private s2bImages(groups: unknown, colorOf: (colorId?: number) => string): ToolS2bProductResult['images'] {
+    const seen = new Set<string>();
+    const images: ToolS2bProductResult['images'] = [];
+
+    for (const group of (groups ?? []) as Array<{
+      color_id?: number;
+      images?: Array<{ src?: string; big_src?: string }>;
+    }>) {
+      for (const image of group.images ?? []) {
+        const url = s2bImageOriginal(image.big_src || image.src || '');
+
+        if (url && !seen.has(url)) {
+          seen.add(url);
+          images.push({ url, color: colorOf(group.color_id) });
+        }
+      }
+    }
+
+    return images;
+  }
+
+  // Size Guide dạng đoạn văn (editor Quill của form không giữ được <table>)
+  private s2bSizeGuide(data: Record<string, any>, sizes: S2bNamed[], sizeName: (size: S2bNamed) => string): string {
+    const nameOf = (sizeId: number) => {
+      const size = sizes.find((item) => item.id === sizeId);
+
+      return size ? sizeName(size) : String(sizeId);
+    };
+    const parts: string[] = [];
+
+    const attrRows = ((data.attr_values ?? []) as S2bAttrValue[])
+      .map((row) => {
+        const values = [...(row.attr_value ?? [])]
+          .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
+          .map((attr) => `${translateS2b(attr.attr_name)}: ${attr.attr_value.trim()}`);
+
+        return values.length
+          ? `<p><strong>${escapeHtml(nameOf(row.size_id))}</strong> — ${escapeHtml(values.join(' · '))}</p>`
+          : '';
+      })
+      .filter(Boolean);
+
+    if (attrRows.length) {
+      parts.push('<p><strong>Size chart</strong></p>', ...attrRows);
+    }
+
+    const packageRows = ((data.size_specifications ?? []) as S2bSizeSpec[])
+      .map((spec) => {
+        const dims = [spec.length, spec.width, spec.height].map((value) => Number(value) || 0);
+        const weight = Number(spec.weight) || 0;
+        const text = [dims.some(Boolean) ? `${dims.join(' × ')} cm` : '', weight ? `${weight} kg` : '']
+          .filter(Boolean)
+          .join(' · ');
+
+        return text ? `<p><strong>${escapeHtml(nameOf(spec.size_id))}</strong> — ${escapeHtml(text)}</p>` : '';
+      })
+      .filter(Boolean);
+
+    if (packageRows.length) {
+      parts.push(...(parts.length ? ['<p><br></p>'] : []), '<p><strong>Package</strong></p>', ...packageRows);
+    }
+
+    return parts.join('');
+  }
+
+  // Material for sale (上架材料): nhóm tên + danh sách file; s2b thường để trống khi chưa đăng nhập
+  private s2bSaleMaterials(groups: unknown): string {
+    return ((groups ?? []) as Array<{ name?: string; file_oss_urls?: string[] }>)
+      .map((group) => {
+        const files = (group.file_oss_urls ?? []).map((url) =>
+          /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url)
+            ? `<p><img src="${escapeHtml(url)}"></p>`
+            : `<p><a href="${escapeHtml(url)}" target="_blank">${escapeHtml(url.split('/').pop() ?? url)}</a></p>`,
+        );
+
+        return files.length
+          ? [`<p><strong>${escapeHtml(group.name ?? 'Materials')}</strong></p>`, ...files].join('')
+          : '';
+      })
+      .filter(Boolean)
+      .join('');
+  }
+
+  // Shipping warehouse information (发货仓库信息): nước sản xuất + địa chỉ kho (ship_address, dịch nhãn)
+  private s2bWarehouseInfo(data: Record<string, any>): string {
+    const lines = String(data.ship_address ?? '')
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => translateS2b(line.replace(/【\s*([^】]+?)\s*】/g, (_, label: string) => `${label.trim()}: `)));
+    const country = data.produce_country ? countryName(String(data.produce_country)) : '';
+
+    if (!lines.length && !country) return '';
+
+    return [
+      ...(country ? [`<p><strong>Ships from:</strong> ${escapeHtml(country)}</p>`] : []),
+      ...lines.map((line) => `<p>${escapeHtml(line)}</p>`),
+    ].join('');
+  }
+
+  // Ship By Seller = tuyến rẻ nhất giao tới US không dùng label của seller: bỏ tuyến nội địa TQ / hàng lô FBA /
+  // tự lấy hàng (自提), tuyến tên có 面单 (label tự upload) và 在线 (đặt/đồng bộ label trên sàn TikTok/Temu/Shein)
+  private async s2bShipping(
+    id: string,
+    fromChina: boolean,
+    combo?: { color: S2bNamed; size: S2bNamed },
+  ): Promise<ToolS2bProductResult['shipping']> {
+    const empty = { sellerFee: null, sellerRoute: null, shippingTime: null };
+
+    if (!combo) return empty;
+
+    let routes: S2bLogistic[] = [];
+
+    try {
+      const data = await this.s2bGet<{ logistics?: S2bLogistic[] }>(`/logistics/${id}`, {
+        color_id: combo.color.id,
+        size_id: combo.size.id,
+        country: 'US',
+      });
+      routes = data?.logistics ?? [];
+    } catch {
+      return empty;
+    }
+
+    const cheapest = (list: S2bLogistic[]) =>
+      [...list].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0))[0] as S2bLogistic | undefined;
+    // Hàng làm ở TQ chỉ nhận tuyến chuyển phát xuyên biên giới (category 1); category 4 lúc đó là giao nội địa
+    const delivers = (route: S2bLogistic) =>
+      (fromChina ? route.category === 1 : route.category !== 3) &&
+      route.type !== 101 &&
+      !/自提|空派|红单/.test(route.name);
+    const seller = cheapest(routes.filter((route) => delivers(route) && !/面单|在线/.test(route.name)));
+    const timeRoute = seller ?? cheapest(routes.filter(delivers));
+
+    return {
+      sellerFee: seller ? cnyToUsd(Number(seller.amount) || 0) : null,
+      sellerRoute: seller ? seller.name : null,
+      shippingTime: timeRoute?.day_from ? [timeRoute.day_from, timeRoute.day_to || timeRoute.day_from] : null,
+    };
+  }
+
+  async s2bImportImages(user: UserDocument, dto: ToolHapixImportImages): Promise<ToolHapixImportImageResult[]> {
+    await this.assertCanUseTool(user, ToolType.S2bClone);
+
+    return await Promise.all(
+      dto.urls.map((url) =>
+        S2B_IMAGE_HOSTS.some((host) => url.startsWith(host))
+          ? this.importRemoteImage(user, url, 's2b')
+          : { url, image: null, error: 'Chỉ hỗ trợ ảnh từ s2bdiy.com' },
+      ),
     );
   }
 }

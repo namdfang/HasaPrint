@@ -450,6 +450,8 @@ const ProductDetail: React.FC = () => {
                 sizeGuide={productItem.sizeGuide}
                 printGuide={productItem.printGuide}
                 importantNotes={productItem.importantNotes}
+                saleMaterials={productItem.saleMaterials}
+                warehouseInfo={productItem.warehouseInfo}
                 variants={providerSelected.variants}
                 resolvedPrices={resolvedPrices}
                 optionNames={productItem.optionNames}

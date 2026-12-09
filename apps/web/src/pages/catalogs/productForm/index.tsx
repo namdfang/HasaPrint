@@ -1,5 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Button, Spin } from '@/components/compat';
+import { Button, Modal, Spin } from '@/components/compat';
+import { ClipboardCopy, ClipboardPaste } from '@/components/icons';
+import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'sonner';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -10,6 +12,8 @@ import {
   type CreateProductDto,
   type Product,
   type ProductProvider,
+  type Category,
+  type ImportImageRecordResult,
   type ProductVariant,
   type Provider,
   type ResImage,
@@ -25,6 +29,7 @@ import ProductDetail from './ProductDetail';
 import Providers from './Providers';
 import VariationOptions from './VariationOptions';
 import { RepositoryRemote } from '../../../services';
+import { copyProductToClipboard, parseProductClipboard } from '../../../utils/productClipboard';
 
 export type VariantSettingType = {
   variantName: { id: string; value: string };
@@ -134,10 +139,12 @@ const productFormSchema = z.object({
   }),
   seller: z.any().optional(),
   sellerId: z.any().optional(),
-  // Pass-through (không có UI trong form): giữ giá trị từ prefill (tool Hapix Clone) / product hiện có khi edit
+  // Field HTML tuỳ chọn (editor ở ProductDetail) — có thể điền sẵn từ tool Hapix/S2b Clone, Catalog Studio
   sizeGuide: z.any().optional(),
   printGuide: z.any().optional(),
   importantNotes: z.any().optional(),
+  saleMaterials: z.any().optional(),
+  warehouseInfo: z.any().optional(),
   productType: z.any().optional(),
   typeCode: z.any().optional(),
   modifiers: z.any().optional(),
@@ -162,6 +169,8 @@ export default function ProductForm() {
       sizeGuide: '',
       printGuide: '',
       importantNotes: '',
+      saleMaterials: '',
+      warehouseInfo: '',
       // Variant chỉ gồm 2 trục cố định: Color × Size
       variantsSetting: [
         {
@@ -275,6 +284,8 @@ export default function ProductForm() {
           sizeGuide,
           printGuide,
           importantNotes,
+          saleMaterials,
+          warehouseInfo,
         } = response;
         originalData.current = response;
         form.reset({
@@ -287,6 +298,8 @@ export default function ProductForm() {
           sizeGuide,
           printGuide,
           importantNotes,
+          saleMaterials,
+          warehouseInfo,
           categoryId,
           price,
           productionTimeStart,
@@ -319,13 +332,129 @@ export default function ProductForm() {
     handleGetProductDetail();
   }, []);
 
-  // Create mode với data điền sẵn từ tool Hapix Clone (navigate state.prefill) — shape giống reset ở edit mode
+  // Create mode với data điền sẵn từ tool Hapix/S2b Clone, Catalog Studio (navigate state.prefill) — shape giống reset ở edit mode
   useEffect(() => {
     const prefill = (location.state as { prefill?: Record<string, unknown> } | null)?.prefill;
     if (!productId && prefill) {
       form.reset({ ...defaultValues, ...prefill });
     }
   }, []);
+
+  // Copy sản phẩm (edit mode) → clipboard JSON; Paste ở trang Create của môi trường khác (vd local → VPS)
+  const [copying, setCopying] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
+  const [pasteText, setPasteText] = useState('');
+
+  const handleCopyProduct = async () => {
+    if (!productId) return;
+    setCopying(true);
+    try {
+      const payload = await copyProductToClipboard(productId);
+      toast.success(`Đã copy sản phẩm (${payload.images.length} ảnh) — mở Create Product ở môi trường khác rồi bấm Paste`);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setCopying(false);
+  };
+
+  const applyPaste = async (text: string): Promise<boolean> => {
+    const payload = parseProductClipboard(text);
+    if (!payload) {
+      toast.error('Không thấy dữ liệu sản phẩm đã copy — bấm "Copy sản phẩm" ở trang Edit trước');
+      return false;
+    }
+
+    setLoading(true);
+    try {
+      const { product } = payload;
+      const [categoryResp, imageResp] = await Promise.all([
+        RepositoryRemote.catalog.getAllCategories(),
+        payload.images.length
+          ? RepositoryRemote.upload.importImageRecords(payload.images.map(({ color: _color, ...record }) => record))
+          : null,
+      ]);
+
+      const results: ImportImageRecordResult[] = imageResp?.data?.data ?? [];
+      const imagesData = results
+        .map((result, index) => (result.image ? { ...result.image, color: payload.images[index].color } : null))
+        .filter(Boolean);
+      const failedImages = results.filter((result) => result.error);
+
+      const categories: Category[] = categoryResp?.data?.data ?? [];
+      const sourceCategory = product.category as { _id?: string; name?: string } | undefined;
+      const category =
+        categories.find((item) => item._id === sourceCategory?._id) ??
+        categories.find((item) => item.name.trim().toLowerCase() === sourceCategory?.name?.trim().toLowerCase());
+
+      const sourceProviders = (product.providers ?? []) as { providerId: string; name?: string; status?: string; variants: ProductVariant[] }[];
+      const matchedProviders = sourceProviders
+        .map((source) => {
+          const found =
+            providers.find((item) => item._id === source.providerId) ??
+            providers.find((item) => item.name.trim().toLowerCase() === source.name?.trim().toLowerCase());
+          return found
+            ? { ...source, providerId: found._id, name: found.name, type: (found as { type?: string }).type, status: source.status ?? found.status }
+            : null;
+        })
+        .filter(Boolean) as unknown as Provider[];
+
+      if (!matchedProviders.length) {
+        toast.error(`Không tìm thấy provider "${sourceProviders.map((item) => item.name).join(', ')}" ở môi trường này`);
+        return false;
+      }
+
+      const optionNames: string[] = product.optionNames ?? [];
+      form.reset({
+        ...defaultValues,
+        imagesData,
+        title: product.title ?? '',
+        description: product.description ?? '',
+        sizeGuide: product.sizeGuide ?? '',
+        printGuide: product.printGuide ?? '',
+        importantNotes: product.importantNotes ?? '',
+        saleMaterials: product.saleMaterials ?? '',
+        warehouseInfo: product.warehouseInfo ?? '',
+        categoryId: category?._id ?? '',
+        productionTimeStart: product.productionTimeStart,
+        productionTimeEnd: product.productionTimeEnd,
+        shippingTimeStart: product.shippingTimeStart,
+        shippingTimeEnd: product.shippingTimeEnd,
+        shippingFee: product.shippingFee,
+        extraItemFee: product.extraItemFee ?? 0,
+        productType: product.productType || '',
+        modifiers: product.modifiers || defaultValues.modifiers,
+        variantsSetting: transformData((matchedProviders[0] as unknown as { variants: ProductVariant[] }).variants, optionNames),
+        providers: transformDataProviders(matchedProviders, optionNames),
+      });
+
+      const reused = results.filter((result) => result.mode === 'reused' || result.mode === 'linked').length;
+      const uploaded = results.filter((result) => result.mode === 'uploaded').length;
+      toast.success(`Đã paste "${product.title}" — ảnh: ${reused} dùng file sẵn có, ${uploaded} upload lại`);
+      if (failedImages.length) toast.warning(`${failedImages.length} ảnh lỗi: ${failedImages[0].error}`);
+      if (!category) toast.warning(`Chưa có category "${sourceCategory?.name ?? ''}" ở môi trường này — chọn tay`);
+      if (matchedProviders.length < sourceProviders.length) toast.warning('Một số provider không có ở môi trường này nên bị bỏ');
+      return true;
+    } catch (error) {
+      handleAxiosError(error);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handlePasteProduct = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (parseProductClipboard(text)) {
+        await applyPaste(text);
+        return;
+      }
+    } catch {
+      // trình duyệt chặn đọc clipboard → dán tay
+    }
+    setPasteText('');
+    setPasteOpen(true);
+  };
 
   const breadCrumbItems: BreadCrumbItem[] = [
     {
@@ -427,6 +556,8 @@ export default function ProductForm() {
       sizeGuide: values.sizeGuide || undefined,
       printGuide: values.printGuide || undefined,
       importantNotes: values.importantNotes || undefined,
+      saleMaterials: values.saleMaterials || undefined,
+      warehouseInfo: values.warehouseInfo || undefined,
       categoryId: values.categoryId,
       price: values.price || '',
       quantity: values.quantity || '',
@@ -466,7 +597,32 @@ export default function ProductForm() {
     <div className="min-h-[calc(100vh-100px)] w-full bg-transparent p-5 px-10">
       <BreadCrumb itemsProps={breadCrumbItems} />
       <div className="mx-auto">
-        <p className="font-semibold text-[28px] my-4">{productId ? 'Edit product' : 'Create product'}</p>
+        <div className="flex items-center justify-between gap-3 my-4">
+          <p className="font-semibold text-[28px]">{productId ? 'Edit product' : 'Create product'}</p>
+          {productId ? (
+            <Button icon={<ClipboardCopy size={16} />} loading={copying} onClick={handleCopyProduct}>
+              Copy sản phẩm
+            </Button>
+          ) : (
+            <Button icon={<ClipboardPaste size={16} />} onClick={handlePasteProduct}>
+              Paste sản phẩm
+            </Button>
+          )}
+        </div>
+        <Modal
+          open={pasteOpen}
+          title="Paste sản phẩm"
+          okText="Paste"
+          onCancel={() => setPasteOpen(false)}
+          onOk={async () => {
+            if (await applyPaste(pasteText)) setPasteOpen(false);
+          }}
+        >
+          <p className="mb-2 text-sm text-ink-secondary">
+            Trình duyệt không cho đọc clipboard tự động — nhấn Ctrl+V vào ô dưới (dữ liệu từ nút "Copy sản phẩm").
+          </p>
+          <Textarea rows={6} value={pasteText} onChange={(e) => setPasteText(e.target.value)} autoFocus />
+        </Modal>
 
         <Spin spinning={loading}>
           <Form {...form}>

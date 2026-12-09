@@ -143,6 +143,7 @@ Trang quản lý sản phẩm dạng bảng dành cho admin, cho phép thao tác
 - **View**: Navigate → `/product/:id/:slug`
 - **Hidden/Unhidden**: Toggle visibility sản phẩm (API call)
 - **Delete**: Xóa sản phẩm (confirm dialog)
+- **Copy sang môi trường khác** (icon clipboard): copy sản phẩm vào clipboard để Paste ở trang Create Product của môi trường khác — xem §6.7.
 
 ---
 
@@ -217,6 +218,15 @@ User chọn provider
 6. editProduct(id, data) API
 7. Redirect về /catalog
 ```
+
+### Copy / Paste sản phẩm giữa 2 môi trường (§6.7)
+
+Dùng để tạo sản phẩm ở local rồi đưa lên VPS từng cái một (khác `sync-catalog.js` thay cả catalog). File chính: `utils/productClipboard.ts`.
+
+- **Copy** (nút "Copy sản phẩm" ở trang Edit, hoặc icon clipboard ở Product Manager): lấy `productDetail` + `POST /upload/image-records/export` (bản ghi ảnh đầy đủ: key, bucket, preview/thumb, kèm `cdnUrl` tuyệt đối) → ghi clipboard JSON `{ type: 'hasaprint/product', version: 1, product, images }`. Bỏ các trường định danh của bản gốc (`_id`, `code`, `typeCode`, SKU public, id variant, seller...). Clipboard API lỗi → fallback `execCommand('copy')`.
+- **Paste** (nút "Paste sản phẩm" ở trang Create): đọc clipboard (trình duyệt chặn → mở modal dán tay Ctrl+V) → `POST /upload/image-records/import` → điền form như chế độ edit (variantsSetting + dataTable từ variants, không `_id` nên submit tạo mới; SKU public backend tự sinh). Category dò theo `_id` rồi theo tên; provider dò theo `_id` rồi theo tên (không khớp thì bỏ, không còn provider nào thì báo lỗi). User xem lại rồi bấm Create.
+- **Ảnh** (`UploadService.importImageRecords`, tối đa 50 ảnh): đích đã có ảnh cùng `key` → dùng lại; cùng bucket (`AWS_S3_IMAGES_BUCKET_NAME`) và file còn trên CDN (HEAD) → tạo bản ghi mới trỏ file sẵn có, không upload; còn lại → tải ảnh gốc từ `cdnUrl` (chỉ nhận host của `CDN_URL`) rồi upload như ảnh thường. Màu gắn ảnh được giữ.
+- Quyền: 2 endpoint ảnh `@Auth([Admin, ProductManager])` (SuperAdmin luôn qua). Giá riêng theo khách/nhóm không đi theo.
 
 ### 6.0 Mô hình Variation (Color × Size + modifiers + SKU)
 
@@ -424,9 +434,9 @@ Tương tự ProductMatch nhưng:
 - **Đồng bộ màu 2 chiều** (`selectedColor` + `onSelectColor`): (1) bấm ảnh có gắn `image.color` → gọi `onSelectColor` để chọn màu đó ở selector bên phải (`ProductDetail.handleSelectColorFromImage` set `selectedOptions[colorIndex]`, khớp case-insensitive với option Color); (2) đổi màu ở selector → nhảy tới **ảnh đầu tiên** của màu đó (nếu ảnh hiện tại chưa đúng màu → tránh loop). Field `color` có ở `ResImageZod` + `ImageEntity` + projection ảnh của `getProductDetail`; gắn màu qua `applyImageColors`.
 
 ### ProductDescription (`components/products/ProductDescription.tsx`)
-- Tabs **tách biệt**: `Detailed Description` (=`product.description`) / `Size Guide` (=`sizeGuide`) / `Print Guide` (=`printGuide`) / `Important Notes` (=`importantNotes`) / `Variants` (bảng). Mỗi tab content chỉ hiện khi field non-empty; tab `Variants` luôn có.
+- Tabs **tách biệt**: `Detailed Description` (=`product.description`) / `Size Guide` (=`sizeGuide`) / `Print Guide` (=`printGuide`) / `Important Notes` (=`importantNotes`) / `Material for Sale` (=`saleMaterials`) / `Shipping Warehouse` (=`warehouseInfo`) / `Variants` (bảng). Mỗi tab content chỉ hiện khi field non-empty; tab `Variants` luôn có.
 - Content HTML render qua `HtmlBlock` (DOMPurify sanitize + style bảng `border-surface-border`, ảnh click mở tab mới). Props content nhận từ ProductDetail.
-- **Model**: product có thêm 3 field HTML tuỳ chọn `sizeGuide` / `printGuide` / `importantNotes` (entity + `ProductZod`/Create/Update DTO + `getProductDetail` projection + create/update service). Nguồn data mẫu: crawl từ hapix (`api/goods/readByRouteName`, cần header `server: true`) — nay có tool **Hapix Clone** (xem `Tools.md`) tự fetch + prefill.
+- **Model**: product có 5 field HTML tuỳ chọn `sizeGuide` / `printGuide` / `importantNotes` / `saleMaterials` (Material for sale: bộ ảnh/file hỗ trợ đăng bán) / `warehouseInfo` (kho/xưởng gửi hàng) — entity + `ProductZod`/Create/Update DTO + `getProductDetail` projection + create/update service; form Create/Edit có editor riêng cho từng field. Tool **Hapix Clone** và **S2b Clone** (xem `Tools.md`) tự fetch + prefill các field này.
 - **Form create/edit** (`productForm/index.tsx` + `ProductDetail.tsx` section "Basic Detail"): 3 field trên có **editor rich-text riêng** (`RichTextField` — ReactQuill, mỗi editor ref + image handler riêng, upload ảnh type `ProductDescImage`) đặt dưới Description, label "(optional)"; edit load từ `getProductDetail`, submit gửi `|| undefined`. Create mode nhận **prefill qua `location.state.prefill`** (tool Hapix Clone) → `form.reset({...defaultValues, ...prefill})`; `Providers.tsx` auto-select provider đầu tiên khi providers có sẵn từ reset.
 
 ### ProductVariant (`components/products/ProductVariant.tsx`)

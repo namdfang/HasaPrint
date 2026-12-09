@@ -1,7 +1,7 @@
 import React from 'react';
 import { Plus, Trash2 } from '@/components/icons';
 import { toast } from 'sonner';
-import { ToolType } from 'shared';
+import { SUPER_ADMIN_ONLY_TOOLS, ToolType } from 'shared';
 
 import { Button, Select } from '@/components/compat';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,8 @@ const TOOL_LABELS: Record<string, string> = {
   [ToolType.CotikToHs]: 'Cotik → HS — convert file đơn Cotik sang form Import Order HasaPrint',
   [ToolType.PvToHs]: 'PV → HS — convert đơn export từ instance PrintVerse khác sang form Import Order',
   [ToolType.HapixClone]: 'Hapix Clone — clone sản phẩm từ hapixprint.com sang form Create Product',
-  [ToolType.CatalogStudio]: 'Catalog Studio — nhập bộ sản phẩm dựng từ ảnh phôi (skill /them-san-pham) sang form Create Product',
+  [ToolType.CatalogStudio]:
+    'Catalog Studio — nhập bộ sản phẩm dựng từ ảnh phôi (skill /them-san-pham) sang form Create Product',
 };
 
 interface MapItem {
@@ -135,24 +136,26 @@ export default function ToolSettings() {
         tool sẽ thấy tab Tools trên menu.
       </p>
 
-      {Object.values(ToolType).map((toolKey) => (
-        <div key={toolKey} className="flex flex-col gap-2">
-          <p className="text-sm font-semibold">{TOOL_LABELS[toolKey] ?? toolKey}</p>
-          <Select
-            mode="multiple"
-            showSearch
-            allowClear
-            filterOption={(input: string, option: any) =>
-              option?.label?.toString().toLowerCase().includes(input.toLowerCase()) || false
-            }
-            options={userOptions}
-            value={visibility[toolKey] ?? []}
-            onChange={(v: string[]) => setVisibility((prev) => ({ ...prev, [toolKey]: v ?? [] }))}
-            className="w-full"
-            placeholder="Chưa ai được thấy tool này"
-          />
-        </div>
-      ))}
+      {Object.values(ToolType)
+        .filter((toolKey) => !SUPER_ADMIN_ONLY_TOOLS.includes(toolKey))
+        .map((toolKey) => (
+          <div key={toolKey} className="flex flex-col gap-2">
+            <p className="text-sm font-semibold">{TOOL_LABELS[toolKey] ?? toolKey}</p>
+            <Select
+              mode="multiple"
+              showSearch
+              allowClear
+              filterOption={(input: string, option: any) =>
+                option?.label?.toString().toLowerCase().includes(input.toLowerCase()) || false
+              }
+              options={userOptions}
+              value={visibility[toolKey] ?? []}
+              onChange={(v: string[]) => setVisibility((prev) => ({ ...prev, [toolKey]: v ?? [] }))}
+              className="w-full"
+              placeholder="Chưa ai được thấy tool này"
+            />
+          </div>
+        ))}
 
       <div>
         <Button type="primary" loading={saving} onClick={handleSave}>
@@ -164,9 +167,9 @@ export default function ToolSettings() {
         <p className="text-sm font-semibold">Tài khoản hệ thống mới (Riin) — đẩy design</p>
         <p className="text-sm text-ink-secondary">
           Mọi lượt đẩy design/mockup + trạng thái <b>đã đẩy</b> (badge từng mặt, trạng thái đơn, dedupe) đều tính theo
-          tài khoản đang active. Switch sang tài khoản khác thì file đã đẩy bằng tài khoản cũ hiển thị{' '}
-          <b>chưa đẩy</b> và phải đẩy lại; switch ngược lại thì trạng thái cũ hiện lại như trước, không phải đẩy lại
-          gì. Thêm tài khoản mới: khai báo trong env <code>RIIN_ACCOUNTS</code> của API rồi restart.
+          tài khoản đang active. Switch sang tài khoản khác thì file đã đẩy bằng tài khoản cũ hiển thị <b>chưa đẩy</b>{' '}
+          và phải đẩy lại; switch ngược lại thì trạng thái cũ hiện lại như trước, không phải đẩy lại gì. Thêm tài khoản
+          mới: khai báo trong env <code>RIIN_ACCOUNTS</code> của API rồi restart.
         </p>
         <div className="flex items-center gap-2 max-w-md">
           <Select
@@ -185,9 +188,9 @@ export default function ToolSettings() {
       <div className="border-t border-border pt-5 flex flex-col gap-3">
         <p className="text-sm font-semibold">PE → HS — Map product (dùng chung cho tool Cotik → HS)</p>
         <p className="text-sm text-ink-secondary">
-          Map productId <b>PrintEra</b> → product <b>HasaPrint</b> cho tool PE → HS và Cotik → HS (Cotik nhận diện
-          loại áo ra cùng bộ productId rồi áp map này). Không có entry thì tool tự dùng <b>cùng productId</b> ở 2 hệ
-          (bộ 6 sản phẩm mặc định: Wash T-shirt, Washed Hoodie, Wash Tanktop, Hoodie, Sweatshirt, T-shirt).
+          Map productId <b>PrintEra</b> → product <b>HasaPrint</b> cho tool PE → HS và Cotik → HS (Cotik nhận diện loại
+          áo ra cùng bộ productId rồi áp map này). Không có entry thì tool tự dùng <b>cùng productId</b> ở 2 hệ (bộ 6
+          sản phẩm mặc định: Wash T-shirt, Washed Hoodie, Wash Tanktop, Hoodie, Sweatshirt, T-shirt).
         </p>
 
         {mapItems.map((item, index) => (

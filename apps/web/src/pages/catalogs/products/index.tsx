@@ -11,6 +11,7 @@ import { handleAxiosError } from '../../../utils';
 import ProductManagerFilterForm from '../../../components/products/ProductManagerFilterForm';
 import ProductItem from '../../../components/products/ProductItem';
 import { RepositoryRemote } from '../../../services';
+import { copyProductToClipboard } from '../../../utils/productClipboard';
 
 const ProductManager: React.FC = () => {
   const getQuery = () => {
@@ -59,8 +60,20 @@ const ProductManager: React.FC = () => {
     }
   };
 
+  const handleCopyToClipboard = async (id: string) => {
+    try {
+      const payload = await copyProductToClipboard(id);
+      toast.success(`Đã copy "${payload.product.title}" — mở Create Product ở môi trường khác rồi bấm Paste sản phẩm`);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
   const handleActionProduct = (item: Product, key: string) => {
     switch (key) {
+      case 'clipboard':
+        handleCopyToClipboard(item._id);
+        break;
       case 'edit':
         navigate(`/products/edit/${item._id}`);
         break;

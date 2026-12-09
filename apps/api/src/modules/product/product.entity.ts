@@ -55,6 +55,12 @@ export class ProductEntity extends DatabaseEntityAbstract {
   @Prop()
   importantNotes?: string;
 
+  @Prop()
+  saleMaterials?: string;
+
+  @Prop()
+  warehouseInfo?: string;
+
   @Prop({
     type: String,
     ref: 'CategoryEntity',

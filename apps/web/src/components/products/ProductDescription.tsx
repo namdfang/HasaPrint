@@ -11,6 +11,8 @@ interface ProductDescriptionProps {
   sizeGuide?: string;
   printGuide?: string;
   importantNotes?: string;
+  saleMaterials?: string;
+  warehouseInfo?: string;
   variants: ProductVariant[];
   resolvedPrices?: Map<string, { price: number; shippingFee?: number; extraItemFee?: number; source: string }>;
   optionNames?: string[];
@@ -18,7 +20,7 @@ interface ProductDescriptionProps {
 }
 
 // Nội dung HTML (mô tả/size/print guide) — sanitize + style bảng cho gọn, ảnh click mở tab mới.
-const HtmlBlock: React.FC<{ html: string }> = ({ html }) => {
+export const HtmlBlock: React.FC<{ html: string }> = ({ html }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     ref.current?.querySelectorAll('img').forEach((img) => {
@@ -41,6 +43,8 @@ const ProductDescription: React.FC<ProductDescriptionProps> = ({
   sizeGuide,
   printGuide,
   importantNotes,
+  saleMaterials,
+  warehouseInfo,
   variants,
   resolvedPrices,
   optionNames,
@@ -54,6 +58,10 @@ const ProductDescription: React.FC<ProductDescriptionProps> = ({
   if (printGuide) items.push({ key: 'print', label: t('product.tabs.printGuide'), children: <HtmlBlock html={printGuide} /> });
   if (importantNotes)
     items.push({ key: 'notes', label: t('product.tabs.notes'), children: <HtmlBlock html={importantNotes} /> });
+  if (saleMaterials)
+    items.push({ key: 'materials', label: t('product.tabs.saleMaterials'), children: <HtmlBlock html={saleMaterials} /> });
+  if (warehouseInfo)
+    items.push({ key: 'warehouse', label: t('product.tabs.warehouse'), children: <HtmlBlock html={warehouseInfo} /> });
 
   items.push({
     key: 'variants',

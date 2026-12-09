@@ -161,6 +161,64 @@ export class ToolHapixImportImagesResDto extends createZodDto(
   extendApi(ResZod.extend({ data: z.array(ToolHapixImportImageResultZod) })),
 ) {}
 
+// S2b Clone: fetch data sản phẩm từ s2bdiy.com theo link/id để clone sang HasaPrint (giá CNY quy ra USD)
+export const ToolS2bProductZod = z.object({
+  url: z.string().trim().min(1).max(500),
+});
+export type ToolS2bProduct = z.infer<typeof ToolS2bProductZod>;
+export class ToolS2bProductDto extends createZodDto(extendApi(ToolS2bProductZod)) {}
+
+export const ToolS2bSkuZod = z.object({
+  color: z.string(),
+  size: z.string(),
+  priceCny: z.number(),
+  price: z.number(),
+  forSale: z.boolean(),
+});
+export type ToolS2bSku = z.infer<typeof ToolS2bSkuZod>;
+
+export const ToolS2bCategoryZod = z.object({
+  name: z.string(),
+  enName: z.string(),
+});
+export type ToolS2bCategory = z.infer<typeof ToolS2bCategoryZod>;
+
+export const ToolS2bShippingZod = z.object({
+  // Phí Ship By Seller (USD) = tuyến rẻ nhất đi US không phải tuyến dùng label của seller; null = s2b không có tuyến nào
+  sellerFee: z.number().nullable(),
+  sellerRoute: z.string().nullable(),
+  shippingTime: z.tuple([z.number(), z.number()]).nullable(),
+});
+export type ToolS2bShipping = z.infer<typeof ToolS2bShippingZod>;
+
+export const ToolS2bProductResultZod = z.object({
+  id: z.string(),
+  code: z.string(),
+  title: z.string(),
+  titleCn: z.string(),
+  description: z.string(),
+  material: z.string(),
+  technology: z.string(),
+  productionTime: z.string(),
+  produceCountry: z.string(),
+  sizeGuide: z.string(),
+  saleMaterials: z.string(),
+  warehouseInfo: z.string(),
+  detailImages: z.string(),
+  categoryPath: z.array(ToolS2bCategoryZod),
+  images: z.array(z.object({ url: z.string(), color: z.string() })),
+  skus: z.array(ToolS2bSkuZod),
+  shipping: ToolS2bShippingZod,
+  cnyPerUsd: z.number(),
+});
+export type ToolS2bProductResult = z.infer<typeof ToolS2bProductResultZod>;
+export class ToolS2bProductResDto extends createZodDto(extendApi(ResZod.extend({ data: ToolS2bProductResultZod }))) {}
+
+export class ToolS2bImportImagesDto extends createZodDto(extendApi(ToolHapixImportImagesZod)) {}
+export class ToolS2bImportImagesResDto extends createZodDto(
+  extendApi(ResZod.extend({ data: z.array(ToolHapixImportImageResultZod) })),
+) {}
+
 export const ToolPriceCheckResultZod = z.object({
   externalId: z.string(),
   found: z.boolean(),

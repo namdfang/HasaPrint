@@ -27,6 +27,10 @@ import {
   ToolPriceCheckResDto,
   ToolPvToHsDto,
   ToolPvToHsResDto,
+  ToolS2bImportImagesDto,
+  ToolS2bImportImagesResDto,
+  ToolS2bProductDto,
+  ToolS2bProductResDto,
   UpdatePeToHsMapDto,
   UpdateRiinAccountDto,
   UpdateToolVisibilityDto,
@@ -218,6 +222,40 @@ export class ToolController {
     });
 
     return { success: true, data: await this.toolService.hapixImportImages(user, dto) };
+  }
+
+  @Post('s2b-product')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Fetch s2bdiy.com product data by url/id (S2b Clone tool, SuperAdmin only)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: ToolS2bProductResDto })
+  async s2bProduct(@Body() dto: ToolS2bProductDto, @AuthUser() user: UserDocument): Promise<ToolS2bProductResDto> {
+    this.logger.info({
+      message: JSON.stringify({ method: 'POST', url: '/tools/s2b-product', userId: user._id, s2bUrl: dto.url }),
+    });
+
+    return { success: true, data: await this.toolService.s2bProduct(user, dto) };
+  }
+
+  @Post('s2b-import-images')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Download s2b images, normalize and upload as ProductImage (S2b Clone tool)' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: ToolS2bImportImagesResDto })
+  async s2bImportImages(
+    @Body() dto: ToolS2bImportImagesDto,
+    @AuthUser() user: UserDocument,
+  ): Promise<ToolS2bImportImagesResDto> {
+    this.logger.info({
+      message: JSON.stringify({
+        method: 'POST',
+        url: '/tools/s2b-import-images',
+        userId: user._id,
+        count: dto.urls.length,
+      }),
+    });
+
+    return { success: true, data: await this.toolService.s2bImportImages(user, dto) };
   }
 
   @Post('price-check')

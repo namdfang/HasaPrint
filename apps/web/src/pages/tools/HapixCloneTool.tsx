@@ -15,7 +15,7 @@ import { handleAxiosError } from '@/utils';
 import type { Category } from 'shared';
 import { buildCategoryOptions } from '@/utils/category';
 
-import { buildProductPrefill } from './productPrefill';
+import { buildProductPrefill, parseDayRange } from './productPrefill';
 
 interface HapixSku {
   color: string;
@@ -38,14 +38,6 @@ interface HapixProduct {
   skus: HapixSku[];
 }
 
-// "1-2 days" -> [1, 2]; "3 days" -> [3, 3]; không parse được -> null
-const parseProductionTime = (value: string): [number, number] | null => {
-  const range = value.match(/(\d+)\s*-\s*(\d+)/);
-  if (range) return [Number(range[1]), Number(range[2])];
-  const single = value.match(/(\d+)/);
-  return single ? [Number(single[1]), Number(single[1])] : null;
-};
-
 const buildPrefill = (data: HapixProduct, images: ResImage[], categoryId: string, provider: Provider) => {
   const skuByKey = new Map(data.skus.map((sku) => [`${sku.color}|${sku.size}`, sku]));
 
@@ -54,7 +46,7 @@ const buildPrefill = (data: HapixProduct, images: ResImage[], categoryId: string
     description: [data.description, data.precautions].filter(Boolean).join('<p><br/></p>'),
     printGuide: data.printGuide,
     importantNotes: data.importantNotes,
-    productionTime: parseProductionTime(data.productionTime),
+    productionTime: parseDayRange(data.productionTime),
     images,
     categoryId,
     provider,

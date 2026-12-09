@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, Tag, Tooltip } from '@/components/compat';
 import { Link } from 'react-router-dom';
-import { Copy, FilePenLine, Trash2, Eye, EyeOff } from '@/components/icons';
+import { ClipboardCopy, Copy, FilePenLine, Trash2, Eye, EyeOff } from '@/components/icons';
 
 import { Status, type Product } from 'shared';
 import ProductTime from './ProductTime';
@@ -85,6 +85,15 @@ export default function ProductItem({ product, priceLabel, productionTime, showA
                     onClick={(e) => { e.stopPropagation(); handleAction('copy'); }}
                   >
                     <Copy size={14} />
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Copy sang môi trường khác (Paste ở Create Product)" placement="top">
+                  <Button
+                    size="small"
+                    className="w-8 h-8 flex items-center justify-center bg-white/90 backdrop-blur-sm border-0 shadow-sm hover:bg-white"
+                    onClick={(e) => { e.stopPropagation(); handleAction('clipboard'); }}
+                  >
+                    <ClipboardCopy size={14} />
                   </Button>
                 </Tooltip>
                 <Tooltip title="Edit" placement="top">

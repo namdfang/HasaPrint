@@ -54,6 +54,14 @@ const hapixImportImages = (urls: string[]) => {
   return callApi(`/${CONFIG.API_VERSION}/tools/hapix-import-images`, 'post', { urls });
 };
 
+const s2bProduct = (url: string) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/s2b-product`, 'post', { url });
+};
+
+const s2bImportImages = (urls: string[]) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/s2b-import-images`, 'post', { urls });
+};
+
 // Dựng ảnh chuẩn (Catalog Studio) ở Edit Product — SuperAdmin
 const studioMeta = () => {
   return callApi(`/${CONFIG.API_VERSION}/tools/studio/meta`, 'get');
@@ -85,6 +93,8 @@ export const tool = {
   pvToHs,
   hapixProduct,
   hapixImportImages,
+  s2bProduct,
+  s2bImportImages,
   studioMeta,
   studioRender,
   studioAi,

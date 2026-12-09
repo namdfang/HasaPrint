@@ -11,7 +11,14 @@ import path from 'path';
 import { URL } from 'url';
 import dns from 'dns';
 import net from 'net';
-import type { ResFileDto, ResImageDto, ResizeCandidate, ShippingAddress } from 'shared';
+import type {
+  ImageRecord,
+  ImportImageRecordResult,
+  ResFileDto,
+  ResImageDto,
+  ResizeCandidate,
+  ShippingAddress,
+} from 'shared';
 import { FileType, ImageType, myNanoid, Status } from 'shared';
 import sharp from 'sharp';
 import { promisify } from 'util';
@@ -739,7 +746,7 @@ export class UploadService {
         this.configService.awsS3Config.imagesBucketName,
         folder + ORIGINAL_SUFFIX,
       );
-      console.log("uploadedOriginal111", uploadedOriginal)
+      console.log('uploadedOriginal111', uploadedOriginal);
     } catch (error) {
       throw new InternalServerErrorException('Failed to upload file to S3: ' + (error as Error).message);
     }
@@ -938,16 +945,49 @@ export class UploadService {
   private static buildExifResolution(dpi: number): Buffer {
     const b = Buffer.alloc(66);
     let o = 0;
-    b.write('II', o); o += 2;
-    b.writeUInt16LE(42, o); o += 2;
-    b.writeUInt32LE(8, o); o += 4; // IFD0 offset
-    b.writeUInt16LE(3, o); o += 2; // 3 entries
-    b.writeUInt16LE(0x011a, o); o += 2; b.writeUInt16LE(5, o); o += 2; b.writeUInt32LE(1, o); o += 4; b.writeUInt32LE(50, o); o += 4; // XResolution -> data@50
-    b.writeUInt16LE(0x011b, o); o += 2; b.writeUInt16LE(5, o); o += 2; b.writeUInt32LE(1, o); o += 4; b.writeUInt32LE(58, o); o += 4; // YResolution -> data@58
-    b.writeUInt16LE(0x0128, o); o += 2; b.writeUInt16LE(3, o); o += 2; b.writeUInt32LE(1, o); o += 4; b.writeUInt16LE(2, o); o += 2; b.writeUInt16LE(0, o); o += 2; // ResolutionUnit=2 inline
-    b.writeUInt32LE(0, o); o += 4; // next IFD = 0
-    b.writeUInt32LE(dpi, o); o += 4; b.writeUInt32LE(1, o); o += 4; // XRes = dpi/1
-    b.writeUInt32LE(dpi, o); o += 4; b.writeUInt32LE(1, o); // YRes = dpi/1
+    b.write('II', o);
+    o += 2;
+    b.writeUInt16LE(42, o);
+    o += 2;
+    b.writeUInt32LE(8, o);
+    o += 4; // IFD0 offset
+    b.writeUInt16LE(3, o);
+    o += 2; // 3 entries
+    b.writeUInt16LE(0x011a, o);
+    o += 2;
+    b.writeUInt16LE(5, o);
+    o += 2;
+    b.writeUInt32LE(1, o);
+    o += 4;
+    b.writeUInt32LE(50, o);
+    o += 4; // XResolution -> data@50
+    b.writeUInt16LE(0x011b, o);
+    o += 2;
+    b.writeUInt16LE(5, o);
+    o += 2;
+    b.writeUInt32LE(1, o);
+    o += 4;
+    b.writeUInt32LE(58, o);
+    o += 4; // YResolution -> data@58
+    b.writeUInt16LE(0x0128, o);
+    o += 2;
+    b.writeUInt16LE(3, o);
+    o += 2;
+    b.writeUInt32LE(1, o);
+    o += 4;
+    b.writeUInt16LE(2, o);
+    o += 2;
+    b.writeUInt16LE(0, o);
+    o += 2; // ResolutionUnit=2 inline
+    b.writeUInt32LE(0, o);
+    o += 4; // next IFD = 0
+    b.writeUInt32LE(dpi, o);
+    o += 4;
+    b.writeUInt32LE(1, o);
+    o += 4; // XRes = dpi/1
+    b.writeUInt32LE(dpi, o);
+    o += 4;
+    b.writeUInt32LE(1, o); // YRes = dpi/1
     return b;
   }
 
@@ -1329,5 +1369,153 @@ export class UploadService {
     }
 
     return { scanned: images.length, deleted };
+  }
+
+  // Repository trả object thường khi lean (mặc định của findAll/findOne), document Mongoose khi create
+  private plainImage(image: ImageDocument | (ImageEntity & { _id: string })): ImageEntity & { _id: string } {
+    const doc = image as { toObject?: () => ImageEntity & { _id: string } };
+
+    return typeof doc.toObject === 'function' ? doc.toObject() : (image as ImageEntity & { _id: string });
+  }
+
+  private toResImage(image: ImageDocument | (ImageEntity & { _id: string })): ResImageDto {
+    const parsed = { ...this.plainImage(image) } as ImageDocument;
+    parseUrls(parsed);
+
+    return {
+      _id: parsed._id,
+      fileName: parsed.fileName,
+      url: parsed.url,
+      previewUrl: parsed.previewUrl,
+      thumbUrl: parsed.thumbUrl,
+      status: parsed.status,
+    };
+  }
+
+  // Bản ghi ảnh đầy đủ (kèm link CDN tuyệt đối) để Copy sản phẩm sang môi trường khác
+  async exportImageRecords(ids: string[]): Promise<Array<ImageRecord & { _id: string }>> {
+    const images = await this.imageRepository.findAll<ImageDocument>({ _id: { $in: ids } });
+    const byId = new Map(images.map((image) => [String(image._id), image]));
+
+    return ids
+      .map((id) => byId.get(id))
+      .filter((image): image is ImageDocument => !!image)
+      .map((image) => {
+        const raw = this.plainImage(image);
+
+        return {
+          _id: String(raw._id),
+          key: raw.key,
+          bucket: raw.bucket,
+          region: raw.region,
+          objectId: raw.objectId,
+          mimetype: raw.mimetype,
+          fileName: raw.fileName,
+          sha1: raw.sha1,
+          width: raw.width,
+          height: raw.height,
+          dpi: raw.dpi,
+          fileSize: raw.fileSize,
+          url: raw.url,
+          previewKey: raw.previewKey,
+          previewObjectId: raw.previewObjectId,
+          previewWidth: raw.previewWidth,
+          previewHeight: raw.previewHeight,
+          previewQuality: raw.previewQuality,
+          previewUrl: raw.previewUrl,
+          previewFileSize: raw.previewFileSize,
+          thumbKey: raw.thumbKey,
+          thumbObjectId: raw.thumbObjectId,
+          thumbWidth: raw.thumbWidth,
+          thumbHeight: raw.thumbHeight,
+          thumbQuality: raw.thumbQuality,
+          thumbUrl: raw.thumbUrl,
+          thumbFileSize: raw.thumbFileSize,
+          cdnUrl: this.toResImage(raw).url,
+        };
+      });
+  }
+
+  // Paste sản phẩm: tạo ảnh ở môi trường này từ bản ghi ảnh của môi trường khác.
+  // 1) đã có ảnh cùng key -> dùng lại; 2) cùng bucket + file còn trên CDN -> tạo bản ghi trỏ file đó (không upload);
+  // 3) còn lại -> tải ảnh gốc từ CDN HasaPrint rồi upload như ảnh thường.
+  async importImageRecords(user: UserDocument, images: ImageRecord[]): Promise<ImportImageRecordResult[]> {
+    const bucket = this.configService.awsS3Config.imagesBucketName;
+    const cdnHost = new URL(this.configService.cdn.url).host;
+
+    const results: ImportImageRecordResult[] = [];
+
+    for (const record of images) {
+      try {
+        const existing = await this.imageRepository.findOne<ImageDocument>({ key: record.key });
+
+        if (existing) {
+          results.push({ key: record.key, image: this.toResImage(existing), mode: 'reused', error: null });
+          continue;
+        }
+
+        const { cdnUrl, ...fields } = record;
+        const sameBucket = record.bucket === bucket;
+        const linkedUrl = sameBucket
+          ? this.toResImage({ ...fields, _id: '' } as ImageEntity & { _id: string }).url
+          : '';
+
+        if (sameBucket && (await this.urlExists(linkedUrl))) {
+          const created = await this.imageRepository.create<ImageDocument>({
+            ...fields,
+            type: ImageType.ProductImage,
+            userId: user._id,
+            status: Status.Inactive,
+            folderId: '',
+          });
+          results.push({ key: record.key, image: this.toResImage(created), mode: 'linked', error: null });
+          continue;
+        }
+
+        if (new URL(cdnUrl).host !== cdnHost) {
+          results.push({ key: record.key, image: null, mode: null, error: 'Ảnh không nằm trên CDN HasaPrint' });
+          continue;
+        }
+
+        const resp = await axios.get(cdnUrl, {
+          responseType: 'arraybuffer',
+          timeout: 30_000,
+          maxContentLength: 50 * 1024 * 1024,
+        });
+        const buffer = Buffer.from(resp.data as ArrayBuffer);
+        const image = await this.uploadImage(
+          ImageType.ProductImage,
+          {
+            encoding: '7bit',
+            buffer,
+            fieldname: 'file',
+            mimetype: record.mimetype,
+            originalname: record.fileName || `${myNanoid(10)}.jpg`,
+            size: buffer.byteLength,
+          },
+          user,
+        );
+        results.push({ key: record.key, image, mode: 'uploaded', error: null });
+      } catch (error) {
+        results.push({
+          key: record.key,
+          image: null,
+          mode: null,
+          error: (error as Error).message || 'Import ảnh thất bại',
+        });
+      }
+    }
+
+    return results;
+  }
+
+  private async urlExists(url: string): Promise<boolean> {
+    try {
+      const resp = await axios.head(url, { timeout: 15_000, validateStatus: () => true });
+
+      return resp.status >= 200 && resp.status < 300;
+    } catch {
+      return false;
+    }
   }
 }

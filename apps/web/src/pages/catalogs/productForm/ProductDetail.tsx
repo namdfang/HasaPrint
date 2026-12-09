@@ -56,9 +56,15 @@ const QUILL_FORMATS = [
   'code-block',
 ];
 
-// Editor HTML cho các field guide tuỳ chọn (sizeGuide / printGuide / importantNotes) — mỗi editor có ref +
+// Editor HTML cho các field tuỳ chọn (sizeGuide / printGuide / importantNotes / saleMaterials / warehouseInfo) — mỗi editor có ref +
 // image handler riêng (upload ProductDescImage như editor Description)
-function RichTextField({ name, label }: { name: 'sizeGuide' | 'printGuide' | 'importantNotes'; label: string }) {
+function RichTextField({
+  name,
+  label,
+}: {
+  name: 'sizeGuide' | 'printGuide' | 'importantNotes' | 'saleMaterials' | 'warehouseInfo';
+  label: string;
+}) {
   const form = useFormContext<ProductFormValues>();
   const quillRef = useRef<ReactQuill>(null);
 
@@ -257,6 +263,8 @@ function ProductDetail() {
       <RichTextField name="sizeGuide" label="Size Guide (optional)" />
       <RichTextField name="printGuide" label="Print Guide (optional)" />
       <RichTextField name="importantNotes" label="Important Notes (optional)" />
+      <RichTextField name="saleMaterials" label="Material for Sale (optional)" />
+      <RichTextField name="warehouseInfo" label="Shipping Warehouse (optional)" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 mt-5">
         <FormField
           control={form.control}

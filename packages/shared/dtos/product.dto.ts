@@ -94,6 +94,8 @@ const ProductZod = BaseEntityZod.extend({
   sizeGuide: z.string().optional(),
   printGuide: z.string().optional(),
   importantNotes: z.string().optional(),
+  saleMaterials: z.string().optional(), // Material for sale: bộ ảnh/file hỗ trợ đăng bán (HTML)
+  warehouseInfo: z.string().optional(), // Thông tin kho/xưởng gửi hàng (HTML)
   categoryId: IDZod,
   minPrice: PriceZod,
   maxPrice: PriceZod,
@@ -182,6 +184,8 @@ export const CreateProductZod = z.object({
   sizeGuide: ProductZod.shape.sizeGuide,
   printGuide: ProductZod.shape.printGuide,
   importantNotes: ProductZod.shape.importantNotes,
+  saleMaterials: ProductZod.shape.saleMaterials,
+  warehouseInfo: ProductZod.shape.warehouseInfo,
   categoryId: ProductZod.shape.categoryId,
   imageIds: ProductZod.shape.imageIds,
   // Gắn màu cho từng ảnh (để lọc mockup theo màu ở trang chi tiết). color rỗng = ảnh dùng chung mọi màu.

@@ -41,6 +41,8 @@
     "sizeGuide": "Size Guide",
     "printGuide": "Print Guide",
     "notes": "Important Notes",
+    "saleMaterials": "Material for Sale",
+    "warehouse": "Shipping Warehouse",
     "variants": "Variants"
   },
   "variantTable": {
