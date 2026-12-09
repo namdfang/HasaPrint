@@ -1,15 +1,19 @@
 import * as React from 'react';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
 import { DayPicker } from 'react-day-picker';
+import { enUS, vi } from 'date-fns/locale';
 
 import { cn } from '@/utils';
 import { buttonVariants } from '@/components/ui/button';
+import { useLanguageStore } from '@/store/languageStore';
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>;
 
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: CalendarProps) {
+  const language = useLanguageStore((state) => state.language);
   return (
     <DayPicker
+      locale={language === 'vi' ? vi : enUS}
       showOutsideDays={showOutsideDays}
       className={cn('p-3', className)}
       classNames={{

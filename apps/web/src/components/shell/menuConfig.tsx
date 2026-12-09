@@ -22,6 +22,7 @@ import {
   ArrowLeftRight,
   Wrench,
 } from '@/components/icons';
+import { useTranslation } from 'react-i18next';
 import { RoleType } from 'shared';
 import { PATHS } from '../../constants/paths';
 import { permissionMap } from '../../constants/role';
@@ -56,24 +57,25 @@ export interface NavGroup {
 export function useNavGroups(profile: any, unseen: number): NavGroup[] {
   const role = profile?.role?.name as RoleType | undefined;
   const myTools = useToolStore((state) => state.myTools);
+  const { t } = useTranslation();
 
   const orderChildren: NavChild[] = [
     {
       key: PATHS.ALL_ORDER,
       path: PATHS.ALL_ORDER,
-      label: 'All Orders',
+      label: t('nav.allOrders'),
       hasPer: validatePermission(permissionMap[PATHS.ORDERS]),
     },
     {
       key: PATHS.ORDER_EXPORTED,
       path: PATHS.ORDER_EXPORTED,
-      label: 'Exported',
+      label: t('nav.exported'),
       hasPer: validatePermission(permissionMap[PATHS.ORDER_EXPORTED]),
     },
     {
       key: PATHS.LABEL_MERGES,
       path: PATHS.LABEL_MERGES,
-      label: 'Label Merges',
+      label: t('nav.labelMerges'),
       hasPer: validatePermission(permissionMap[PATHS.LABEL_MERGES]),
     },
   ];
@@ -82,7 +84,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
     orderChildren.push({
       key: PATHS.ORDER_ISSUES,
       path: PATHS.ORDER_ISSUES,
-      label: 'Issues',
+      label: t('nav.issues'),
       hasPer: validatePermission(permissionMap[PATHS.ORDER_ISSUES]),
     });
   }
@@ -93,7 +95,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.DASHBOARD_MANAGER,
             path: PATHS.DASHBOARD_MANAGER,
-            label: 'Dashboard Manager',
+            label: t('nav.dashboardManager'),
             icon: LayoutDashboard,
             hasPer: true,
           },
@@ -104,7 +106,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.PRODUCT_MANAGER,
             path: PATHS.PRODUCT_MANAGER,
-            label: 'Product Manager',
+            label: t('nav.productManager'),
             icon: PackageSearch,
             hasPer: true,
           },
@@ -115,7 +117,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.CATEGORY_MANAGER,
             path: PATHS.CATEGORY_MANAGER,
-            label: 'Category Manager',
+            label: t('nav.categoryManager'),
             icon: Layers3,
             hasPer: true,
           },
@@ -126,7 +128,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.TOPUP_MANAGER,
             path: PATHS.TOPUP_MANAGER,
-            label: 'Topup Manager',
+            label: t('nav.topupManager'),
             icon: CircleDollarSign,
             hasPer: true,
           },
@@ -137,7 +139,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.PAYMENT_MANAGER,
             path: PATHS.PAYMENT_MANAGER,
-            label: 'Payment Manager',
+            label: t('nav.paymentManager'),
             icon: Wallet,
             hasPer: true,
           },
@@ -148,7 +150,7 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.USERS,
             path: PATHS.USERS,
-            label: 'User Manager',
+            label: t('nav.userManager'),
             icon: Users,
             hasPer: true,
           },
@@ -159,84 +161,84 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
           {
             key: PATHS.ORDER_MANAGER,
             path: PATHS.ORDER_MANAGER,
-            label: 'Order Manager',
+            label: t('nav.orderManager'),
             icon: ShoppingCart,
             hasPer: true,
           },
           {
             key: PATHS.NOTIFICATIONS_MANAGER,
             path: PATHS.NOTIFICATIONS_MANAGER,
-            label: 'Notifications Manager',
+            label: t('nav.notificationsManager'),
             icon: Bell,
             hasPer: true,
           },
           {
             key: PATHS.ORDER_ISSUES_MANAGER,
             path: PATHS.ORDER_ISSUES_MANAGER,
-            label: 'Order Issues Manager',
+            label: t('nav.orderIssuesManager'),
             icon: Info,
             hasPer: true,
           },
           {
             key: PATHS.ROLES,
             path: PATHS.ROLES,
-            label: 'Roles Manager',
+            label: t('nav.rolesManager'),
             icon: BookUser,
             hasPer: true,
           },
           {
             key: PATHS.CUSTOM_ROLES,
             path: PATHS.CUSTOM_ROLES,
-            label: 'Custom Roles Manager',
+            label: t('nav.customRolesManager'),
             icon: BookUser,
             hasPer: true,
           },
           {
             key: PATHS.DEPARTMENTS,
             path: PATHS.DEPARTMENTS,
-            label: 'Department Manager',
+            label: t('nav.departmentManager'),
             icon: BriefcaseBusiness,
             hasPer: true,
           },
           {
             key: PATHS.EMPLOYEE,
             path: PATHS.EMPLOYEE,
-            label: 'Employee Manager',
+            label: t('nav.employeeManager'),
             icon: Users,
             hasPer: true,
           },
           {
             key: PATHS.PROVIDER_MANAGER,
             path: PATHS.PROVIDER_MANAGER,
-            label: 'Provider Manager',
+            label: t('nav.providerManager'),
             icon: Building2,
             hasPer: true,
           },
           {
             key: PATHS.PRICING,
             path: PATHS.PRICING,
-            label: 'Pricing Manager',
+            label: t('nav.pricingManager'),
             icon: DollarSign,
             hasPer: true,
           },
           {
             key: PATHS.MAIL_HISTORY,
             path: PATHS.MAIL_HISTORY,
-            label: 'Mail History',
+            label: t('nav.mailHistory'),
             icon: Mail,
             hasPer: true,
           },
           {
             key: PATHS.MAIL_TEMPLATE,
             path: PATHS.MAIL_TEMPLATE,
-            label: 'Mail Template',
+            label: t('nav.mailTemplate'),
             icon: Mails,
             hasPer: true,
           },
           {
             key: PATHS.SETTINGS,
             path: PATHS.SETTINGS,
-            label: 'Settings',
+            label: t('nav.settings'),
             icon: Settings,
             hasPer: true,
           },
@@ -247,18 +249,18 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
   const groups: NavGroup[] = [
     {
       key: 'main',
-      label: 'Workspace',
+      label: t('nav.workspace'),
       sections: [
         {
           key: PATHS.HOME,
-          label: 'Dashboard',
+          label: t('nav.dashboard'),
           icon: LayoutDashboard,
           path: PATHS.HOME,
           hasPer: validatePermission(permissionMap[PATHS.HOME]),
         },
         {
           key: PATHS.ORDERS,
-          label: 'Orders',
+          label: t('nav.orders'),
           icon: ShoppingCart,
           hasPer: validatePermission(permissionMap[PATHS.ORDERS]),
           // Chỉ Admin mới có dropdown Orders; các role khác ẩn dropdown — bấm vào thẳng order list
@@ -268,28 +270,28 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
         },
         {
           key: PATHS.CATALOG,
-          label: 'Catalog',
+          label: t('nav.catalog'),
           icon: Package,
           path: PATHS.CATALOG,
           hasPer: validatePermission(permissionMap[PATHS.CATALOG]),
         },
         {
           key: PATHS.TOPUPS,
-          label: 'Topup',
+          label: t('nav.topup'),
           icon: Wallet,
           path: PATHS.TOPUPS,
           hasPer: !!profile,
         },
         {
           key: PATHS.TRANSACTIONS,
-          label: 'Transactions',
+          label: t('nav.transactions'),
           icon: ArrowLeftRight,
           path: PATHS.TRANSACTIONS,
           hasPer: !!profile,
         },
         {
           key: PATHS.TOOLS,
-          label: 'Tools',
+          label: t('nav.tools'),
           icon: Wrench,
           path: PATHS.TOOLS,
           // Mặc định ẩn; chỉ hiện với SuperAdmin hoặc user được cấp ít nhất 1 tool (cấu hình trong tab Tools > Settings)
@@ -297,14 +299,14 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
         },
         {
           key: PATHS.ABOUT,
-          label: 'About Us',
+          label: t('nav.aboutUs'),
           icon: Sparkles,
           path: PATHS.ABOUT,
           hasPer: validatePermission(permissionMap[PATHS.ABOUT]),
         },
         {
           key: 'how-it-works',
-          label: 'How it works',
+          label: t('nav.howItWorks'),
           icon: Info,
           path: `${PATHS.ABOUT}#how-it-works`,
           // Chỉ khách chưa đăng nhập: cuộn tới chân trang About Us
@@ -314,11 +316,11 @@ export function useNavGroups(profile: any, unseen: number): NavGroup[] {
     },
     {
       key: 'management',
-      label: 'Management',
+      label: t('nav.management'),
       sections: [
         {
           key: PATHS.MANAGER,
-          label: 'Admin Tools',
+          label: t('nav.adminTools'),
           icon: UserCog,
           hasPer: hasManagerPermission(),
           children: managementChildren.filter((c) => c.hasPer),

@@ -597,6 +597,9 @@ importers:
       hash-wasm:
         specifier: ^4.12.0
         version: 4.12.0
+      i18next:
+        specifier: ^27.2.11
+        version: 27.2.11(typescript@5.4.5)
       lucide-react:
         specifier: ^0.378.0
         version: 0.378.0(react@18.2.0)
@@ -633,6 +636,9 @@ importers:
       react-hook-form:
         specifier: ^7.84.0
         version: 7.84.0(react@18.2.0)
+      react-i18next:
+        specifier: ^18.0.3
+        version: 18.0.3(@types/react@18.3.0)(i18next@27.2.11)(react@18.2.0)(typescript@5.4.5)
       react-otp-input:
         specifier: ^3.0.2
         version: 3.0.2(react-dom@18.2.0)(react@18.2.0)
@@ -13139,6 +13145,10 @@ packages:
       uglify-js: 3.19.3
     dev: false
 
+  /html-parse-stringify@4.0.1:
+    resolution: {integrity: sha512-0zHsZJrK7S3K2aucXWL6ycoYJ/iNtIcFHC/nYQgFklPtrv5LpJctIiSCroWZWeuoXvuyFdzp6KzjJQ+OT5MfFw==}
+    dev: false
+
   /html-to-text@9.0.5:
     resolution: {integrity: sha512-qY60FjREgVZL03vJU6IfMV4GDjGBIoOyvuFdpBDIX9yTlDw0TjxVBQp+P8NvpdIXNJvfWBTNul7fsAQJq2FNpg==}
     engines: {node: '>=14'}
@@ -13253,6 +13263,18 @@ packages:
     resolution: {integrity: sha512-+dQSyqPh4x1hlO1swXBiNb2HzTDN1I2IGLQx1GrBuiqFJfoMrnZWwVmatvSiO+Iz8fBUnf+lekwNo4c2LlXItg==}
     engines: {node: '>=14'}
     hasBin: true
+
+  /i18next@27.2.11(typescript@5.4.5):
+    resolution: {integrity: sha512-eVp93JFGHkDvTGnshSzDC+R3Vj1xx4F1Zj8q18CDbt9jeh/chIpKMTQ9Ho8oQTs0gJfJRkQtySk/eUVD2PsooQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      typescript: ^5 || ^6 || ^7
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+    dependencies:
+      typescript: 5.4.5
+    dev: false
 
   /i@0.3.7:
     resolution: {integrity: sha512-FYz4wlXgkQwIPqhzC5TdNMLSE5+GS1IIDJZY/1ZiEPCT2S3COUVZeT5OW4BmW4r5LHLQuOosSwsvnroG9GR59Q==}
@@ -17189,6 +17211,27 @@ packages:
       react: ^16.8.0 || ^17 || ^18 || ^19
     dependencies:
       react: 18.2.0
+    dev: false
+
+  /react-i18next@18.0.3(@types/react@18.3.0)(i18next@27.2.11)(react@18.2.0)(typescript@5.4.5):
+    resolution: {integrity: sha512-S84rtVuaKuiRtoCOspbGEaDlFjka+KvK/A5YCOr4LQ41XF3iJOrJ5rqQTD/jJHFVUf6X1i4ZMN5PGGgpz8NN6g==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      '@types/react': '*'
+      i18next: '>= 27.0.1'
+      react: '>= 18.0.0'
+      typescript: ^5 || ^6 || ^7
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      typescript:
+        optional: true
+    dependencies:
+      '@types/react': 18.3.0
+      html-parse-stringify: 4.0.1
+      i18next: 27.2.11(typescript@5.4.5)
+      react: 18.2.0
+      typescript: 5.4.5
     dev: false
 
   /react-is@16.13.1:

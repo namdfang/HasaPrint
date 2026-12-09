@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { Loader2 } from '@/components/icons';
 import React from 'react';
 import { cn } from '@/utils';
@@ -96,7 +97,7 @@ function ListBase<T>({
           : children}
       </ul>
       {data.length === 0 && !children && !isLoading && (
-        <div className="py-8 text-center text-sm text-ink-tertiary">{locale?.emptyText ?? 'No data'}</div>
+        <div className="py-8 text-center text-sm text-ink-tertiary">{locale?.emptyText ?? i18n.t('common.noData')}</div>
       )}
       {footer && <div className="py-3 px-1 border-t border-surface-border">{footer}</div>}
     </div>

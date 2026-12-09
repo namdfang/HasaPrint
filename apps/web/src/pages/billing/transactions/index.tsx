@@ -2,6 +2,8 @@
 // đơn, hoàn tiền, rút) — chỉ giao dịch Completed. Tìm theo mã đơn / mã giao dịch, xuất Excel theo bộ lọc hiện tại.
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import * as XLSX from 'xlsx';
@@ -37,15 +39,7 @@ const BALANCE_TYPES = [
 ];
 const DEBIT_TYPES: string[] = [TransactionType.Charge, TransactionType.Withdraw];
 
-const ACTIVITY: Record<string, { label: string; reason: string }> = {
-  [TransactionType.Topup]: { label: 'Top-up', reason: 'Approved top-up request' },
-  [TransactionType.DirectTopup]: { label: 'Top-up', reason: 'Direct top-up' },
-  [TransactionType.CreditTopup]: { label: 'Credit added', reason: 'Balance credited by HasaPrint' },
-  [TransactionType.Charge]: { label: 'Order charged', reason: 'Order payment' },
-  [TransactionType.Refund]: { label: 'Order refunded', reason: 'Order refund' },
-  [TransactionType.PartiallyRefund]: { label: 'Partial refund', reason: 'Partial order refund' },
-  [TransactionType.Withdraw]: { label: 'Withdrawal', reason: 'Balance withdrawn' },
-};
+const activityLabel = (type: string) => i18n.t(`billing.tx.activity.${type}`, { defaultValue: type });
 
 const money = (n: number) =>
   `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -60,9 +54,10 @@ function signedAmount(r: Row) {
 }
 
 const reference = (r: Row) => (r.orderIds?.length ? r.orderIds.join(', ') : r.externalId || r.code || '—');
-const reason = (r: Row) => r.systemNote || r.sellerNote || ACTIVITY[r.type]?.reason || r.type;
+const reason = (r: Row) => r.systemNote || r.sellerNote || i18n.t(`billing.tx.reason.${r.type}`, { defaultValue: r.type });
 
 export default function Transactions() {
+  const { t } = useTranslation();
   const { profile } = useAuthStore();
   const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = useState<Row[]>([]);
@@ -122,13 +117,13 @@ export default function Transactions() {
       const resp = await RepositoryRemote.transactions.getAllTransactions(buildQuery(1, Math.max(total, 1)));
       const all: Row[] = resp?.data?.data ?? [];
       if (!all.length) {
-        toast.info('Nothing to export.');
+        toast.info(t('billing.tx.nothingToExport'));
         return;
       }
       const sheet = XLSX.utils.json_to_sheet(
         all.map((r) => ({
           Date: dayjs(r.createdAt).format('YYYY-MM-DD HH:mm:ss'),
-          Activity: ACTIVITY[r.type]?.label ?? r.type,
+          Activity: activityLabel(r.type),
           Reference: reference(r),
           Reason: reason(r),
           Amount: Number(signedAmount(r).toFixed(2)),
@@ -155,10 +150,10 @@ export default function Transactions() {
           <ArrowLeftRight size={20} weight="bold" />
         </span>
         <div>
-          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">Transactions</h1>
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">{t('billing.tx.title')}</h1>
         </div>
       </div>
-      <p className="mt-2 text-[17px] text-ink-secondary">Balance credits, debits, refunds and order activity.</p>
+      <p className="mt-2 text-[17px] text-ink-secondary">{t('billing.tx.subtitle')}</p>
 
       <section className="mt-8 overflow-hidden rounded-[20px] border border-black/[0.06] bg-surface-raised shadow-card">
         {/* ---------- Header ---------- */}
@@ -168,12 +163,12 @@ export default function Transactions() {
               <History size={19} />
             </span>
             <div>
-              <p className="text-[15px] font-semibold text-ink-primary">Balance activity</p>
-              <p className="text-[12.5px] text-ink-tertiary">Every credit, debit and order adjustment on your account</p>
+              <p className="text-[15px] font-semibold text-ink-primary">{t('billing.tx.activityTitle')}</p>
+              <p className="text-[12.5px] text-ink-tertiary">{t('billing.tx.activityHint')}</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">{profile?.fullName || 'Balance'}</p>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">{profile?.fullName || t('billing.tx.balance')}</p>
             <p className={cn('text-[22px] font-bold leading-tight tabular-nums', balance < 0 ? 'text-[#D70015]' : 'text-primary-600')}>
               {money(balance)}
             </p>
@@ -187,7 +182,7 @@ export default function Transactions() {
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              placeholder="Customer order ID or transaction ID"
+              placeholder={t('billing.tx.searchPh')}
               className="h-10 w-full rounded-full border border-black/[0.08] bg-surface-raised pl-9 pr-4 text-[13.5px] text-ink-primary outline-none transition-colors focus:border-primary-400"
             />
           </div>
@@ -196,7 +191,7 @@ export default function Transactions() {
               type="submit"
               className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-primary-600 px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-primary-500 sm:flex-none"
             >
-              <Search size={15} /> Search
+              <Search size={15} /> {t('common.search')}
             </button>
             <button
               type="button"
@@ -204,7 +199,7 @@ export default function Transactions() {
               disabled={exporting || !total}
               className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/[0.1] bg-surface-raised px-4 text-[13.5px] font-medium text-ink-primary transition-colors hover:border-primary-300 disabled:cursor-default disabled:opacity-50 sm:flex-none"
             >
-              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Export Excel
+              {exporting ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} {t('billing.tx.export')}
             </button>
           </div>
         </form>
@@ -214,13 +209,13 @@ export default function Transactions() {
           <table className="w-full min-w-[860px] border-collapse text-left text-[13.5px]">
             <thead>
               <tr className="bg-black/[0.015] text-[12px] text-ink-tertiary">
-                <th className="px-6 py-3 font-medium">Date</th>
-                <th className="px-3 py-3 font-medium">Activity</th>
-                <th className="px-3 py-3 font-medium">Reference</th>
-                <th className="px-3 py-3 font-medium">Reason</th>
-                {isStaff && <th className="px-3 py-3 font-medium">User</th>}
-                <th className="px-3 py-3 text-right font-medium">Amount</th>
-                <th className="px-6 py-3 text-right font-medium">Balance after</th>
+                <th className="px-6 py-3 font-medium">{t('billing.tx.col.date')}</th>
+                <th className="px-3 py-3 font-medium">{t('billing.tx.col.activity')}</th>
+                <th className="px-3 py-3 font-medium">{t('billing.tx.col.reference')}</th>
+                <th className="px-3 py-3 font-medium">{t('billing.tx.col.reason')}</th>
+                {isStaff && <th className="px-3 py-3 font-medium">{t('billing.tx.col.user')}</th>}
+                <th className="px-3 py-3 text-right font-medium">{t('billing.tx.col.amount')}</th>
+                <th className="px-6 py-3 text-right font-medium">{t('billing.tx.col.balanceAfter')}</th>
               </tr>
             </thead>
             <tbody>
@@ -238,9 +233,9 @@ export default function Transactions() {
                     return (
                       <tr key={r._id} className="border-t border-black/[0.04] transition-colors hover:bg-primary-50/30">
                         <td className="whitespace-nowrap px-6 py-3 text-[12.5px] text-ink-secondary">
-                          {dayjs(r.createdAt).format('MM/DD/YYYY, h:mm:ss A')}
+                          {dayjs(r.createdAt).format(t('fmt.dateTimeSec'))}
                         </td>
-                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-primary">{ACTIVITY[r.type]?.label ?? r.type}</td>
+                        <td className="whitespace-nowrap px-3 py-3 font-semibold text-ink-primary">{activityLabel(r.type)}</td>
                         <td className="max-w-[240px] truncate px-3 py-3 font-mono text-[12.5px] text-ink-primary" title={reference(r)}>
                           {reference(r)}
                         </td>
@@ -270,16 +265,16 @@ export default function Transactions() {
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 text-primary-600">
               <History size={22} />
             </span>
-            <p className="text-[15px] font-semibold text-ink-primary">{search ? 'No matching transactions' : 'No balance activity yet'}</p>
+            <p className="text-[15px] font-semibold text-ink-primary">{search ? t('billing.tx.noMatch') : t('billing.tx.empty')}</p>
             <p className="text-[13px] text-ink-secondary">
-              {search ? 'Try another order or transaction ID.' : 'Top-ups, order charges and refunds will appear here.'}
+              {search ? t('billing.tx.noMatchHint') : t('billing.tx.emptyHint')}
             </p>
           </div>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/[0.06] px-6 py-3 text-[12.5px] text-ink-secondary">
           <span className="flex items-center gap-2">
-            {total ? `${(page - 1) * limit + 1}–${Math.min(page * limit, total)} of ${total}` : '0 transactions'}
+            {total ? t('common.rangeOf', { from: (page - 1) * limit + 1, to: Math.min(page * limit, total), total }) : t('billing.tx.zero')}
             <span className="relative inline-flex">
               <select
                 value={limit}
@@ -288,7 +283,7 @@ export default function Transactions() {
               >
                 {[20, 50, 100].map((n) => (
                   <option key={n} value={n}>
-                    {n} / page
+                    {t('common.perPage', { size: n })}
                   </option>
                 ))}
               </select>
@@ -301,19 +296,19 @@ export default function Transactions() {
               disabled={page <= 1}
               onClick={() => setParams({ page: String(page - 1) })}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] disabled:cursor-default disabled:opacity-40"
-              aria-label="Previous page"
+              aria-label={t('common.prevPage')}
             >
               <ChevronLeft size={14} />
             </button>
             <span className="font-medium text-ink-primary">
-              Page {page} / {pages}
+              {t('common.pageOf', { page, pages })}
             </span>
             <button
               type="button"
               disabled={page >= pages}
               onClick={() => setParams({ page: String(page + 1) })}
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-black/[0.08] disabled:cursor-default disabled:opacity-40"
-              aria-label="Next page"
+              aria-label={t('common.nextPage')}
             >
               <ChevronRight size={14} />
             </button>

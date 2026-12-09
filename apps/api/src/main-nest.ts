@@ -31,7 +31,7 @@ export async function bootstrap(): Promise<NestFastifyApplication> {
         optionsSuccessStatus: 204,
         credentials: true,
         maxAge: 86_400,
-        allowedHeaders: 'Origin, X-Requested-With, Content-Type, Accept, Authorization',
+        allowedHeaders: 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Lang',
       },
     },
   );

@@ -1,0 +1,89 @@
+{
+  "toast": {
+    "cleared": "Cleared all imported data",
+    "pasteEmpty": "Please paste at least one order row",
+    "noRows": "No valid rows found",
+    "tooMany": "Please upload fewer than 400 line items",
+    "success": "Import finished"
+  },
+  "step": {
+    "choose": "Choose a method",
+    "chooseHint": "Upload a CSV or paste from Excel/Sheets",
+    "check": "Check & fix",
+    "checkHint": "Preview and fix invalid rows",
+    "import": "Import",
+    "importHint": "Push valid orders into the system"
+  },
+  "title": "Import Orders",
+  "intro": "Import orders by <b>SKU</b> — Print Side / Type Print / Ship By go in their own columns. Download the template, fill it in, then upload or paste it.",
+  "proxy": {
+    "title": "Import for a user (optional)",
+    "user": "Import for user...",
+    "date": "Order date...",
+    "hint": "Leave empty to import normally (owned by you, dated today). Preview prices below use the selected user’s price list/group."
+  },
+  "upload": {
+    "title": "Upload a CSV file",
+    "sub": "From Excel / Google Sheets, export as .csv",
+    "drop": "Drop the file here",
+    "dropSub": "or click to pick a file",
+    "choose": "Choose file"
+  },
+  "paste": {
+    "title": "Paste directly",
+    "sub": "Copy the rows and paste — no file needed",
+    "from": "Paste from Excel / Google Sheets",
+    "fromSub": "Copy the order rows (without the header)",
+    "open": "Open paste box"
+  },
+  "res": {
+    "title": "Template & guide",
+    "sub": "Download the standard template, fill in the right columns, then upload/paste — avoids format errors.",
+    "download": "Download CSV template",
+    "online": "View sample online",
+    "columnOrder": "Column order when pasting:"
+  },
+  "loaded": {
+    "rows": "Loaded {{n}} rows",
+    "overLimit": " (over 400 rows — please reduce)",
+    "source": "Source:",
+    "csv": "CSV file",
+    "manual": "Manual paste",
+    "checkFirst": "Check & fix invalid rows before importing",
+    "changeFile": "Change file",
+    "pasteAgain": "Paste again",
+    "template": "Template",
+    "clearTitle": "Clear all imported data?",
+    "clearDesc": "All uploaded/pasted orders will be removed from the preview table.",
+    "clearOk": "Clear",
+    "clearAll": "Clear all"
+  },
+  "modal": {
+    "title": "Paste orders",
+    "sub": "From Excel / Google Sheets — one row per order",
+    "detected": "<b>{{n}}</b> rows detected",
+    "empty": "No data yet",
+    "max": "max 400",
+    "import": "Import",
+    "importN": "Import {{n}} orders",
+    "rows": "{{n}} rows",
+    "columnOrder": "Column order",
+    "tip": "<b>Don’t</b> copy the header row. Columns are separated by Tab or comma; keep empty cells so the column count stays the same."
+  },
+  "preview": {
+    "variantMissing": "Variant does not exist",
+    "title": "Preview & check",
+    "hint": "SKU (base price + size/color) & modifiers come first; the pinned Total column = (base + Print Side + Type Print + Ship By) × qty. Red cells are invalid fields; error details are under the Order ID (pinned left column).",
+    "ready": "Ready to import",
+    "invalidRows": "{{n}} invalid rows",
+    "importRows": "Import {{n}} rows",
+    "orders": "Orders",
+    "items": "Items",
+    "quantity": "Quantity",
+    "invalid": "Invalid",
+    "all": "All ({{n}})",
+    "errorsOnly": "Errors only ({{n}})",
+    "results": "Import results",
+    "result": "Result"
+  }
+}

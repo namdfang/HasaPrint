@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+import i18n from '@/i18n';
 import React, { useState } from 'react';
 import { ArrowUpRight, Check, Copy, MessageCircleWarning, RefreshCw } from '@/components/icons';
 import { OrderStatus } from 'shared';
@@ -49,11 +51,13 @@ export interface OrderIdentityCellProps {
 }
 
 function NoteLine({ note, label, onEdit }: { note?: string; label: string; onEdit?: () => void }) {
+  const { t } = useTranslation();
+
   return (
-    <Tooltip title={note || `Add ${label}`}>
+    <Tooltip title={note || t('orders.note.add', { label })}>
       <button
         type="button"
-        aria-label={`Edit ${label}`}
+        aria-label={t('orders.note.edit', { label })}
         onClick={onEdit}
         className="flex max-w-full items-center gap-1 text-[11px] text-ink-tertiary hover:text-primary-600"
       >
@@ -115,8 +119,8 @@ export function OrderIdentityCell({
         </button>
         <CopyButton content={code} size={12} />
       </div>
-      {showSellerNote && <NoteLine note={sellerNote} label="seller note" onEdit={onEditSellerNote} />}
-      {showSystemNote && <NoteLine note={systemNote} label="system note" onEdit={onEditSystemNote} />}
+      {showSellerNote && <NoteLine note={sellerNote} label={i18n.t('orders.note.seller')} onEdit={onEditSellerNote} />}
+      {showSystemNote && <NoteLine note={systemNote} label={i18n.t('orders.note.system')} onEdit={onEditSystemNote} />}
     </div>
   );
 }
@@ -260,7 +264,7 @@ export function LogisticsCell({ recipient, shippingType, statusNode, trackingNum
       {onRefresh && (
         <button
           type="button"
-          aria-label="Refresh tracking"
+          aria-label={i18n.t('orders.refreshTracking')}
           onClick={onRefresh}
           className="mt-0.5 shrink-0 rounded-md p-1 text-ink-tertiary transition-colors hover:bg-accent hover:text-primary-600"
         >
@@ -492,8 +496,9 @@ export interface StatusLineProps {
 }
 
 export function StatusLine({ status, isPaid, trackingNumber, carrierCode }: StatusLineProps) {
+  const { t } = useTranslation();
   const { stage, terminal } = orderProgress(status);
-  const label = status.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const label = t(`orderStatus.${status}`, { defaultValue: status.replace(/([a-z])([A-Z])/g, '$1 $2') });
   const dot = terminal ? '#FF3B30' : !isPaid ? '#FF9F0A' : STAGE_DOT[stage] ?? STAGE_DOT[1];
 
   return (
@@ -503,7 +508,7 @@ export function StatusLine({ status, isPaid, trackingNumber, carrierCode }: Stat
         <span className="truncate">{label}</span>
       </span>
       {!isPaid && !terminal && (
-        <span className="pl-4 text-[12px] font-medium text-[#B25000] dark:text-[#FF9F0A]">Unpaid</span>
+        <span className="pl-4 text-[12px] font-medium text-[#B25000] dark:text-[#FF9F0A]">{t('orders.unpaid')}</span>
       )}
       {trackingNumber && (
         <span className="flex items-center gap-1 pl-4">
@@ -533,15 +538,15 @@ export function timeAgo(input: string | number | Date): string {
   const t = new Date(input).getTime();
   if (!Number.isFinite(t)) return '';
   const m = Math.floor((Date.now() - t) / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return i18n.t('time.justNow');
+  if (m < 60) return i18n.t('time.minutesAgo', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
+  if (h < 24) return i18n.t('time.hoursAgo', { n: h });
   const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
+  if (d < 30) return i18n.t('time.daysAgo', { n: d });
   const mo = Math.floor(d / 30);
-  if (mo < 12) return `${mo}mo ago`;
-  return `${Math.floor(mo / 12)}y ago`;
+  if (mo < 12) return i18n.t('time.monthsAgo', { n: mo });
+  return i18n.t('time.yearsAgo', { n: Math.floor(mo / 12) });
 }
 
 export interface ActivityCellProps {

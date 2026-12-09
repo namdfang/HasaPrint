@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button, Modal, Table, Tooltip, type ColumnType } from '@/components/compat';
 import { Package, Layers, Hash, AlertTriangle, CheckCircle2, Send, TableProperties } from '@/components/icons';
 import { ImagePeek } from '@/components/ui/ImagePeek';
@@ -13,6 +14,7 @@ import {
   type ShippingModifier,
 } from 'shared';
 import CopyButton from '../../../components/common/CopyButton';
+import { translateApiError } from '@/i18n/apiError';
 import { handleAxiosError } from '../../../utils';
 import { RepositoryRemote } from '../../../services';
 import { PATHS } from '../../../constants/paths';
@@ -88,6 +90,7 @@ export default function PreviewOrders({
   orderDate?: Dayjs | null;
 }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const existing = variantsProductInfo?.existing ?? [];
 
   const [importResult, setImportResult] = useState<{ orderId: string; result: string }[]>([]);
@@ -102,8 +105,8 @@ export default function PreviewOrders({
   const getIssues = (record: any): string[] => {
     const issues: string[] = [];
     const parsed = ExcelImportOrderZod.safeParse(record);
-    if (!parsed.success) issues.push(...parsed.error.issues.map((i) => i.message));
-    if (!resolveVariant(record)) issues.push('Variant không tồn tại');
+    if (!parsed.success) issues.push(...parsed.error.issues.map((i) => translateApiError(i.message)));
+    if (!resolveVariant(record)) issues.push(t('importOrder.preview.variantMissing'));
     return [...new Set(issues)];
   };
 
@@ -112,7 +115,7 @@ export default function PreviewOrders({
     const parsed = ExcelImportOrderZod.safeParse(record);
     if (!parsed.success) {
       const issue = parsed.error.issues.find((is) => paths.some((p) => is.path.includes(p)));
-      if (issue) return issue.message;
+      if (issue) return translateApiError(issue.message);
     }
     return '';
   };
@@ -255,7 +258,7 @@ export default function PreviewOrders({
       width: 240,
       render: (_: any, r: any) => {
         const { variant, base } = priceInfo(r);
-        const err = fieldErr(r, 'sku', 'variantId') || (!variant ? 'Variant không tồn tại' : '');
+        const err = fieldErr(r, 'sku', 'variantId') || (!variant ? t('importOrder.preview.variantMissing') : '');
         const opts: string[] = variant?.options ?? [];
         return (
           <div className="max-w-[216px]">
@@ -352,7 +355,7 @@ export default function PreviewOrders({
       });
       extractDataFromCsv(resp.data);
       download('import result orders.csv', resp.data);
-      toast.success('Success');
+      toast.success(t('importOrder.toast.success'));
     } catch (error) {
       handleAxiosError(error);
     }
@@ -374,7 +377,7 @@ export default function PreviewOrders({
         </div>
       ),
     },
-    { title: 'Result', dataIndex: 'result', key: 'result', align: 'center', width: 200 },
+    { title: t('importOrder.preview.result'), dataIndex: 'result', key: 'result', align: 'center', width: 200 },
   ];
 
   return (
@@ -386,11 +389,8 @@ export default function PreviewOrders({
             <TableProperties size={20} />
           </span>
           <div>
-            <h3 className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">Xem trước & kiểm tra</h3>
-            <p className="text-xs text-ink-secondary">
-              SKU (giá base + size/màu) & modifier lên đầu; cột Total ghim phải = (base + Print Side + Type Print +
-              Ship By) × qty. Ô đỏ = field lỗi; chi tiết lỗi nằm dưới Order ID (cột ghim trái).
-            </p>
+            <h3 className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">{t('importOrder.preview.title')}</h3>
+            <p className="text-xs text-ink-secondary">{t('importOrder.preview.hint')}</p>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -400,10 +400,10 @@ export default function PreviewOrders({
             }`}
           >
             {isReady ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
-            {isReady ? 'Sẵn sàng import' : `${invalidCount} dòng lỗi`}
+            {isReady ? t('importOrder.preview.ready') : t('importOrder.preview.invalidRows', { n: invalidCount })}
           </span>
           <Button type="primary" disabled={!isReady} loading={loading} onClick={handleSubmit} icon={<Send size={16} />}>
-            Import {itemCount} dòng
+            {t('importOrder.preview.importRows', { n: itemCount })}
           </Button>
         </div>
       </div>
@@ -415,7 +415,7 @@ export default function PreviewOrders({
             <Package size={18} />
           </span>
           <div>
-            <p className="text-[12px] text-ink-tertiary">Orders</p>
+            <p className="text-[12px] text-ink-tertiary">{t('importOrder.preview.orders')}</p>
             <p className="text-[22px] font-bold leading-none tracking-[-0.01em] tabular-nums text-ink-primary">{orderCount}</p>
           </div>
         </div>
@@ -424,7 +424,7 @@ export default function PreviewOrders({
             <Layers size={18} />
           </span>
           <div>
-            <p className="text-[12px] text-ink-tertiary">Items</p>
+            <p className="text-[12px] text-ink-tertiary">{t('importOrder.preview.items')}</p>
             <p className="text-[22px] font-bold leading-none tracking-[-0.01em] tabular-nums text-ink-primary">{itemCount}</p>
           </div>
         </div>
@@ -433,7 +433,7 @@ export default function PreviewOrders({
             <Hash size={18} />
           </span>
           <div>
-            <p className="text-[12px] text-ink-tertiary">Quantity</p>
+            <p className="text-[12px] text-ink-tertiary">{t('importOrder.preview.quantity')}</p>
             <p className="text-[22px] font-bold leading-none tracking-[-0.01em] tabular-nums text-ink-primary">{quantityCount}</p>
           </div>
         </div>
@@ -451,7 +451,7 @@ export default function PreviewOrders({
           </span>
           <div>
             <p className={`text-[12px] ${invalidCount > 0 ? 'text-red-500/80' : 'text-emerald-600/80'}`}>
-              Invalid
+              {t('importOrder.preview.invalid')}
             </p>
             <p className={`text-[22px] font-bold leading-none tracking-[-0.01em] tabular-nums ${invalidCount > 0 ? 'text-[#D70015] dark:text-[#FF6961]' : 'text-[#248A3D] dark:text-[#30D158]'}`}>
               {invalidCount}
@@ -471,7 +471,7 @@ export default function PreviewOrders({
               : 'bg-surface-raised text-ink-secondary ring-surface-border hover:text-ink-primary'
           }`}
         >
-          Tất cả ({itemCount})
+          {t('importOrder.preview.all', { n: itemCount })}
         </button>
         <button
           type="button"
@@ -483,7 +483,7 @@ export default function PreviewOrders({
               : 'bg-surface-raised text-ink-secondary ring-surface-border hover:text-red-600'
           }`}
         >
-          Chỉ lỗi ({invalidCount})
+          {t('importOrder.preview.errorsOnly', { n: invalidCount })}
         </button>
       </div>
 
@@ -500,7 +500,7 @@ export default function PreviewOrders({
       </div>
 
       <Modal
-        title="Import Results"
+        title={t('importOrder.preview.results')}
         open={isOpenResultImport}
         onOk={() => {
           setIsOpenResultImport(false);

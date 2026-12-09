@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { useTranslation } from 'react-i18next';
 import { Tooltip } from '@/components/compat';
 import { Copy } from '@/components/icons';
 import React from 'react';
@@ -12,6 +13,7 @@ export default function CopyButton({
   size?: number;
   color?: string;
 }) {
+  const { t } = useTranslation();
   const copyToClipboard = () => {
     const tempInput = document.createElement('input');
     tempInput.value = content;
@@ -22,16 +24,16 @@ export default function CopyButton({
 
     try {
       document.execCommand('copy');
-      toast.success(`Copied`);
+      toast.success(t('copied'));
     } catch (err) {
-      toast.error(`${err} copy!`);
+      toast.error(`${t('copyFailed')}: ${err}`);
     }
 
     document.body.removeChild(tempInput);
   };
 
   return (
-    <Tooltip title="Copy">
+    <Tooltip title={t('copy')}>
       <Copy className="cursor-pointer" size={size} onClick={copyToClipboard} color={color} />
     </Tooltip>
   );

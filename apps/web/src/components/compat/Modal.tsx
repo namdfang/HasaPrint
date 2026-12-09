@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Dialog,
   DialogContent,
@@ -53,8 +54,8 @@ export function Modal({
   onCancel,
   footer,
   width,
-  okText = 'OK',
-  cancelText = 'Cancel',
+  okText,
+  cancelText,
   confirmLoading,
   loading,
   okButtonProps,
@@ -67,6 +68,7 @@ export function Modal({
   bodyStyle,
   children,
 }: ModalProps) {
+  const { t } = useTranslation();
   const guard = (e: { target: EventTarget | null; preventDefault: () => void }) => {
     if (!maskClosable || isInsidePopup(e.target)) e.preventDefault();
   };
@@ -112,7 +114,7 @@ export function Modal({
             ) : (
               <>
                 <Button onClick={onCancel} disabled={cancelButtonProps?.disabled}>
-                  {cancelText}
+                  {cancelText ?? t('common.cancel')}
                 </Button>
                 <Button
                   type="primary"
@@ -120,7 +122,7 @@ export function Modal({
                   disabled={okButtonProps?.disabled}
                   onClick={onOk}
                 >
-                  {okText}
+                  {okText ?? t('common.ok')}
                 </Button>
               </>
             )}

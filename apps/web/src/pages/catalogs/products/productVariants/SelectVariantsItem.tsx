@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { colorToHex } from '@/utils/colorSwatch';
 import { cn } from '@/utils';
 
@@ -16,6 +17,7 @@ export default function SelectVariantsItem({
   /** map màu (lowercase) → ảnh áo đã gán, để swatch giống áo thật */
   colorImageMap?: Record<string, string>;
 }) {
+  const { t } = useTranslation();
   const handleSelect = (option: string) => {
     setSelectedOptions((prev: string[]) => {
       const newOptions = [...prev];
@@ -25,6 +27,7 @@ export default function SelectVariantsItem({
   };
 
   const isColor = String(item.name).trim().toLowerCase() === 'color';
+  const isSize = String(item.name).trim().toLowerCase() === 'size';
   const count = item.values.length;
 
   const tileCls = (active: boolean) =>
@@ -39,12 +42,12 @@ export default function SelectVariantsItem({
     <div>
       <div className="mb-2.5 flex items-baseline justify-between gap-2">
         <span className="text-[14px] font-semibold text-ink-primary">
-          {isColor ? 'Available colors' : item.name}
+          {isColor ? t('product.availableColors') : isSize ? t('product.size') : item.name}
         </span>
         <span className="text-[12px] text-ink-tertiary">
           {isColor
-            ? `${count} ${count === 1 ? 'color' : 'colors'}${selectedValue ? ` · ${selectedValue}` : ''}`
-            : `${count} ${count === 1 ? 'option' : 'options'}`}
+            ? `${t('product.colors', { count })}${selectedValue ? ` · ${selectedValue}` : ''}`
+            : t('product.options', { count })}
         </span>
       </div>
 

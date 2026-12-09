@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Drawer, Timeline, Spin, Tag } from '@/components/compat';
 import { ImagePeek } from '@/components/ui/ImagePeek';
 import moment from 'moment';
@@ -104,6 +105,7 @@ export default function OrderDetailDrawer({
   isOpen: boolean;
 }) {
   const isMobile = useIsMobile();
+  const { t } = useTranslation();
   const [orderById, setOrderById] = useState<Order>({} as Order);
   const [loading, setLoading] = useState(false);
 
@@ -171,10 +173,10 @@ export default function OrderDetailDrawer({
             <span className="text-[13px] text-ink-tertiary md:text-[15px]"> · {`${type}`}</span>
           </p>
           <p className="mt-0.5 text-[11px] font-normal text-ink-tertiary md:text-[13px]">
-            Created <span className="italic">{moment(createdAt).format('YY/MM/DD HH:mm')}</span>
+            {t('orders.detail.created')} <span className="italic">{moment(createdAt).format('YY/MM/DD HH:mm')}</span>
             <span className="hidden md:inline">
               {' '}
-              · Updated <span className="italic">{moment(updatedAt).format('YY/MM/DD HH:mm')}</span>
+              · {t('orders.detail.updated')} <span className="italic">{moment(updatedAt).format('YY/MM/DD HH:mm')}</span>
             </span>
           </p>
         </div>
@@ -192,29 +194,29 @@ export default function OrderDetailDrawer({
           {/* Summary strip */}
           <div className="flex flex-wrap items-center gap-x-8 gap-y-4 rounded-[18px] bg-surface-raised px-5 py-4 shadow-card">
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-ink-tertiary">Status</span>
+              <span className="text-[12px] text-ink-tertiary">{t('orders.detail.status')}</span>
               <span>{renderStatusOrder(status, 'me-0')}</span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-ink-tertiary">Payment</span>
+              <span className="text-[12px] text-ink-tertiary">{t('orders.detail.payment')}</span>
               <span>
                 {isPaid ? (
                   <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#248A3D] dark:text-[#30D158]">
-                    <CheckCircle2 size={15} /> Paid
+                    <CheckCircle2 size={15} /> {t('orders.detail.paid')}
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink-tertiary">
-                    <XCircle size={15} /> Unpaid
+                    <XCircle size={15} /> {t('orders.detail.unpaid')}
                   </span>
                 )}
               </span>
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-[12px] text-ink-tertiary">Items</span>
+              <span className="text-[12px] text-ink-tertiary">{t('orders.detail.items')}</span>
               <span className="text-[15px] font-semibold text-ink-primary">{lineItems?.length || 0}</span>
             </div>
             <div className="ml-auto flex flex-col items-end gap-1">
-              <span className="text-[12px] text-ink-tertiary">Total</span>
+              <span className="text-[12px] text-ink-tertiary">{t('orders.detail.total')}</span>
               <span className="text-[28px] font-bold leading-none tracking-[-0.02em] tabular-nums text-ink-primary">{money(total)}</span>
             </div>
           </div>
@@ -222,7 +224,7 @@ export default function OrderDetailDrawer({
           {/* Products */}
           <SectionCard
             icon={<Package size={17} />}
-            title="Products"
+            title={t('orders.detail.products')}
             extra={
               <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-[12px] font-semibold text-ink-secondary">
                 {lineItems?.length || 0}
@@ -273,31 +275,31 @@ export default function OrderDetailDrawer({
                         )}
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-[11px] text-ink-secondary">
-                            Qty {quantity}
+                            {t('orders.detail.qty', { n: quantity })}
                           </span>
                           {!!extraItemFee && (
                             <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-[11px] text-ink-secondary">
-                              Extra {money(extraItemFee)}
+                              {t('orders.detail.extra', { v: money(extraItemFee) })}
                             </span>
                           )}
                           {!!expeditedFee && (
                             <span className="rounded-full bg-surface-subtle px-2.5 py-0.5 text-[11px] text-ink-secondary">
-                              Expedited {money(expeditedFee)}
+                              {t('orders.detail.expedited', { v: money(expeditedFee) })}
                             </span>
                           )}
                         </div>
-                        {sellerNote && <p className="mt-1 text-[12px] text-ink-tertiary">Note: {sellerNote}</p>}
+                        {sellerNote && <p className="mt-1 text-[12px] text-ink-tertiary">{t('orders.detail.note', { v: sellerNote })}</p>}
                         {providerOptionalSku && (
-                          <p className="text-[12px] text-ink-tertiary">Provider SKU: {providerOptionalSku}</p>
+                          <p className="text-[12px] text-ink-tertiary">{t('orders.detail.providerSku', { v: providerOptionalSku })}</p>
                         )}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-3 md:justify-end">
-                      <ArtworkTile label="Front" src={fixCdn(frontArtwork?._id ? frontArtwork.thumbUrl : undefined)} previewSrc={fixCdn(frontArtwork?.previewUrl)} />
-                      <ArtworkTile label="Back" src={fixCdn(backArtwork?._id ? backArtwork.thumbUrl : undefined)} previewSrc={fixCdn(backArtwork?.previewUrl)} />
-                      <ArtworkTile label="Left" src={leftArtwork?._id ? leftArtwork.thumbUrl : undefined} previewSrc={leftArtwork?.previewUrl} />
-                      <ArtworkTile label="Right" src={rightArtwork?._id ? rightArtwork.thumbUrl : undefined} previewSrc={rightArtwork?.previewUrl} />
-                      <ArtworkTile label="Mockup" src={mockups?.[0]?._id ? mockups[0].thumbUrl : undefined} previewSrc={mockups?.[0]?.previewUrl} />
+                      <ArtworkTile label={t('orders.detail.front')} src={fixCdn(frontArtwork?._id ? frontArtwork.thumbUrl : undefined)} previewSrc={fixCdn(frontArtwork?.previewUrl)} />
+                      <ArtworkTile label={t('orders.detail.back')} src={fixCdn(backArtwork?._id ? backArtwork.thumbUrl : undefined)} previewSrc={fixCdn(backArtwork?.previewUrl)} />
+                      <ArtworkTile label={t('orders.detail.left')} src={leftArtwork?._id ? leftArtwork.thumbUrl : undefined} previewSrc={leftArtwork?.previewUrl} />
+                      <ArtworkTile label={t('orders.detail.right')} src={rightArtwork?._id ? rightArtwork.thumbUrl : undefined} previewSrc={rightArtwork?.previewUrl} />
+                      <ArtworkTile label={t('orders.detail.mockup')} src={mockups?.[0]?._id ? mockups[0].thumbUrl : undefined} previewSrc={mockups?.[0]?.previewUrl} />
                     </div>
                   </div>
                 );
@@ -306,13 +308,13 @@ export default function OrderDetailDrawer({
 
             {/* Totals — chỉ hiện phí có giá trị */}
             <div className="mt-5 flex flex-col gap-2 border-t border-surface-border pt-4">
-              <Row label={`Sub-total (${lineItems?.length || 0} item)`} value={money(subTotal)} />
-              {!!labelFee && <Row label="Label Fee" value={money(labelFee)} />}
-              {!!shippingFee && <Row label="Shipping Fee" value={money(shippingFee)} />}
-              {!!extraItemFee && <Row label="Extra Item Fee" value={money(extraItemFee)} />}
-              {!!expeditedFee && <Row label="Expedited Fee" value={money(expeditedFee)} />}
+              <Row label={t('orders.detail.subTotal', { n: lineItems?.length || 0 })} value={money(subTotal)} />
+              {!!labelFee && <Row label={t('orders.detail.labelFee')} value={money(labelFee)} />}
+              {!!shippingFee && <Row label={t('orders.detail.shippingFee')} value={money(shippingFee)} />}
+              {!!extraItemFee && <Row label={t('orders.detail.extraItemFee')} value={money(extraItemFee)} />}
+              {!!expeditedFee && <Row label={t('orders.detail.expeditedFee')} value={money(expeditedFee)} />}
               <div className="mt-1 flex items-center justify-between">
-                <span className="text-[15px] font-semibold text-ink-primary">Total</span>
+                <span className="text-[15px] font-semibold text-ink-primary">{t('orders.detail.total')}</span>
                 <span className="text-[21px] font-bold tabular-nums text-ink-primary">{money(total)}</span>
               </div>
             </div>
@@ -320,34 +322,34 @@ export default function OrderDetailDrawer({
 
           {/* Info + Shipping + History — 3 cột cạnh nhau, giảm scroll */}
           <div className="grid gap-5 lg:grid-cols-3">
-            <SectionCard icon={<Info size={17} />} title="Order Information">
+            <SectionCard icon={<Info size={17} />} title={t('orders.detail.info')}>
               <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">
-                <Field label="Status" value={renderStatusOrder(status, 'me-0')} />
+                <Field label={t('orders.detail.status')} value={renderStatusOrder(status, 'me-0')} />
                 <Field
-                  label="Paid"
+                  label={t('orders.detail.paid')}
                   value={
                     isPaid ? (
                       <Tag className="me-0" color="green">
-                        Paid
+                        {t('orders.detail.paid')}
                       </Tag>
                     ) : (
                       <Tag className="me-0" color="default">
-                        No
+                        {t('orders.detail.no')}
                       </Tag>
                     )
                   }
                 />
-                <Field label="Shipping Type" value={shippingType || '—'} />
-                <Field label="Shipping Method" value={shippingMethod || '—'} />
-                <Field className="col-span-2" label="Seller Note" value={sellerNote || '—'} />
+                <Field label={t('orders.detail.shippingType')} value={shippingType || '—'} />
+                <Field label={t('orders.detail.shippingMethod')} value={shippingMethod || '—'} />
+                <Field className="col-span-2" label={t('orders.detail.sellerNote')} value={sellerNote || '—'} />
               </div>
             </SectionCard>
 
-            <SectionCard icon={<Truck size={17} />} title="Shipping Info">
+            <SectionCard icon={<Truck size={17} />} title={t('orders.detail.shippingInfo')}>
               <div className="flex flex-col gap-3.5">
                 {labelFile && (
                   <Field
-                    label="Label"
+                    label={t('orders.detail.label')}
                     value={
                       <button
                         type="button"
@@ -376,7 +378,7 @@ export default function OrderDetailDrawer({
               </div>
             </SectionCard>
 
-            <SectionCard icon={<Clock size={17} />} title="History">
+            <SectionCard icon={<Clock size={17} />} title={t('orders.detail.history')}>
               <div className="max-h-[320px] overflow-y-auto pr-1">
                 <Timeline items={[...convertHistory(logs)]} />
               </div>

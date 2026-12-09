@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { ImageOff } from '@/components/icons';
 import { Table } from '@/components/compat';
+import i18n from '@/i18n';
 import { handleAxiosError } from '../../../utils';
 import { RepositoryRemote } from '../../../services';
 
@@ -41,9 +42,9 @@ const ProductThumb: React.FC<{ src?: string | null; name: string }> = ({ src, na
 const num = (v: number) => v.toLocaleString('en-US');
 const money = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-const columns = [
+const getColumns = () => [
   {
-    title: 'Product',
+    title: i18n.t('dashboard.top.product'),
     dataIndex: 'productName',
     key: 'product',
     render: (_: string, record: TopSellingProduct) => (
@@ -51,13 +52,13 @@ const columns = [
     ),
   },
   {
-    title: 'Category',
+    title: i18n.t('dashboard.top.category'),
     dataIndex: 'categoryName',
     key: 'categoryName',
     render: (text: string) => <span className="text-ink-secondary">{text}</span>,
   },
   {
-    title: 'Items',
+    title: i18n.t('dashboard.top.items'),
     dataIndex: 'totalItems',
     key: 'totalItems',
     align: 'right' as const,
@@ -65,7 +66,7 @@ const columns = [
     render: (v: number) => <span className="tabular-nums">{num(v)}</span>,
   },
   {
-    title: 'Quantity',
+    title: i18n.t('dashboard.top.quantity'),
     dataIndex: 'totalQuantity',
     key: 'totalQuantity',
     align: 'right' as const,
@@ -73,7 +74,7 @@ const columns = [
     render: (v: number) => <span className="tabular-nums">{num(v)}</span>,
   },
   {
-    title: 'Revenue',
+    title: i18n.t('dashboard.top.revenue'),
     dataIndex: 'totalRevenue',
     key: 'totalRevenue',
     align: 'right' as const,
@@ -99,7 +100,7 @@ const TopSellingProductsTable: React.FC<{ query: string }> = ({ query }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query]);
 
-  return <Table columns={columns} dataSource={data} rowKey="productId" pagination={false} />;
+  return <Table columns={getColumns()} dataSource={data} rowKey="productId" pagination={false} />;
 };
 
 export default TopSellingProductsTable;

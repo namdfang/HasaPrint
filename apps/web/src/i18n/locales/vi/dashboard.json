@@ -1,0 +1,77 @@
+{
+  "group": {
+    "pending": "Chờ xử lý",
+    "processing": "Đang xử lý",
+    "inProduction": "Đang sản xuất",
+    "inTransit": "Đang vận chuyển",
+    "delivered": "Đã giao",
+    "onHold": "Tạm giữ",
+    "artworkIssues": "Lỗi artwork",
+    "canceled": "Đã huỷ",
+    "refunded": "Đã hoàn tiền"
+  },
+  "attention": {
+    "missingArtwork": {
+      "label": "Thiếu artwork",
+      "hint": "Thêm design để bắt đầu sản xuất"
+    },
+    "unmatched": {
+      "label": "Sản phẩm chưa khớp",
+      "hint": "Ghép các item này với sản phẩm HasaPrint"
+    },
+    "artworkErrors": {
+      "label": "Lỗi artwork",
+      "hint": "Sửa các file bị team đánh dấu lỗi"
+    },
+    "onHold": {
+      "label": "Tạm giữ",
+      "hint": "Đang chờ bạn xử lý để tiếp tục"
+    },
+    "trackingHold": {
+      "label": "Tracking bị giữ",
+      "hint": "Hãng vận chuyển cần xử lý"
+    }
+  },
+  "ordersCount": "{{n}} đơn",
+  "greeting": {
+    "morning": "Chào buổi sáng",
+    "afternoon": "Chào buổi chiều",
+    "evening": "Chào buổi tối"
+  },
+  "bubble": {
+    "checking": "Đang kiểm tra đơn của bạn…",
+    "negative": "Số dư đang âm — nạp thêm để đơn tiếp tục chạy.",
+    "need_one": "{{count}} đơn đang chờ bạn. Xử lý ngay nhé!",
+    "need_other": "{{count}} đơn đang chờ bạn. Xử lý ngay nhé!",
+    "clear": "Mọi thứ ổn! Không có gì đang chờ — chúc một ngày suôn sẻ."
+  },
+  "updatedAt": "Cập nhật {{time}}",
+  "kpi": {
+    "orders30": "Đơn · 30 ngày",
+    "ordersSub": "Hôm nay {{today}} · 7 ngày {{last7}}",
+    "inProgress": "Đang làm",
+    "inProgressSub": "Chờ sản xuất {{awaiting}} · Đang sản xuất {{inProduction}}",
+    "onTheWay": "Đang trên đường",
+    "onTheWaySub": "Đã giao {{n}} trong 30 ngày",
+    "balance": "Số dư",
+    "balanceSub": "Đã chi {{v}} trong 30 ngày"
+  },
+  "last30": "30 ngày gần nhất",
+  "metricOrders": "Đơn",
+  "metricAmount": "Số tiền",
+  "ordersCreated": "Đơn đã tạo: ",
+  "amountSpent": "Đã chi: ",
+  "needsAttention": "Cần xử lý",
+  "negativeBalance": "Số dư âm — nạp thêm để tiếp tục sản xuất",
+  "allClear": "Mọi thứ ổn — không có gì đang chờ.",
+  "byStatus": "Đơn theo trạng thái",
+  "openOrders": "Mở Orders",
+  "topSelling": "Sản phẩm bán chạy · 30 ngày",
+  "top": {
+    "product": "Sản phẩm",
+    "category": "Danh mục",
+    "items": "Item",
+    "quantity": "Số lượng",
+    "revenue": "Doanh thu"
+  }
+}

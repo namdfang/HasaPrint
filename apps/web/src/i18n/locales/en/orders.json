@@ -1,0 +1,114 @@
+{
+  "title": "Orders",
+  "summary": "<b>{{orders}}</b> orders · <b>{{items}}</b> items · <b>{{quantity}}</b> quantity",
+  "importTrackings": "Import Trackings",
+  "createOrder": "Create order",
+  "allOrders": "All orders",
+  "pasteOrderIds": "Paste order ID(s)…",
+  "pasteTrackings": "Paste tracking(s)…",
+  "pasteOrderIdsHint": "Paste ID(s) — comma or new line for several",
+  "pasteTrackingsHint": "Paste tracking(s) — comma or new line for several",
+  "allUsers": "All users",
+  "filterByUser": "Filter by user",
+  "externalId": "External ID",
+  "trackingNumber": "Tracking Number",
+  "chip": {
+    "externalId": "External ID",
+    "tracking": "Tracking",
+    "product": "Product",
+    "user": "User",
+    "bulkOrders": "Bulk orders",
+    "bulkTrackings": "Bulk trackings",
+    "ids": "{{count}} IDs",
+    "numbers": "{{count}} numbers"
+  },
+  "product": "Product",
+  "col": {
+    "order": "Order",
+    "mockup": "Mockup / Design",
+    "status": "Status",
+    "updated": "Updated",
+    "total": "Total"
+  },
+  "openDetail": "Open order detail",
+  "noImage": "No image",
+  "mockupTag": "Mockup",
+  "unpaid": "Unpaid",
+  "trackShipment": "Track shipment",
+  "rowActions": "Row actions",
+  "action": {
+    "editAddress": "Edit Shipping Address",
+    "updateTracking": "Update Tracking",
+    "sellerNote": "Seller note"
+  },
+  "bulk": {
+    "selected": "selected",
+    "deselectAll": "Deselect all",
+    "cancel": "Cancel",
+    "makePayment": "Make payment",
+    "moreActions": "More actions"
+  },
+  "cancelModal": {
+    "title": "Cancel Orders",
+    "body": "Are you sure you want to cancel these orders?"
+  },
+  "balanceModal": {
+    "title": "Insufficient Balance",
+    "body": "Your wallet balance is not enough to pay for the selected orders. Please top up your account to continue.",
+    "balance": "Your Wallet’s Balance",
+    "total": "Total amount:"
+  },
+  "toast": {
+    "cancelSuccess": "Orders canceled",
+    "trackingUpdated": "Tracking updated",
+    "sellerNoteUpdated": "Seller note updated",
+    "refreshed": "Order refreshed"
+  },
+  "note": {
+    "seller": "seller note",
+    "system": "system note",
+    "add": "Add {{label}}",
+    "edit": "Edit {{label}}"
+  },
+  "refreshTracking": "Refresh tracking",
+  "empty": "No orders",
+  "mobile": {
+    "total": "Total:",
+    "qty": "Qty:",
+    "track": "Track:"
+  },
+  "detail": {
+    "created": "Created",
+    "updated": "Updated",
+    "status": "Status",
+    "payment": "Payment",
+    "paid": "Paid",
+    "unpaid": "Unpaid",
+    "no": "No",
+    "items": "Items",
+    "total": "Total",
+    "products": "Products",
+    "qty": "Qty {{n}}",
+    "extra": "Extra {{v}}",
+    "expedited": "Expedited {{v}}",
+    "note": "Note: {{v}}",
+    "providerSku": "Provider SKU: {{v}}",
+    "front": "Front",
+    "back": "Back",
+    "left": "Left",
+    "right": "Right",
+    "mockup": "Mockup",
+    "subTotal": "Sub-total ({{n}} items)",
+    "labelFee": "Label fee",
+    "shippingFee": "Shipping fee",
+    "extraItemFee": "Extra item fee",
+    "expeditedFee": "Expedited fee",
+    "info": "Order information",
+    "shippingType": "Shipping type",
+    "shippingMethod": "Shipping method",
+    "sellerNote": "Seller note",
+    "shippingInfo": "Shipping info",
+    "label": "Label",
+    "history": "History"
+  }
+}

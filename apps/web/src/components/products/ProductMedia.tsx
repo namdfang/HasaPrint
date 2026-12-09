@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ResImage } from 'shared';
 import { ChevronLeft, ChevronRight, Maximize2 } from '@/components/icons';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -47,6 +48,7 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
   selectedColor,
   onSelectColor,
 }) => {
+  const { t } = useTranslation();
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [zoom, setZoom] = useState(false);
   const [origin, setOrigin] = useState({ x: 50, y: 50 }); // % trong khung ảnh
@@ -134,7 +136,7 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
       >
         <button
           type="button"
-          aria-label="Previous image"
+          aria-label={t('product.media.previous')}
           onClick={(e) => {
             e.stopPropagation();
             go(-1);
@@ -151,7 +153,7 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
         </span>
         <button
           type="button"
-          aria-label="Next image"
+          aria-label={t('product.media.next')}
           onClick={(e) => {
             e.stopPropagation();
             go(1);
@@ -172,7 +174,7 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
       <button
         type="button"
         key={index}
-        aria-label={`Image ${index + 1}${image.color ? ` · ${image.color}` : ''}`}
+        aria-label={`${t('product.media.image', { index: index + 1 })}${image.color ? ` · ${image.color}` : ''}`}
         aria-current={active}
         onClick={() => selectIndex(index)}
         className={`relative shrink-0 overflow-hidden rounded-[12px] bg-surface-raised p-1 transition-all duration-200 ${size} ${
@@ -194,7 +196,7 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
           ref={stageRef}
           role="button"
           tabIndex={0}
-          aria-label="Open image viewer"
+          aria-label={t('product.media.open')}
           className="relative aspect-square w-full cursor-zoom-in overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-24px_rgba(0,40,100,0.25)] outline-none ring-1 ring-black/[0.05] focus-visible:ring-4 focus-visible:ring-primary-500/30 dark:ring-white/[0.08]"
           onMouseMove={handleMove}
           onMouseLeave={() => setZoom(false)}
@@ -256,19 +258,19 @@ const ProductMedia: React.FC<ProductMediaProps> = ({
             )}
             {productionTime && (
               <span className="rounded-full bg-primary-600 px-3 py-1 text-[12px] font-medium text-white">
-                Production {productionTime} days
+                {t('product.media.productionDays', { days: productionTime })}
               </span>
             )}
             {shippingTime && (
               <span className="rounded-full bg-[#34C759] px-3 py-1 text-[12px] font-medium text-white">
-                Shipping {shippingTime} days
+                {t('product.media.shippingDays', { days: shippingTime })}
               </span>
             )}
           </div>
 
           <button
             type="button"
-            aria-label="View full screen"
+            aria-label={t('product.media.fullScreen')}
             onClick={() => setLightbox(true)}
             className="pointer-events-auto absolute right-4 top-4 grid h-9 w-9 place-items-center rounded-full bg-surface-raised/85 text-ink-secondary shadow-pop backdrop-blur-md transition-colors hover:text-ink-primary"
           >

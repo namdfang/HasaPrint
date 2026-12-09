@@ -1,5 +1,6 @@
 import DOMPurify from 'dompurify';
 import React, { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Tabs } from '@/components/compat';
 import type { TabsProps } from '@/components/compat';
 import type { ProductModifiers, ProductVariant } from 'shared';
@@ -45,17 +46,18 @@ const ProductDescription: React.FC<ProductDescriptionProps> = ({
   optionNames,
   modifiers,
 }) => {
+  const { t } = useTranslation();
   const items: TabsProps['items'] = [];
 
-  if (description) items.push({ key: 'desc', label: 'Detailed Description', children: <HtmlBlock html={description} /> });
-  if (sizeGuide) items.push({ key: 'size', label: 'Size Guide', children: <HtmlBlock html={sizeGuide} /> });
-  if (printGuide) items.push({ key: 'print', label: 'Print Guide', children: <HtmlBlock html={printGuide} /> });
+  if (description) items.push({ key: 'desc', label: t('product.tabs.description'), children: <HtmlBlock html={description} /> });
+  if (sizeGuide) items.push({ key: 'size', label: t('product.tabs.sizeGuide'), children: <HtmlBlock html={sizeGuide} /> });
+  if (printGuide) items.push({ key: 'print', label: t('product.tabs.printGuide'), children: <HtmlBlock html={printGuide} /> });
   if (importantNotes)
-    items.push({ key: 'notes', label: 'Important Notes', children: <HtmlBlock html={importantNotes} /> });
+    items.push({ key: 'notes', label: t('product.tabs.notes'), children: <HtmlBlock html={importantNotes} /> });
 
   items.push({
     key: 'variants',
-    label: 'Variants',
+    label: t('product.tabs.variants'),
     children: (
       <ProductVariants
         variants={variants}

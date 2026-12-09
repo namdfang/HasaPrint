@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import axios from 'axios';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 
@@ -22,14 +23,15 @@ import { useCompleteLogin } from '@/hooks/useCompleteLogin';
 import { handleAxiosError } from '@/utils';
 
 const loginSchema = z.object({
-  email: z.string().min(1, 'Please enter email!').email('Invalid email address'),
-  password: z.string().min(1, 'Please enter password!'),
+  email: z.string().min(1, 'auth.validation.emailRequired').email('auth.validation.emailInvalid'),
+  password: z.string().min(1, 'auth.validation.passwordRequired'),
 });
 
 type LoginValues = z.infer<typeof loginSchema>;
 
 function Login() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const { completeLogin, loginWithGoogle } = useCompleteLogin();
 
@@ -42,7 +44,7 @@ function Login() {
     try {
       setLoading(true);
       const resp = await RepositoryRemote.auth.login({ ...value, recaptchaToken: '' });
-      completeLogin(resp?.data, 'Success');
+      completeLogin(resp?.data);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.data?.message === EMAIL_NOT_VERIFIED) {
         navigate(`${PATHS.REGISTER}?verify=${encodeURIComponent(value.email)}`);
@@ -63,8 +65,8 @@ function Login() {
   return (
     <AuthSplitLayout
       mode="login"
-      title="Sign in to HasaPrint"
-      subtitle="Manage your orders, stores and fulfillment — all in one place."
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-5">
@@ -73,9 +75,9 @@ function Login() {
             name="email"
             render={({ field }) => (
               <FormItem className="space-y-2">
-                <FormLabel className={authLabel}>Email</FormLabel>
+                <FormLabel className={authLabel}>{t('auth.email')}</FormLabel>
                 <FormControl>
-                  <AuthInput icon={Mail} type="email" placeholder="you@email.com" autoComplete="username" {...field} />
+                  <AuthInput icon={Mail} type="email" placeholder={t('auth.emailPlaceholder')} autoComplete="username" {...field} />
                 </FormControl>
                 <FormMessage className="text-[13px]" />
               </FormItem>
@@ -87,12 +89,12 @@ function Login() {
             name="password"
             render={({ field }) => (
               <FormItem className="space-y-2">
-                <FormLabel className={authLabel}>Password</FormLabel>
+                <FormLabel className={authLabel}>{t('auth.password')}</FormLabel>
                 <FormControl>
                   <AuthInput
                     icon={Lock}
                     type="password"
-                    placeholder="Enter your password"
+                    placeholder={t('auth.login.passwordPlaceholder')}
                     autoComplete="current-password"
                     {...field}
                   />
@@ -103,7 +105,7 @@ function Login() {
           />
 
           <Button type="submit" size="lg" disabled={loading} className="mt-1 w-full text-[16px] font-medium">
-            {loading ? 'Signing in…' : 'Sign in'}
+            {loading ? t('auth.login.submitting') : t('auth.login.submit')}
             {!loading && <ArrowRight size={18} />}
           </Button>
         </form>
@@ -113,7 +115,7 @@ function Login() {
         <>
           <div className="my-6 flex items-center gap-3 text-[13px] text-ink-tertiary">
             <span className="h-px flex-1 bg-surface-border" />
-            or
+            {t('auth.or')}
             <span className="h-px flex-1 bg-surface-border" />
           </div>
           <GoogleSignInButton text="signin_with" disabled={loading} onCredential={onGoogle} />
@@ -121,9 +123,9 @@ function Login() {
       )}
 
       <p className="mt-6 hidden text-center text-[14.5px] text-ink-secondary lg:block">
-        No account yet?{' '}
+        {t('auth.login.noAccount')}{' '}
         <Link to={PATHS.REGISTER} className="font-semibold text-primary-600 hover:underline dark:text-primary-400">
-          Become a seller
+          {t('auth.login.becomeSeller')}
         </Link>
       </p>
     </AuthSplitLayout>

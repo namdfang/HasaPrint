@@ -2,6 +2,7 @@ import axios, { HttpStatusCode } from 'axios';
 
 import { CONFIG } from '../constants';
 import { useAuthStore } from '@/store/authStore';
+import { useLanguageStore } from '@/store/languageStore';
 import { PATHS } from '@/constants/paths';
 
 const PUBLIC_ROUTE_KEYWORDS = ['catalog', 'product', 'products', 'categories', 'providers'];
@@ -20,6 +21,8 @@ apiAxios.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // API (nestjs-i18n) đọc ngôn ngữ từ header x-lang, thư mục dịch apps/api/src/i18n/{en_US,vi_VN}
+    config.headers['x-lang'] = useLanguageStore.getState().language === 'vi' ? 'vi_VN' : 'en_US';
 
     return config;
   },

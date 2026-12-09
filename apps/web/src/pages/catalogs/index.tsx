@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Spin, Pagination, Select } from '@/components/compat';
 import type { TablePaginationConfig } from '@/components/compat';
 import { toast } from 'sonner';
+import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ChevronDown, ChevronRight, FileDown, PackageOpen, Plus, RotateCcw, Search, Sparkles } from '@/components/icons';
 
@@ -20,6 +21,7 @@ import { useAuthStore } from '../../store/authStore';
 
 const Catalogs: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuthStore();
 
@@ -155,7 +157,7 @@ const Catalogs: React.FC = () => {
   const handleDeleteProduct = async (product: Product) => {
     try {
       await RepositoryRemote.catalog.deleteProduct(product._id);
-      toast.success('Delete product success!');
+      toast.success(t('catalog.deleteSuccess'));
       fetchGetAllProduct();
       fetchCategoryCounts();
     } catch (error) {
@@ -232,7 +234,7 @@ const Catalogs: React.FC = () => {
                 }
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border-0 px-4 text-[13px] font-medium transition-colors bg-surface-raised text-ink-primary shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] hover:bg-black/[0.04] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]"
               >
-                <FileDown size={16} /> Export all
+                <FileDown size={16} /> {t('catalog.exportAll')}
               </button>
               <button
                 type="button"
@@ -241,7 +243,7 @@ const Catalogs: React.FC = () => {
                 }
                 className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border-0 px-4 text-[13px] font-medium transition-colors bg-surface-raised text-ink-primary shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] hover:bg-black/[0.04] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]"
               >
-                <FileDown size={16} /> Export filtered
+                <FileDown size={16} /> {t('catalog.exportFiltered')}
               </button>
             </>
           )}
@@ -251,7 +253,7 @@ const Catalogs: React.FC = () => {
               onClick={() => navigate(PATHS.PRODUCT_CREATE)}
               className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border-0 px-4 text-[13px] font-medium transition-colors bg-primary-600 text-white hover:bg-primary-500"
             >
-              <Plus size={16} /> New product
+              <Plus size={16} /> {t('catalog.newProduct')}
             </button>
           )}
         </div>
@@ -262,28 +264,31 @@ const Catalogs: React.FC = () => {
         <span aria-hidden className="pointer-events-none absolute -bottom-16 -left-16 h-48 w-48 rounded-full bg-primary-500/20 blur-2xl" />
         <span aria-hidden className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-sky-400/25 blur-2xl" />
         <p className="relative inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.1em] text-primary-600 dark:text-primary-400">
-          <Sparkles size={14} /> HasaPrint catalog
+          <Sparkles size={14} /> {t('catalog.heroBadge')}
         </p>
         <h1 className="relative mx-auto mt-3 max-w-4xl text-balance text-[32px] font-bold leading-[1.05] tracking-[-0.03em] text-ink-primary sm:text-[48px] lg:text-[56px]">
-          Find the right product to sell
+          {t('catalog.heroTitle')}
         </h1>
         <p className="relative mx-auto mt-3 max-w-xl text-[15px] leading-snug text-ink-secondary sm:text-[17px]">
-          <span className="font-semibold text-ink-primary">{productTotal.toLocaleString()}</span> production-ready
-          products with clear base pricing.
+          <Trans
+            i18nKey="catalog.heroSubtitle"
+            values={{ total: productTotal.toLocaleString() }}
+            components={{ b: <span className="font-semibold text-ink-primary" /> }}
+          />
         </p>
         <div className="relative mx-auto mt-7 max-w-[680px]">
           <Search size={18} className="absolute left-5 top-1/2 z-10 -translate-y-1/2 text-ink-tertiary" />
           <Input
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Search products by name or code…"
-            aria-label="Search products"
+            placeholder={t('catalog.searchPlaceholder')}
+            aria-label={t('catalog.searchLabel')}
             className="h-14 rounded-full border-0 bg-surface-raised pl-12 pr-5 text-[16px] shadow-card dark:bg-surface-subtle"
           />
         </div>
         {categoryTree.length > 0 && (
           <div className="relative mt-4 flex flex-wrap items-center justify-center gap-1.5 text-[12px]">
-            <span className="text-ink-tertiary">Popular:</span>
+            <span className="text-ink-tertiary">{t('catalog.popular')}</span>
             {categoryTree.slice(0, 4).map((cat) => (
               <button
                 key={cat.id}
@@ -302,14 +307,14 @@ const Catalogs: React.FC = () => {
       <div className="mt-12 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-primary-600 dark:text-primary-400">
-            All products
+            {t('catalog.allProducts')}
           </p>
           <h2 className="mt-1 text-[28px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">
-            Browse the catalog
+            {t('catalog.browseTitle')}
           </h2>
         </div>
         <p className="max-w-sm text-[14px] text-ink-secondary md:text-right">
-          Every active product available for production, with pricing resolved for your account.
+          {t('catalog.browseDesc')}
         </p>
       </div>
 
@@ -321,7 +326,7 @@ const Catalogs: React.FC = () => {
             className={chipCls(currentCategory === 'none')}
             onClick={() => updateParam({ category: undefined })}
           >
-            All products <span className="ml-1 tabular-nums opacity-60">{allCount}</span>
+            {t('catalog.allProducts')} <span className="ml-1 tabular-nums opacity-60">{allCount}</span>
           </button>
           {categoryTree.map((cat) => (
             <button
@@ -339,7 +344,7 @@ const Catalogs: React.FC = () => {
             level &&
             level.children.length > 0 && (
               <div key={level.id} className={cn('flex flex-wrap items-center gap-1', i === 0 ? 'mt-3' : 'mt-1 border-t border-surface-border pt-1')}>
-                {[{ id: level.id, name: `All ${level.name}` }, ...level.children].map((child) => (
+                {[{ id: level.id, name: t('catalog.allOf', { name: level.name }) }, ...level.children].map((child) => (
                   <button
                     key={child.id}
                     type="button"
@@ -365,19 +370,19 @@ const Catalogs: React.FC = () => {
         <aside className="hidden lg:block">
           <div className="sticky top-20 rounded-[18px] bg-surface-raised ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
             <div className="border-b border-surface-border px-4 py-4">
-              <p className="text-[14px] font-semibold text-ink-primary">Filter catalog</p>
-              <p className="text-[12px] text-ink-tertiary">Browse by product family</p>
+              <p className="text-[14px] font-semibold text-ink-primary">{t('catalog.filterTitle')}</p>
+              <p className="text-[12px] text-ink-tertiary">{t('catalog.filterSubtitle')}</p>
             </div>
             <div className="px-2 py-3">
               <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">
-                Categories
+                {t('catalog.categories')}
               </p>
               <button
                 type="button"
                 className={sideItemCls(currentCategory === 'none')}
                 onClick={() => updateParam({ category: undefined })}
               >
-                All products
+                {t('catalog.allProducts')}
                 {countBadge(allCount, currentCategory === 'none')}
               </button>
               {categoryTree.map((cat) => {
@@ -396,7 +401,7 @@ const Catalogs: React.FC = () => {
                       {cat.children.length > 0 && (
                         <button
                           type="button"
-                          aria-label={open ? `Collapse ${cat.name}` : `Expand ${cat.name}`}
+                          aria-label={open ? t('catalog.collapse', { name: cat.name }) : t('catalog.expand', { name: cat.name })}
                           aria-expanded={open}
                           disabled={activeParent?.id === cat.id}
                           onClick={() =>
@@ -467,7 +472,7 @@ const Catalogs: React.FC = () => {
                 onClick={resetFilters}
                 className="inline-flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border-0 bg-transparent text-[13px] font-medium text-ink-secondary shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] transition-colors hover:bg-black/[0.04] disabled:cursor-not-allowed disabled:opacity-40 dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.15)]"
               >
-                <RotateCcw size={14} /> Reset all filters
+                <RotateCcw size={14} /> {t('catalog.resetFilters')}
               </button>
             </div>
           </div>
@@ -477,7 +482,11 @@ const Catalogs: React.FC = () => {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-[13px] text-ink-secondary">
-              <span className="font-semibold text-ink-primary">{productTotal.toLocaleString()}</span> products found
+              <Trans
+                i18nKey="catalog.productsFound"
+                values={{ total: productTotal.toLocaleString() }}
+                components={{ b: <span className="font-semibold text-ink-primary" /> }}
+              />
             </p>
             <div className="ml-auto flex flex-wrap items-center gap-2">
               {canManageHidden && (
@@ -486,13 +495,13 @@ const Catalogs: React.FC = () => {
                   onChange={(v) => updateParam({ isHidden: v })}
                   className="w-[130px] rounded-full"
                   options={[
-                    { label: 'All', value: 'all' },
-                    { label: 'Hidden', value: 'true' },
-                    { label: 'Visible', value: 'false' },
+                    { label: t('catalog.visibility.all'), value: 'all' },
+                    { label: t('catalog.visibility.hidden'), value: 'true' },
+                    { label: t('catalog.visibility.visible'), value: 'false' },
                   ]}
                 />
               )}
-              <span className="text-[13px] text-ink-tertiary">Sort by</span>
+              <span className="text-[13px] text-ink-tertiary">{t('catalog.sortBy')}</span>
               <Select
                 value={sortValue}
                 onChange={(v: string) => {
@@ -501,11 +510,11 @@ const Catalogs: React.FC = () => {
                 }}
                 className="w-[180px] rounded-full"
                 options={[
-                  { label: 'Recently updated', value: 'updatedAt:desc' },
-                  { label: 'Newest', value: 'createdAt:desc' },
-                  { label: 'Price: low to high', value: 'minPrice:asc' },
-                  { label: 'Price: high to low', value: 'minPrice:desc' },
-                  { label: 'Name: A–Z', value: 'title:asc' },
+                  { label: t('catalog.sort.updated'), value: 'updatedAt:desc' },
+                  { label: t('catalog.sort.newest'), value: 'createdAt:desc' },
+                  { label: t('catalog.sort.priceAsc'), value: 'minPrice:asc' },
+                  { label: t('catalog.sort.priceDesc'), value: 'minPrice:desc' },
+                  { label: t('catalog.sort.nameAsc'), value: 'title:asc' },
                 ]}
               />
             </div>
@@ -542,9 +551,9 @@ const Catalogs: React.FC = () => {
                   <div className="flex h-16 w-16 items-center justify-center rounded-full bg-surface-subtle text-ink-tertiary">
                     <PackageOpen size={30} />
                   </div>
-                  <p className="mt-4 text-[21px] font-semibold text-ink-primary">No products found</p>
+                  <p className="mt-4 text-[21px] font-semibold text-ink-primary">{t('catalog.emptyTitle')}</p>
                   <p className="mt-1 max-w-xs text-sm text-ink-tertiary">
-                    Try a different category or search term to see more of the catalog.
+                    {t('catalog.emptyDesc')}
                   </p>
                   {hasFilters && (
                     <button
@@ -552,7 +561,7 @@ const Catalogs: React.FC = () => {
                       onClick={resetFilters}
                       className="mt-4 inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent text-[14px] font-medium text-primary-600 hover:underline dark:text-primary-400"
                     >
-                      <RotateCcw size={14} /> Reset all filters
+                      <RotateCcw size={14} /> {t('catalog.resetFilters')}
                     </button>
                   )}
                 </div>

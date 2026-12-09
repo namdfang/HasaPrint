@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils';
 
 export interface ModifierOption {
@@ -17,6 +18,7 @@ export default function SelectModifierItem({
   selectedValue: string;
   onSelect: (value: string) => void;
 }) {
+  const { t } = useTranslation();
   if (!options.length) return null;
 
   return (
@@ -24,7 +26,7 @@ export default function SelectModifierItem({
       <div className="mb-2.5 flex items-baseline justify-between gap-2">
         <span className="text-[14px] font-semibold text-ink-primary">{name}</span>
         <span className="text-[12px] text-ink-tertiary">
-          {options.length} {options.length === 1 ? 'option' : 'options'}
+          {t('product.options', { count: options.length })}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -45,7 +47,7 @@ export default function SelectModifierItem({
             >
               <span className="truncate">{opt.value}</span>
               <span className={cn('shrink-0 text-[13px] font-semibold tabular-nums', active ? '' : 'text-ink-primary')}>
-                {opt.hint ?? 'Included'}
+                {opt.hint ?? t('product.included')}
               </span>
             </button>
           );

@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import {
   Upload as UploadIcon,
   ClipboardPaste,
@@ -30,6 +31,7 @@ import { RepositoryRemote } from '../../../services';
 import { handleAxiosError } from '../../../utils';
 import { useAuthStore } from '../../../store/authStore';
 import { callApi } from '@/apis';
+import { translateApiError } from '@/i18n/apiError';
 import { csvFormat, csvParse, csvParseRows, tsvParseRows } from 'd3-dsv';
 import { sha1 } from 'hash-wasm';
 
@@ -71,6 +73,7 @@ const breadCrumbItems: BreadCrumbItem[] = [
 ];
 
 export default function ImportOrder() {
+  const { t } = useTranslation();
   const [productList, setProductList] = useState<any[]>([]);
 
   const [fileList, setFileList] = useState<UploadFile[]>([]);
@@ -208,13 +211,13 @@ export default function ImportOrder() {
     setPasteText('');
     setImportSource(null);
     fileContent.current = '';
-    toast.success('Cleared all imported data');
+    toast.success(t('importOrder.toast.cleared'));
   };
 
   const handlePasteSubmit = () => {
     const trimmed = pasteText.replace(/\s+$/, '');
     if (!trimmed) {
-      toast.error('Please paste at least one order row');
+      toast.error(t('importOrder.toast.pasteEmpty'));
       return;
     }
 
@@ -231,7 +234,7 @@ export default function ImportOrder() {
       });
 
     if (!jsonData.length) {
-      toast.error('No valid rows found');
+      toast.error(t('importOrder.toast.noRows'));
       return;
     }
 
@@ -259,7 +262,7 @@ export default function ImportOrder() {
     });
 
     if (results.length > 400) {
-      toast.error('Please upload less than 400 line items');
+      toast.error(t('importOrder.toast.tooMany'));
 
       return [];
     }
@@ -339,7 +342,7 @@ export default function ImportOrder() {
           const resp = await RepositoryRemote.product.findVariantsByHash(uniqueVariantItems);
 
           if (!resp.data.success) {
-            toast.error(resp.data.message);
+            toast.error(translateApiError(resp.data.message));
             return;
           }
 
@@ -419,9 +422,9 @@ export default function ImportOrder() {
   const pasteRowCount = pasteText.split(/\r?\n/).filter((line) => line.trim().length > 0).length;
 
   const steps = [
-    { n: 1, label: 'Chọn cách nhập', hint: 'Upload CSV hoặc dán từ Excel/Sheets' },
-    { n: 2, label: 'Kiểm tra & sửa', hint: 'Xem preview, sửa dòng lỗi' },
-    { n: 3, label: 'Import', hint: 'Đẩy đơn hợp lệ vào hệ thống' },
+    { n: 1, label: t('importOrder.step.choose'), hint: t('importOrder.step.chooseHint') },
+    { n: 2, label: t('importOrder.step.check'), hint: t('importOrder.step.checkHint') },
+    { n: 3, label: t('importOrder.step.import'), hint: t('importOrder.step.importHint') },
   ];
 
   return (
@@ -432,14 +435,13 @@ export default function ImportOrder() {
         className="inline-flex items-center gap-0.5 text-[14px] text-primary-600 hover:underline dark:text-primary-400"
       >
         <ChevronLeft size={16} />
-        {breadCrumbItems[0].title}
+        {t('orders.allOrders')}
       </Link>
       <div className="mt-3 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">Import Orders</h1>
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">{t('importOrder.title')}</h1>
           <p className="mt-2 max-w-2xl text-[17px] leading-snug text-ink-secondary">
-            Nhập đơn hàng theo <span className="font-semibold text-ink-primary">SKU</span> — Print Side / Type Print / Ship By
-            điền ở cột riêng. Tải file mẫu, điền rồi upload hoặc dán trực tiếp.
+            <Trans i18nKey="importOrder.intro" components={{ b: <span className="font-semibold text-ink-primary" /> }} />
           </p>
         </div>
         <ol className="flex flex-wrap items-center gap-2">
@@ -461,10 +463,10 @@ export default function ImportOrder() {
         <div className="mt-8 flex flex-col gap-3 rounded-[18px] bg-surface-raised p-4 shadow-card md:flex-row md:items-center">
           <div className="flex items-center gap-2 text-ink-primary">
             <UserCog size={18} />
-            <span className="whitespace-nowrap text-sm font-semibold">Nhập hộ (tuỳ chọn)</span>
+            <span className="whitespace-nowrap text-sm font-semibold">{t('importOrder.proxy.title')}</span>
           </div>
           <Select
-            placeholder="Nhập hộ cho user..."
+            placeholder={t('importOrder.proxy.user')}
             allowClear
             showSearch
             optionFilterProp="label"
@@ -477,7 +479,7 @@ export default function ImportOrder() {
             className="w-full md:w-[320px]"
           />
           <DatePicker
-            placeholder="Ngày đặt hàng..."
+            placeholder={t('importOrder.proxy.date')}
             allowClear
             value={orderDate}
             onChange={setOrderDate}
@@ -485,8 +487,7 @@ export default function ImportOrder() {
             className="w-full md:w-[180px]"
           />
           <p className="text-[12px] text-ink-tertiary">
-            Để trống = import như bình thường (thuộc về bạn, ngày hôm nay). Giá preview bên dưới đã tính theo
-            đúng bảng giá/group của user được chọn.
+            {t('importOrder.proxy.hint')}
           </p>
         </div>
       )}
@@ -502,8 +503,8 @@ export default function ImportOrder() {
                   1
                 </span>
                 <div className="flex-1">
-                  <p className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">Tải file CSV</p>
-                  <p className="text-[13px] text-ink-tertiary">Từ Excel / Google Sheets, xuất ra .csv</p>
+                  <p className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">{t('importOrder.upload.title')}</p>
+                  <p className="text-[13px] text-ink-tertiary">{t('importOrder.upload.sub')}</p>
                 </div>
                 <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
                   .csv
@@ -527,11 +528,11 @@ export default function ImportOrder() {
                       <UploadCloud size={28} />
                     </div>
                     <div className="text-center">
-                      <p className="font-semibold text-ink-primary">Kéo thả file vào đây</p>
-                      <p className="text-xs text-ink-secondary">hoặc bấm để chọn file từ máy</p>
+                      <p className="font-semibold text-ink-primary">{t('importOrder.upload.drop')}</p>
+                      <p className="text-xs text-ink-secondary">{t('importOrder.upload.dropSub')}</p>
                     </div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-600 px-4 py-1.5 text-[13px] font-medium text-white">
-                      <UploadIcon size={14} /> Chọn file
+                      <UploadIcon size={14} /> {t('importOrder.upload.choose')}
                     </span>
                   </div>
                 </Upload.Dragger>
@@ -545,8 +546,8 @@ export default function ImportOrder() {
                   2
                 </span>
                 <div className="flex-1">
-                  <p className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">Dán trực tiếp</p>
-                  <p className="text-[13px] text-ink-tertiary">Copy các dòng rồi dán, không cần lưu file</p>
+                  <p className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">{t('importOrder.paste.title')}</p>
+                  <p className="text-[13px] text-ink-tertiary">{t('importOrder.paste.sub')}</p>
                 </div>
                 <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
                   paste
@@ -562,11 +563,11 @@ export default function ImportOrder() {
                     <ClipboardPaste size={28} />
                   </div>
                   <div className="text-center">
-                    <p className="font-semibold text-ink-primary">Dán từ Excel / Google Sheets</p>
-                    <p className="text-xs text-ink-secondary">Copy các dòng đơn (không gồm header)</p>
+                    <p className="font-semibold text-ink-primary">{t('importOrder.paste.from')}</p>
+                    <p className="text-xs text-ink-secondary">{t('importOrder.paste.fromSub')}</p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-600 px-4 py-1.5 text-[13px] font-medium text-white">
-                    <MousePointerClick size={14} /> Mở ô dán
+                    <MousePointerClick size={14} /> {t('importOrder.paste.open')}
                   </span>
                 </button>
               </div>
@@ -580,18 +581,16 @@ export default function ImportOrder() {
                 <FileSpreadsheet size={22} />
               </div>
               <div>
-                <p className="text-[17px] font-semibold text-ink-primary">File mẫu &amp; hướng dẫn</p>
-                <p className="text-xs text-ink-secondary">
-                  Tải template chuẩn, điền theo đúng cột rồi upload/dán lại — tránh sai định dạng.
-                </p>
+                <p className="text-[17px] font-semibold text-ink-primary">{t('importOrder.res.title')}</p>
+                <p className="text-xs text-ink-secondary">{t('importOrder.res.sub')}</p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Button type="primary" icon={<ArrowDownToLine size={16} />} onClick={onDownloadTemplate}>
-                Tải template CSV
+                {t('importOrder.res.download')}
               </Button>
               <Button icon={<ExternalLink size={16} />} onClick={onPreviewTemplate}>
-                Xem mẫu online
+                {t('importOrder.res.online')}
               </Button>
               <Tooltip
                 placement="left"
@@ -604,7 +603,7 @@ export default function ImportOrder() {
                       <li>Ô trống cứ để trống nhưng giữ đúng số cột.</li>
                       <li>Tối đa 400 dòng mỗi lần.</li>
                     </ul> */}
-                    <div className="mt-2 font-semibold">Thứ tự cột khi dán:</div>
+                    <div className="mt-2 font-semibold">{t('importOrder.res.columnOrder')}</div>
                     <div className="text-[11px] leading-relaxed break-words">{PASTE_COLUMN_HEADERS.join(' | ')}</div>
                   </div>
                 }
@@ -625,19 +624,19 @@ export default function ImportOrder() {
             </span>
             <div className="min-w-0">
               <p className="font-semibold text-ink-primary">
-                Đã nạp {productList.length} dòng
-                {dataPreview.length === 0 && productList.length > 400 ? ' (vượt 400 dòng — hãy giảm bớt)' : ''}
+                {t('importOrder.loaded.rows', { n: productList.length })}
+                {dataPreview.length === 0 && productList.length > 400 ? t('importOrder.loaded.overLimit') : ''}
               </p>
               <p className="text-xs text-ink-secondary">
-                Nguồn:{' '}
+                {t('importOrder.loaded.source')}{' '}
                 <span className="font-medium text-ink-primary">
                   {importSource === 'file'
-                    ? fileList[0]?.name ?? 'File CSV'
+                    ? fileList[0]?.name ?? t('importOrder.loaded.csv')
                     : importSource === 'paste'
-                      ? 'Dán thủ công'
+                      ? t('importOrder.loaded.manual')
                       : '—'}
                 </span>{' '}
-                · Kiểm tra & sửa dòng lỗi trước khi Import
+                · {t('importOrder.loaded.checkFirst')}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-2">
@@ -648,24 +647,24 @@ export default function ImportOrder() {
                 fileList={[]}
                 showUploadList={false}
               >
-                <Button icon={<UploadIcon size={16} />}>Đổi file</Button>
+                <Button icon={<UploadIcon size={16} />}>{t('importOrder.loaded.changeFile')}</Button>
               </Upload>
               <Button icon={<ClipboardPaste size={16} />} onClick={openPaste}>
-                Dán lại
+                {t('importOrder.loaded.pasteAgain')}
               </Button>
               <Button icon={<ArrowDownToLine size={16} />} onClick={onDownloadTemplate}>
-                Template
+                {t('importOrder.loaded.template')}
               </Button>
               <Popconfirm
-                title="Clear all imported data?"
-                description="Toàn bộ orders đã upload/paste sẽ bị xoá khỏi bảng preview."
-                okText="Clear"
-                cancelText="Cancel"
+                title={t('importOrder.loaded.clearTitle')}
+                description={t('importOrder.loaded.clearDesc')}
+                okText={t('importOrder.loaded.clearOk')}
+                cancelText={t('common.cancel')}
                 okButtonProps={{ danger: true }}
                 onConfirm={handleClearAll}
               >
                 <Button danger icon={<RotateCcw size={16} />}>
-                  Clear All
+                  {t('importOrder.loaded.clearAll')}
                 </Button>
               </Popconfirm>
             </div>
@@ -698,8 +697,8 @@ export default function ImportOrder() {
               <ClipboardPaste size={20} />
             </span>
             <div className="leading-tight">
-              <p className="text-[21px] font-semibold tracking-[-0.01em] text-ink-primary">Dán đơn hàng</p>
-              <p className="text-xs font-normal text-ink-tertiary">Từ Excel / Google Sheets — mỗi dòng là 1 order</p>
+              <p className="text-[21px] font-semibold tracking-[-0.01em] text-ink-primary">{t('importOrder.modal.title')}</p>
+              <p className="text-xs font-normal text-ink-tertiary">{t('importOrder.modal.sub')}</p>
             </div>
           </div>
         }
@@ -707,23 +706,25 @@ export default function ImportOrder() {
           <div className="flex w-full items-center justify-between">
             <span className="text-xs text-ink-tertiary">
               {pasteRowCount > 0 ? (
-                <>
-                  Phát hiện <span className="font-semibold text-ink-secondary">{pasteRowCount}</span> dòng
-                </>
+                <Trans
+                  i18nKey="importOrder.modal.detected"
+                  values={{ n: pasteRowCount }}
+                  components={{ b: <span className="font-semibold text-ink-secondary" /> }}
+                />
               ) : (
-                'Chưa có dữ liệu'
+                t('importOrder.modal.empty')
               )}{' '}
-              · tối đa 400
+              · {t('importOrder.modal.max')}
             </span>
             <div className="flex items-center gap-2">
-              <Button onClick={() => setIsPasteOpen(false)}>Huỷ</Button>
+              <Button onClick={() => setIsPasteOpen(false)}>{t('common.cancel')}</Button>
               <Button
                 type="primary"
                 icon={<ArrowRight size={16} />}
                 disabled={pasteRowCount === 0}
                 onClick={handlePasteSubmit}
               >
-                Import{pasteRowCount > 0 ? ` ${pasteRowCount} đơn` : ''}
+                {pasteRowCount > 0 ? t('importOrder.modal.importN', { n: pasteRowCount }) : t('importOrder.modal.import')}
               </Button>
             </div>
           </div>
@@ -737,7 +738,7 @@ export default function ImportOrder() {
                 <span className="font-mono text-micro text-white/45">orders.tsv</span>
               </div>
               <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-micro text-white/70">
-                {pasteRowCount} dòng
+                {t('importOrder.modal.rows', { n: pasteRowCount })}
               </span>
             </div>
             <textarea
@@ -753,7 +754,7 @@ export default function ImportOrder() {
           {/* Column reference */}
           <aside className="flex flex-col rounded-xl bg-surface-subtle p-3">
             <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
-              <ListOrdered size={14} className="text-primary-600 dark:text-primary-400" /> Thứ tự cột
+              <ListOrdered size={14} className="text-primary-600 dark:text-primary-400" /> {t('importOrder.modal.columnOrder')}
             </div>
             <ol className="min-h-0 flex-1 space-y-0.5 overflow-auto pr-1">
               {PASTE_COLUMN_HEADERS.map((header, idx) => (
@@ -766,8 +767,7 @@ export default function ImportOrder() {
             <div className="mt-2 flex items-start gap-1.5 border-t border-surface-border pt-2 text-micro text-ink-tertiary">
               <Info size={12} className="mt-0.5 shrink-0 text-primary-500" />
               <span>
-                <span className="font-semibold">Không</span> copy dòng header. Cột phân cách bằng Tab hoặc dấu phẩy; ô
-                trống vẫn giữ đúng số cột.
+                <Trans i18nKey="importOrder.modal.tip" components={{ b: <span className="font-semibold" /> }} />
               </span>
             </div>
           </aside>

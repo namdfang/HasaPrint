@@ -18,6 +18,7 @@ import {
   X,
 } from '@/components/icons';
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PATHS } from '../../constants/paths';
 import { isSellerBlockedPath, permissionMap } from '../../constants/role';
@@ -49,6 +50,7 @@ import {
 import { cn, handleAxiosError } from '@/utils';
 import { validatePermission } from '@/utils/permission';
 import { ImpersonatePopover, ImpersonationBanner } from './ImpersonatePopover';
+import { LanguageSwitcher } from './LanguageSwitcher';
 import { useNavGroups, type NavSection } from './menuConfig';
 
 /** Hành động dùng chung của thanh điều hướng (chuyển nguyên văn từ TopNav cũ). */
@@ -65,8 +67,6 @@ function useTopNavActions() {
   };
   return { handleLogout };
 }
-
-const ANNOUNCEMENT = 'Print on demand · Made & shipped in the USA · No inventory, no minimums';
 
 const iconBtn =
   'h-9 w-9 flex items-center justify-center rounded-full text-ink-primary/80 hover:text-ink-primary hover:bg-black/[0.05] dark:hover:bg-white/[0.08] bg-transparent border-0 cursor-pointer transition-colors';
@@ -259,6 +259,7 @@ export function TopNav() {
   const { profile } = useAuthStore();
   const { unseen } = useNotificationsStore();
   const { handleLogout } = useTopNavActions();
+  const { t } = useTranslation();
 
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -278,18 +279,18 @@ export function TopNav() {
     validatePermission(permissionMap[PATHS.IMPORT_ORDER] ?? []) &&
     !isSellerBlockedPath(profile.role?.name, PATHS.IMPORT_ORDER);
   const guestCta =
-    location.pathname === PATHS.LOGIN ? { to: PATHS.REGISTER, label: 'Sign up' } : { to: PATHS.LOGIN, label: 'Login' };
+    location.pathname === PATHS.LOGIN ? { to: PATHS.REGISTER, label: t('topNav.signUp') } : { to: PATHS.LOGIN, label: t('topNav.login') };
   const cta = !profile
     ? guestCta
     : canImport
-      ? { to: PATHS.IMPORT_ORDER, label: 'Create order' }
-      : { to: PATHS.CATALOG, label: 'Catalog' };
+      ? { to: PATHS.IMPORT_ORDER, label: t('topNav.createOrder') }
+      : { to: PATHS.CATALOG, label: t('nav.catalog') };
 
   return (
     <>
       <div className="hidden bg-[#1d1d1f] md:block">
         <p className="mx-auto max-w-[1440px] truncate px-8 py-2 text-center text-[12.5px] font-medium tracking-[-0.005em] text-white/80">
-          {ANNOUNCEMENT}
+          {t('topNav.announcement')}
         </p>
       </div>
       <header className="sticky top-0 z-topBar glass-strong border-b border-black/[0.08] dark:border-white/[0.1]">
@@ -322,7 +323,7 @@ export function TopNav() {
             {profile && (
               <Link
                 to={PATHS.TOPUPS}
-                title={isDebt ? `Đang nợ $${Math.abs(balance).toFixed(2)} — Top up` : 'Top up'}
+                title={isDebt ? t('topNav.owedTitle', { amount: `$${Math.abs(balance).toFixed(2)}` }) : t('topNav.topUp')}
                 className={cn(
                   'group mx-1 flex h-10 items-center gap-2 rounded-full border py-1 pl-1 pr-1 transition-all duration-300 hover:shadow-card',
                   isDebt
@@ -340,7 +341,7 @@ export function TopNav() {
                 </span>
                 <span className="flex flex-col leading-none">
                   <span className={cn('hidden text-[10.5px] font-medium sm:block', isDebt ? 'text-[#D70015]/80 dark:text-[#FF6961]/80' : 'text-ink-tertiary')}>
-                    {isDebt ? 'Owed' : 'Balance'}
+                    {isDebt ? t('topNav.owed') : t('topNav.balance')}
                   </span>
                   <span
                     className={cn(
@@ -364,6 +365,8 @@ export function TopNav() {
               </Link>
             )}
 
+            <LanguageSwitcher />
+
             <ImpersonatePopover />
 
             {profile && (
@@ -371,7 +374,7 @@ export function TopNav() {
                 <Link
                   to={PATHS.ACCOUNT}
                   title={profile.fullName || profile.email}
-                  aria-label="Account"
+                  aria-label={t('topNav.account')}
                   className={cn(
                     'ml-1 flex h-10 min-w-0 items-center gap-2 rounded-full p-1 transition-colors hover:bg-black/[0.05] lg:pr-3.5 dark:hover:bg-white/[0.08]',
                     location.pathname === PATHS.ACCOUNT && 'bg-black/[0.05] dark:bg-white/[0.08]',
@@ -391,8 +394,8 @@ export function TopNav() {
                     <button
                       type="button"
                       className={cn(iconBtn, 'hover:text-[#D70015] dark:hover:text-[#FF6961]')}
-                      aria-label="Sign out"
-                      title="Sign out"
+                      aria-label={t('topNav.signOut')}
+                      title={t('topNav.signOut')}
                     >
                       <LogOut size={18} />
                     </button>
@@ -402,13 +405,13 @@ export function TopNav() {
                       <span className="mb-1 flex h-11 w-11 items-center justify-center rounded-full bg-[#FF3B30]/10 text-[#D70015] dark:text-[#FF6961]">
                         <LogOut size={20} />
                       </span>
-                      <AlertDialogTitle>Sign out of HasaPrint?</AlertDialogTitle>
-                      <AlertDialogDescription>You&apos;ll need to sign in again to manage your orders.</AlertDialogDescription>
+                      <AlertDialogTitle>{t('topNav.signOutTitle')}</AlertDialogTitle>
+                      <AlertDialogDescription>{t('topNav.signOutDescription')}</AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+                      <AlertDialogCancel className="rounded-full">{t('common.cancel')}</AlertDialogCancel>
                       <AlertDialogAction onClick={handleLogout} className="rounded-full !bg-none bg-[#FF3B30] text-white shadow-none hover:bg-[#D70015]">
-                        Sign out
+                        {t('topNav.signOut')}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -421,7 +424,7 @@ export function TopNav() {
                 type="button"
                 onClick={() => setMobileOpen((v) => !v)}
                 className={iconBtn}
-                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                aria-label={mobileOpen ? t('topNav.closeMenu') : t('topNav.openMenu')}
                 aria-expanded={mobileOpen}
               >
                 {mobileOpen ? <X size={18} /> : <MenuIcon size={18} />}

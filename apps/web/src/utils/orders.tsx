@@ -10,6 +10,7 @@ import {
 } from 'shared';
 import { arrayRequiredImportDataOrderTracking } from '../constants/orderTracking';
 import StatusBadge from '../components/common/StatusBadge';
+import i18n from '@/i18n';
 
 export const renderNotificationType = (status: string) => {
   switch (status) {
@@ -48,57 +49,58 @@ export const renderStatusTracking = (status: string, className?: string) => {
 };
 
 export const renderStatusOrder = (status: string, className?: string, order?: Order) => {
+  const sl = (label: string) => i18n.t(`orderStatus.${status}`, { defaultValue: label });
   switch (status) {
     case OrderStatus.NoArtwork:
-      return <StatusBadge label="No Artwork" variant="error" className={className} />;
+      return <StatusBadge label={sl('No Artwork')} variant="error" className={className} />;
     case OrderStatus.Pending:
-      return <StatusBadge label="Pending" variant="warning" className={className} />;
+      return <StatusBadge label={sl('Pending')} variant="warning" className={className} />;
     case DropshipOrderStatus.Confirmed:
-      return <StatusBadge label="Confirmed" variant="info" className={className} />;
+      return <StatusBadge label={sl('Confirmed')} variant="info" className={className} />;
     case OrderStatus.OnHold:
-      return <StatusBadge label="On Hold" variant="info" className={className} />;
+      return <StatusBadge label={sl('On Hold')} variant="info" className={className} />;
     case OrderStatus.Processing:
-      return <StatusBadge label="Processing" variant="purple" className={className} />;
+      return <StatusBadge label={sl('Processing')} variant="purple" className={className} />;
     case OrderStatus.InProduction:
-      return <StatusBadge label="In Production" variant="purple" className={className} />;
+      return <StatusBadge label={sl('In Production')} variant="purple" className={className} />;
     case OrderStatus.ShipOut:
-      return <StatusBadge label="Ship Out" variant="info" className={className} />;
+      return <StatusBadge label={sl('Ship Out')} variant="info" className={className} />;
     case OrderStatus.ShipmentReceived:
-      return <StatusBadge label="Shipment Received" variant="success" className={className} />;
+      return <StatusBadge label={sl('Shipment Received')} variant="success" className={className} />;
     case DropshipOrderStatus.Adjustment:
-      return <StatusBadge label="Adjustment" variant="warning" className={className} />;
+      return <StatusBadge label={sl('Adjustment')} variant="warning" className={className} />;
     case DropshipOrderStatus.AdjustmentCompleted:
-      return <StatusBadge label="Adjustment Completed" variant="success" className={className} />;
+      return <StatusBadge label={sl('Adjustment Completed')} variant="success" className={className} />;
     case DropshipOrderStatus.Fulfillment:
-      return <StatusBadge label="Fulfillment" variant="success" className={className} />;
+      return <StatusBadge label={sl('Fulfillment')} variant="success" className={className} />;
     case OrderStatus.Manifest:
-      return <StatusBadge label="Manifest" variant="neutral" className={className} />;
+      return <StatusBadge label={sl('Manifest')} variant="neutral" className={className} />;
     case OrderStatus.USArrival:
-      return <StatusBadge label="US Arrival" variant="info" className={className} />;
+      return <StatusBadge label={sl('US Arrival')} variant="info" className={className} />;
     case OrderStatus.CarrierReceived:
-      return <StatusBadge label="Carrier Received" variant="info" className={className} />;
+      return <StatusBadge label={sl('Carrier Received')} variant="info" className={className} />;
     case OrderStatus.Produced:
-      return <StatusBadge label="Produced" variant="success" className={className} />;
+      return <StatusBadge label={sl('Produced')} variant="success" className={className} />;
     case OrderStatus.Packaging:
-      return <StatusBadge label="Packaging" variant="success" className={className} />;
+      return <StatusBadge label={sl('Packaging')} variant="success" className={className} />;
     case OrderStatus.PickupReady:
-      return <StatusBadge label="Pickup Ready" variant="success" className={className} />;
+      return <StatusBadge label={sl('Pickup Ready')} variant="success" className={className} />;
     case OrderStatus.PreTransit:
-      return <StatusBadge label="Pre Transit" variant="info" className={className} />;
+      return <StatusBadge label={sl('Pre Transit')} variant="info" className={className} />;
     case OrderStatus.InTransit:
-      return <StatusBadge label="In Transit" variant="info" className={className} />;
+      return <StatusBadge label={sl('In Transit')} variant="info" className={className} />;
     case OrderStatus.PartiallyDelivered:
-      return <StatusBadge label="Partially Delivered" variant="success" className={className} />;
+      return <StatusBadge label={sl('Partially Delivered')} variant="success" className={className} />;
     case OrderStatus.Delivered:
-      return <StatusBadge label="Delivered" variant="success" className={className} />;
+      return <StatusBadge label={sl('Delivered')} variant="success" className={className} />;
     case OrderStatus.Completed:
-      return <StatusBadge label="Completed" variant="success" className={className} />;
+      return <StatusBadge label={sl('Completed')} variant="success" className={className} />;
     case OrderStatus.Canceled:
-      return <StatusBadge label="Cancelled" variant="error" className={className} />;
+      return <StatusBadge label={sl('Cancelled')} variant="error" className={className} />;
     case OrderStatus.Refunded:
       return (
         <>
-          <StatusBadge label="Refunded" variant="error" className={className} />
+          <StatusBadge label={sl('Refunded')} variant="error" className={className} />
           {order?.refundAmount && (
             <p className="text-xs text-ink-secondary mt-1">
               {order.refundAmount}$ {order.refundPercentage ? ` (${order.refundPercentage}%)` : ''}
@@ -108,15 +110,15 @@ export const renderStatusOrder = (status: string, className?: string, order?: Or
         </>
       );
     case OrderStatus.PartiallyRefunded:
-      return <StatusBadge label="Partially Refunded" variant="error" className={className} />;
+      return <StatusBadge label={sl('Partially Refunded')} variant="error" className={className} />;
     case OrderStatus.Returned:
-      return <StatusBadge label="Returned" variant="error" className={className} />;
+      return <StatusBadge label={sl('Returned')} variant="error" className={className} />;
     case OrderStatus.ArtworkError:
-      return <StatusBadge label="Artwork Error" variant="error" className={className} />;
+      return <StatusBadge label={sl('Artwork Error')} variant="error" className={className} />;
     case DropshipOrderStatus.OutForDelivery:
-      return <StatusBadge label="Out For Delivery" variant="info" className={className} />;
+      return <StatusBadge label={sl('Out For Delivery')} variant="info" className={className} />;
     case DropshipOrderStatus.TrackingHold:
-      return <StatusBadge label="Tracking Hold" variant="info" className={className} />;
+      return <StatusBadge label={sl('Tracking Hold')} variant="info" className={className} />;
     default:
       return <StatusBadge label="N/A" variant="neutral" className={className} />;
   }

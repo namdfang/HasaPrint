@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import React, { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { Trans, useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { PASSWORD_MIN_LENGTH, WELCOME_DISCOUNT_AMOUNT, WELCOME_DISCOUNT_ORDERS } from 'shared';
@@ -26,13 +27,13 @@ import { cn, handleAxiosError } from '@/utils';
 
 const registerSchema = z
   .object({
-    fullName: z.string().trim().min(2, 'Please enter your name'),
-    email: z.string().min(1, 'Please enter email!').email('Invalid email address'),
-    password: z.string().min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`),
-    passwordConfirm: z.string().min(1, 'Please confirm your password'),
+    fullName: z.string().trim().min(2, 'auth.validation.nameRequired'),
+    email: z.string().min(1, 'auth.validation.emailRequired').email('auth.validation.emailInvalid'),
+    password: z.string().min(PASSWORD_MIN_LENGTH, 'auth.validation.passwordMin'),
+    passwordConfirm: z.string().min(1, 'auth.validation.confirmRequired'),
     refCode: z.string().trim().optional(),
   })
-  .refine((v) => v.password === v.passwordConfirm, { message: 'Passwords do not match', path: ['passwordConfirm'] });
+  .refine((v) => v.password === v.passwordConfirm, { message: 'auth.validation.passwordMismatch', path: ['passwordConfirm'] });
 
 type RegisterValues = z.infer<typeof registerSchema>;
 
@@ -42,6 +43,7 @@ type FloatFieldName = keyof RegisterValues;
 
 function Register() {
   const [searchParams] = useSearchParams();
+  const { t } = useTranslation();
   const refFromLink = searchParams.get('ref') || '';
   const verifyFromLogin = searchParams.get('verify') || '';
 
@@ -60,9 +62,9 @@ function Register() {
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
 
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [cooldown]);
 
   const onSubmit = async (value: RegisterValues) => {
@@ -76,7 +78,7 @@ function Register() {
       setVerifyEmail(resp?.data?.data?.email || value.email);
       setCode('');
       setCooldown(RESEND_SECONDS);
-      toast.success('We sent a 6-digit code to your email');
+      toast.success(t('auth.register.codeSent'));
     } catch (error) {
       handleAxiosError(error);
       turnstileRef.current?.reset();
@@ -104,7 +106,7 @@ function Register() {
       setLoading(true);
       await RepositoryRemote.auth.resendVerifyCode({ email: verifyEmail });
       setCooldown(RESEND_SECONDS);
-      toast.success('If this email is waiting for verification, a new code is on its way');
+      toast.success(t('auth.register.codeResent'));
     } catch (error) {
       handleAxiosError(error);
     } finally {
@@ -153,14 +155,15 @@ function Register() {
     <AuthSplitLayout
       mode="register"
       stepKey={verifyEmail ? 'verify' : 'form'}
-      title={verifyEmail ? 'Check your email' : 'Create your seller account'}
+      title={verifyEmail ? t('auth.register.verifyTitle') : t('auth.register.title')}
       subtitle={
         verifyEmail ? (
-          <>
-            Enter the 6-digit code we sent to <span className="font-medium text-ink-primary">{verifyEmail}</span>
-          </>
+          <Trans
+            i18nKey="auth.register.verifySubtitle"
+            components={{ email: <span className="font-medium text-ink-primary">{verifyEmail}</span> }}
+          />
         ) : (
-          'Just an email and password, or one click with Google. Free, no card required.'
+          t('auth.register.subtitle')
         )
       }
     >
@@ -176,11 +179,11 @@ function Register() {
             autoComplete="one-time-code"
             autoFocus
             placeholder="000000"
-            aria-label="Verification code"
+            aria-label={t('auth.register.codeLabel')}
             className="h-16 rounded-xl text-center text-[28px] md:text-[28px] font-semibold tracking-[0.5em] tabular-nums placeholder:text-ink-tertiary/40"
           />
           <Button type="submit" size="lg" disabled={loading || code.length !== 6} className="w-full text-[16px] font-medium">
-            {loading ? 'Verifying…' : 'Verify and continue'}
+            {loading ? t('auth.register.verifying') : t('auth.register.verify')}
             {!loading && <ArrowRight size={18} />}
           </Button>
           <div className="flex items-center justify-between text-[14px]">
@@ -189,7 +192,7 @@ function Register() {
               onClick={() => setVerifyEmail('')}
               className="inline-flex items-center gap-1 text-ink-secondary hover:text-ink-primary"
             >
-              <ArrowLeft size={14} /> Use another email
+              <ArrowLeft size={14} /> {t('auth.register.anotherEmail')}
             </button>
             <button
               type="button"
@@ -200,7 +203,7 @@ function Register() {
                 (loading || cooldown > 0) && 'pointer-events-none text-ink-tertiary dark:text-ink-tertiary',
               )}
             >
-              {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}
+              {cooldown > 0 ? t('auth.register.resendIn', { seconds: cooldown }) : t('auth.register.resend')}
             </button>
           </div>
         </form>
@@ -209,23 +212,23 @@ function Register() {
           <div className="mb-6 flex items-center gap-3 rounded-2xl bg-primary-50 px-4 py-3 text-primary-700 dark:bg-primary-500/10 dark:text-primary-300">
             <Gift size={20} className="shrink-0" />
             <p className="text-[14px] leading-snug">
-              <span className="font-semibold">Welcome offer:</span> ${WELCOME_DISCOUNT_AMOUNT} off each of your first{' '}
-              {WELCOME_DISCOUNT_ORDERS} orders.
+              <span className="font-semibold">{t('auth.register.welcomeOffer')}</span>{' '}
+              {t('auth.register.welcomeOfferText', { amount: WELCOME_DISCOUNT_AMOUNT, orders: WELCOME_DISCOUNT_ORDERS })}
             </p>
           </div>
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
-              {renderField('fullName', 'Full name', User, 'Your name', 'text', 'name')}
-              {renderField('email', 'Email', Mail, 'you@email.com', 'email', 'email')}
-              {renderField('password', 'Password', Lock, `At least ${PASSWORD_MIN_LENGTH} characters`, 'password', 'new-password')}
-              {renderField('passwordConfirm', 'Confirm password', Lock, 'Type the same password again', 'password', 'new-password')}
-              {renderField('refCode', 'Referral code (optional)', Gift, 'e.g. HS1234', 'text', 'off')}
+              {renderField('fullName', t('auth.register.fullName'), User, t('auth.register.fullNamePlaceholder'), 'text', 'name')}
+              {renderField('email', t('auth.email'), Mail, t('auth.emailPlaceholder'), 'email', 'email')}
+              {renderField('password', t('auth.password'), Lock, t('auth.register.passwordPlaceholder', { min: PASSWORD_MIN_LENGTH }), 'password', 'new-password')}
+              {renderField('passwordConfirm', t('auth.register.confirmPassword'), Lock, t('auth.register.confirmPlaceholder'), 'password', 'new-password')}
+              {renderField('refCode', t('auth.register.refCode'), Gift, t('auth.register.refPlaceholder'), 'text', 'off')}
 
               <TurnstileWidget ref={turnstileRef} onToken={setTurnstileToken} />
 
               <Button type="submit" size="lg" disabled={loading} className="mt-1 w-full text-[16px] font-medium">
-                {loading ? 'Creating account…' : 'Create account'}
+                {loading ? t('auth.register.submitting') : t('auth.register.submit')}
                 {!loading && <ArrowRight size={18} />}
               </Button>
             </form>
@@ -235,7 +238,7 @@ function Register() {
             <>
               <div className="my-6 flex items-center gap-3 text-[13px] text-ink-tertiary">
                 <span className="h-px flex-1 bg-surface-border" />
-                or
+                {t('auth.or')}
                 <span className="h-px flex-1 bg-surface-border" />
               </div>
               <GoogleSignInButton text="signup_with" disabled={loading} onCredential={onGoogle} />
@@ -243,9 +246,9 @@ function Register() {
           )}
 
           <p className="mt-6 hidden text-center text-[14.5px] text-ink-secondary lg:block">
-            Already have an account?{' '}
+            {t('auth.register.haveAccount')}{' '}
             <Link to={PATHS.LOGIN} className="font-semibold text-primary-600 hover:underline dark:text-primary-400">
-              Sign in
+              {t('auth.register.signIn')}
             </Link>
           </p>
         </>

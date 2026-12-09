@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import { ChevronLeft, ChevronRight } from '@/components/icons';
 import React, { useState } from 'react';
 import {
@@ -150,7 +151,7 @@ export function Pagination({
               : [...pageSizeOptions, activeSize].sort((a, b) => Number(a) - Number(b))
             ).map((o) => (
               <SelectItem key={String(o)} value={String(o)}>
-                {o} / page
+                {i18n.t('common.perPage', { size: o })}
               </SelectItem>
             ))}
           </SelectContent>

@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { X } from '@/components/icons';
 import type { ProductModifiers, ProductVariant } from 'shared';
 import CopyButton from '../common/CopyButton';
@@ -27,6 +28,7 @@ const sizeRank = (s?: string) => {
 };
 
 const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPrices, optionNames, modifiers }) => {
+  const { t } = useTranslation();
   const names = (optionNames ?? []).map((n) => n.toLowerCase());
   const colorIdx = names.indexOf('color');
   const sizeIdx = names.indexOf('size');
@@ -35,7 +37,7 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
   const printSides = modifiers?.printSide ?? [];
   const priceCols = printSides.length
     ? printSides.map((p) => ({ label: p.name, delta: p.priceDelta ?? 0 }))
-    : [{ label: 'Price', delta: 0 }];
+    : [{ label: t('product.variantTable.price'), delta: 0 }];
 
   const rows = useMemo(
     () =>
@@ -85,11 +87,11 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary">Product Variants</h3>
-          <p className="mt-1 text-[13px] text-ink-tertiary">Variant SKU dùng để import đơn hàng.</p>
+          <h3 className="text-2xl font-bold tracking-[-0.02em] text-ink-primary">{t('product.variantTable.title')}</h3>
+          <p className="mt-1 text-[13px] text-ink-tertiary">{t('product.variantTable.subtitle')}</p>
         </div>
         <span className="rounded-full bg-primary-500/10 px-3 py-1 text-[13px] font-semibold text-primary-700 dark:text-primary-400">
-          {hasFilter ? `${filtered.length} / ${rows.length}` : rows.length} variants
+          {hasFilter ? `${filtered.length} / ${t('product.variants', { count: rows.length })}` : t('product.variants', { count: rows.length })}
         </span>
       </div>
 
@@ -98,7 +100,7 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
         <div className="mb-4 flex flex-col gap-3 rounded-2xl bg-surface-subtle p-4">
           {showSizeFilter && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 w-12 text-[12px] font-bold uppercase tracking-wider text-ink-tertiary">Size</span>
+              <span className="mr-1 w-12 text-[12px] font-bold uppercase tracking-wider text-ink-tertiary">{t('product.size')}</span>
               {uniqueSizes.map((s) => {
                 const active = sizeSel.has(s);
                 return (
@@ -120,7 +122,7 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
           )}
           {showColorFilter && (
             <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 w-12 text-[12px] font-bold uppercase tracking-wider text-ink-tertiary">Color</span>
+              <span className="mr-1 w-12 text-[12px] font-bold uppercase tracking-wider text-ink-tertiary">{t('product.color')}</span>
               {uniqueColors.map((c) => {
                 const active = colorSel.has(c);
                 return (
@@ -153,7 +155,7 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
               }}
               className="inline-flex w-fit cursor-pointer items-center gap-1 text-[12px] font-semibold text-ink-tertiary transition-colors hover:text-primary-600"
             >
-              <X size={13} /> Clear filters
+              <X size={13} /> {t('product.variantTable.clearFilters')}
             </button>
           )}
         </div>
@@ -164,15 +166,15 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
         <table className="w-full min-w-[680px] border-collapse text-left">
           <thead>
             <tr className="bg-surface-subtle text-[12px] font-semibold uppercase tracking-wider text-ink-tertiary">
-              <th className="px-5 py-3.5">Variant SKU</th>
-              {sizeIdx >= 0 && <th className="px-5 py-3.5">Size</th>}
-              {colorIdx >= 0 && <th className="px-5 py-3.5">Color</th>}
+              <th className="px-5 py-3.5">{t('product.variantTable.sku')}</th>
+              {sizeIdx >= 0 && <th className="px-5 py-3.5">{t('product.size')}</th>}
+              {colorIdx >= 0 && <th className="px-5 py-3.5">{t('product.color')}</th>}
               {priceCols.map((c) => (
                 <th key={c.label} className="px-5 py-3.5 text-right">
                   {c.label}
                 </th>
               ))}
-              <th className="px-5 py-3.5 text-right">Stock</th>
+              <th className="px-5 py-3.5 text-right">{t('product.variantTable.stock')}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-surface-border">
@@ -212,7 +214,7 @@ const ProductVariants: React.FC<ProductVariantsProps> = ({ variants, resolvedPri
               <tr>
                 <td colSpan={2 + (sizeIdx >= 0 ? 1 : 0) + (colorIdx >= 0 ? 1 : 0) + priceCols.length}
                   className="px-5 py-10 text-center text-[13px] text-ink-tertiary">
-                  Không có variant khớp bộ lọc.
+                  {t('product.variantTable.noMatch')}
                 </td>
               </tr>
             )}

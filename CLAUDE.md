@@ -116,6 +116,7 @@ packages/
 - shadcn/ui + Radix primitives (`src/components/ui/`) — KHÔNG còn Ant Design (đã gỡ hoàn toàn 08/2026)
 - Compat layer (`src/components/compat/`) — component mô phỏng API antd trên nền shadcn/Radix/TanStack; phần lớn code cũ import từ đây. Code MỚI: ưu tiên dùng shadcn trực tiếp; dùng compat khi cần API kiểu antd (Table, Select, DatePicker, Upload...)
 - Tailwind CSS (layout, spacing, custom styles)
+- i18next + react-i18next (đa ngôn ngữ EN/VI): chữ hiển thị mới dùng `t('key')`, thêm key vào cả `src/i18n/locales/en/<khu-vực>.json` và `vi/<khu-vực>.json`; lỗi zod ghi key i18n (chi tiết `Design_System.md` §4a)
 - Zustand (state management)
 - React Router v6 (lazy loading routes)
 - Lucide React (icons)
@@ -337,6 +338,7 @@ export class UserRepository extends DatabaseRepositoryAbstract<UserEntity, UserD
 
 ### Error Handling
 - Throw custom exceptions: `BadRequestException`, `NotFoundException`, etc.
+- Câu lỗi mới mà seller/staff thấy trên web: thêm bản dịch vào `apps/web/src/i18n/apiErrors/vi.json` (câu tiếng Anh) hoặc `en.json` (câu tiếng Việt) — web dịch lỗi API theo từ điển này (`Design_System.md` §4a).
 - Global filters tự handle response format.
 - KHÔNG try-catch trong controller — để NestJS exception filters xử lý.
 

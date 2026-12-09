@@ -1,0 +1,114 @@
+{
+  "title": "Đơn hàng",
+  "summary": "<b>{{orders}}</b> đơn · <b>{{items}}</b> item · <b>{{quantity}}</b> sản phẩm",
+  "importTrackings": "Import tracking",
+  "createOrder": "Tạo đơn",
+  "allOrders": "Tất cả đơn",
+  "pasteOrderIds": "Dán mã đơn…",
+  "pasteTrackings": "Dán tracking…",
+  "pasteOrderIdsHint": "Dán mã đơn — nhiều mã thì cách bằng dấu phẩy hoặc xuống dòng",
+  "pasteTrackingsHint": "Dán tracking — nhiều mã thì cách bằng dấu phẩy hoặc xuống dòng",
+  "allUsers": "Tất cả user",
+  "filterByUser": "Lọc theo user",
+  "externalId": "Mã đơn (External ID)",
+  "trackingNumber": "Mã tracking",
+  "chip": {
+    "externalId": "Mã đơn",
+    "tracking": "Tracking",
+    "product": "Sản phẩm",
+    "user": "User",
+    "bulkOrders": "Nhiều đơn",
+    "bulkTrackings": "Nhiều tracking",
+    "ids": "{{count}} mã",
+    "numbers": "{{count}} mã"
+  },
+  "product": "Sản phẩm",
+  "col": {
+    "order": "Đơn",
+    "mockup": "Mockup / Design",
+    "status": "Trạng thái",
+    "updated": "Cập nhật",
+    "total": "Tổng"
+  },
+  "openDetail": "Mở chi tiết đơn",
+  "noImage": "Không có ảnh",
+  "mockupTag": "Mockup",
+  "unpaid": "Chưa thanh toán",
+  "trackShipment": "Theo dõi vận chuyển",
+  "rowActions": "Thao tác",
+  "action": {
+    "editAddress": "Sửa địa chỉ giao hàng",
+    "updateTracking": "Cập nhật tracking",
+    "sellerNote": "Ghi chú seller"
+  },
+  "bulk": {
+    "selected": "đã chọn",
+    "deselectAll": "Bỏ chọn tất cả",
+    "cancel": "Huỷ đơn",
+    "makePayment": "Thanh toán",
+    "moreActions": "Thao tác khác"
+  },
+  "cancelModal": {
+    "title": "Huỷ đơn",
+    "body": "Bạn chắc chắn muốn huỷ các đơn này?"
+  },
+  "balanceModal": {
+    "title": "Số dư không đủ",
+    "body": "Số dư ví không đủ để thanh toán các đơn đã chọn. Vui lòng nạp thêm tiền để tiếp tục.",
+    "balance": "Số dư ví của bạn",
+    "total": "Tổng tiền:"
+  },
+  "toast": {
+    "cancelSuccess": "Đã huỷ đơn",
+    "trackingUpdated": "Đã cập nhật tracking",
+    "sellerNoteUpdated": "Đã cập nhật ghi chú seller",
+    "refreshed": "Đã làm mới đơn"
+  },
+  "note": {
+    "seller": "ghi chú seller",
+    "system": "ghi chú hệ thống",
+    "add": "Thêm {{label}}",
+    "edit": "Sửa {{label}}"
+  },
+  "refreshTracking": "Làm mới tracking",
+  "empty": "Không có đơn hàng",
+  "mobile": {
+    "total": "Tổng:",
+    "qty": "SL:",
+    "track": "Tracking:"
+  },
+  "detail": {
+    "created": "Tạo lúc",
+    "updated": "Cập nhật",
+    "status": "Trạng thái",
+    "payment": "Thanh toán",
+    "paid": "Đã thanh toán",
+    "unpaid": "Chưa thanh toán",
+    "no": "Chưa",
+    "items": "Item",
+    "total": "Tổng",
+    "products": "Sản phẩm",
+    "qty": "SL {{n}}",
+    "extra": "Phụ phí {{v}}",
+    "expedited": "Giao nhanh {{v}}",
+    "note": "Ghi chú: {{v}}",
+    "providerSku": "SKU nhà cung cấp: {{v}}",
+    "front": "Mặt trước",
+    "back": "Mặt sau",
+    "left": "Tay trái",
+    "right": "Tay phải",
+    "mockup": "Mockup",
+    "subTotal": "Tạm tính ({{n}} item)",
+    "labelFee": "Phí label",
+    "shippingFee": "Phí vận chuyển",
+    "extraItemFee": "Phí item thêm",
+    "expeditedFee": "Phí giao nhanh",
+    "info": "Thông tin đơn",
+    "shippingType": "Loại vận chuyển",
+    "shippingMethod": "Phương thức vận chuyển",
+    "sellerNote": "Ghi chú seller",
+    "shippingInfo": "Thông tin giao hàng",
+    "label": "Label",
+    "history": "Lịch sử"
+  }
+}

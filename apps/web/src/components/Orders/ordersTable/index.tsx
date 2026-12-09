@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button, Tag, Tooltip, Modal, Dropdown, Table } from '@/components/compat';
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -18,6 +19,7 @@ import {
 import { RefreshCw } from '@/components/icons';
 import { AxiosError } from 'axios';
 import { CONFIG } from '@/constants';
+import { translateApiError } from '@/i18n/apiError';
 import { PATHS } from '@/constants/paths';
 import OrderDetailDrawer from '@/pages/orders/allOrders/OrderDetailDrawer';
 import { UniqueItemFullAttribute, formatDate, formatDateOnly, handleAxiosError } from '@/utils/index';
@@ -286,6 +288,7 @@ export default function OrderTable({
   reload: () => void;
 }) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const location = useLocation();
   const isMobile = useIsMobile();
   const [dataFormDefault, setDataFormDefault] = useState<any>({});
@@ -471,7 +474,7 @@ export default function OrderTable({
     if (record) {
       try {
         await RepositoryRemote.order.cancelOrders(dataSubmit);
-        toast.success('Cancel orders success !');
+        toast.success(t('orders.toast.cancelSuccess'));
         setIsModalCancelOrderOpen(false);
         setRefund(false);
         reload();
@@ -632,10 +635,10 @@ export default function OrderTable({
           : item,
       );
       setOrderDataTable(newTableData);
-      toast.success('Refresh single order succeed!');
+      toast.success(t('orders.toast.refreshed'));
     } catch (error) {
       if (error instanceof AxiosError) {
-        toast.error(error.response?.data.message);
+        toast.error(translateApiError(error.response?.data.message ?? error.message));
       }
     }
   };
@@ -647,7 +650,7 @@ export default function OrderTable({
 
   const columns = [
     {
-      title: 'Order',
+      title: t('orders.col.order'),
       dataIndex: 'code',
       key: 'code',
       align: 'left',
@@ -679,13 +682,13 @@ export default function OrderTable({
             <button
               type="button"
               onClick={openDetail}
-              aria-label="Open order detail"
+              aria-label={t('orders.openDetail')}
               className="flex h-[72px] w-[72px] shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-[14px] border-0 bg-surface-subtle p-0"
             >
               {heroImg ? (
                 <img src={heroImg} alt="" className="h-full w-full object-cover" />
               ) : (
-                <span className="text-[11px] text-ink-tertiary">No image</span>
+                <span className="text-[11px] text-ink-tertiary">{t('orders.noImage')}</span>
               )}
             </button>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -760,7 +763,7 @@ export default function OrderTable({
       },
     },
     {
-      title: 'Mockup / Design',
+      title: t('orders.col.mockup'),
       dataIndex: 'lineItems',
       key: 'media',
       width: 210,
@@ -880,7 +883,7 @@ export default function OrderTable({
       },
     },
     {
-      title: 'Status',
+      title: t('orders.col.status'),
       dataIndex: 'status',
       key: 'status',
       width: 190,
@@ -897,7 +900,7 @@ export default function OrderTable({
       ),
     },
     {
-      title: 'Updated',
+      title: t('orders.col.updated'),
       dataIndex: 'updatedAt',
       key: 'updatedAt',
       width: 130,
@@ -919,7 +922,7 @@ export default function OrderTable({
       },
     },
     {
-      title: 'Total',
+      title: t('orders.col.total'),
       dataIndex: 'total',
       key: 'total',
       align: 'right',
@@ -975,7 +978,7 @@ export default function OrderTable({
               placement="bottom"
               onOpenChange={() => setRecordAction(record)}
             >
-              <button type="button" aria-label="Row actions" className="inline-flex items-center justify-center rounded-md p-1.5 text-ink-secondary hover:bg-accent hover:text-ink-primary focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
+              <button type="button" aria-label={t('orders.rowActions')} className="inline-flex items-center justify-center rounded-md p-1.5 text-ink-secondary hover:bg-accent hover:text-ink-primary focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50">
                 <EllipsisVertical size={16} />
               </button>
             </Dropdown>
@@ -1079,7 +1082,7 @@ export default function OrderTable({
         // },
         {
           key: '3',
-          label: <span onClick={() => handleChangeShippingAddress(recordAction)}>Edit Shipping Address</span>,
+          label: <span onClick={() => handleChangeShippingAddress(recordAction)}>{t('orders.action.editAddress')}</span>,
         },
       ]
       : []),
@@ -1089,7 +1092,7 @@ export default function OrderTable({
           key: '4',
           label: (
             <p onClick={() => handleDropdownAction('updateTracking')} className="cursor-pointer">
-              Update Tracking
+              {t('orders.action.updateTracking')}
             </p>
           ),
         },
@@ -1101,7 +1104,7 @@ export default function OrderTable({
           key: 'seller-note',
           label: (
             <p onClick={() => handleDropdownAction('seller-note', recordAction)} className="cursor-pointer">
-              Seller note
+              {t('orders.action.sellerNote')}
             </p>
           ),
         },
@@ -1160,7 +1163,7 @@ export default function OrderTable({
 
     try {
       await RepositoryRemote.order.updateSellerNote(recordAction._id, dataSubmit);
-      toast.success('Update seller note success!');
+      toast.success(t('orders.toast.sellerNoteUpdated'));
       setOpenEditSellerNoteModal(false);
       reload();
     } catch (error) {
@@ -1263,13 +1266,13 @@ export default function OrderTable({
                       {orderSelected.length}
                     </span>
                     <div className="leading-tight">
-                      <p className="text-[13px] font-semibold text-white">selected</p>
+                      <p className="text-[13px] font-semibold text-white">{t('orders.bulk.selected')}</p>
                       <p className="text-[11px] font-medium text-white/60">${selectedTotal}</p>
                     </div>
                     {isAdmin && (
                       <button
                         type="button"
-                        aria-label="Deselect all"
+                        aria-label={t('orders.bulk.deselectAll')}
                         onClick={() => setOrderSelected([])}
                         className="ml-0.5 grid h-7 w-7 shrink-0 cursor-pointer place-items-center rounded-lg text-ink-tertiary transition-colors hover:bg-surface-subtle hover:text-ink-primary"
                       >
@@ -1290,7 +1293,7 @@ export default function OrderTable({
                             setRefund(false);
                           }}
                         >
-                          Cancel
+                          {t('orders.bulk.cancel')}
                         </Button>
                         {isAdmin && (
                           <Button icon={<CopyPlus size={15} />} onClick={handleDuplicateProduct}>
@@ -1298,7 +1301,7 @@ export default function OrderTable({
                           </Button>
                         )}
                         <Button type="primary" icon={<CreditCard size={15} />} onClick={() => handleMakePayment()}>
-                          Make payment
+                          {t('orders.bulk.makePayment')}
                         </Button>
                         {isAdmin && (
                           <Button
@@ -1325,7 +1328,7 @@ export default function OrderTable({
                         )}
                         {isAdmin && (
                           <Dropdown menu={{ items }} placement="top">
-                            <Button aria-label="More actions" icon={<EllipsisVertical size={16} />} />
+                            <Button aria-label={t('orders.bulk.moreActions')} icon={<EllipsisVertical size={16} />} />
                           </Dropdown>
                         )}
                       </div>
@@ -1372,12 +1375,12 @@ export default function OrderTable({
 
       {isModalCancelOrderOpen ? (
         <Modal
-          title="Cancel Orders"
+          title={t('orders.cancelModal.title')}
           open={isModalCancelOrderOpen}
           onOk={cancelOrdersSelected}
           onCancel={() => setIsModalCancelOrderOpen(false)}
         >
-          <p className="mb-4">Are you sure you want to cancel these orders?</p>
+          <p className="mb-4">{t('orders.cancelModal.body')}</p>
           <Table
             scroll={{ x: 400 }}
             columns={columnsConfirm as ColumnType<any>[]}
@@ -1392,21 +1395,18 @@ export default function OrderTable({
 
       {isModalBalanceOpen ? (
         <Modal
-          title="Insufficient Balance"
+          title={t('orders.balanceModal.title')}
           open={isModalBalanceOpen}
           onOk={handleInsufficientBalance}
           onCancel={() => setIsModalBalanceOpen(false)}
         >
-          <p className="mb-4">
-            The balance in your Wallet is insufficient to cover payment for selected orders. To proceed, please
-            topping up your account.
-          </p>
+          <p className="mb-4">{t('orders.balanceModal.body')}</p>
           <div className="mb-6 border border-solid border-[rgb(234,236,240)] rounded-md pt-[20px] px-[12px] pb-[12px]">
-            <p>Your Wallet’s Balance</p>
+            <p>{t('orders.balanceModal.balance')}</p>
             {profile && <strong className="text-[20px]">${profile?.balance.toFixed(2)}</strong>}
           </div>
           <p className="mb-10 flex flex-wrap items-center justify-between">
-            <span>Total amount:</span>
+            <span>{t('orders.balanceModal.total')}</span>
             <span>${orderSelected.reduce((acc, item) => acc + item.total, 0)}</span>
           </p>
         </Modal>

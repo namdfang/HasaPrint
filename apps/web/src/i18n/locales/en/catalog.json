@@ -1,0 +1,38 @@
+{
+  "exportAll": "Export all",
+  "exportFiltered": "Export filtered",
+  "newProduct": "New product",
+  "heroBadge": "HasaPrint catalog",
+  "heroTitle": "Find the right product to sell",
+  "heroSubtitle": "<b>{{total}}</b> production-ready products with clear base pricing.",
+  "searchPlaceholder": "Search products by name or code…",
+  "searchLabel": "Search products",
+  "popular": "Popular:",
+  "allProducts": "All products",
+  "browseTitle": "Browse the catalog",
+  "browseDesc": "Every active product available for production, with pricing resolved for your account.",
+  "allOf": "All {{name}}",
+  "filterTitle": "Filter catalog",
+  "filterSubtitle": "Browse by product family",
+  "categories": "Categories",
+  "collapse": "Collapse {{name}}",
+  "expand": "Expand {{name}}",
+  "resetFilters": "Reset all filters",
+  "productsFound": "<b>{{total}}</b> products found",
+  "visibility": {
+    "all": "All",
+    "hidden": "Hidden",
+    "visible": "Visible"
+  },
+  "sortBy": "Sort by",
+  "sort": {
+    "updated": "Recently updated",
+    "newest": "Newest",
+    "priceAsc": "Price: low to high",
+    "priceDesc": "Price: high to low",
+    "nameAsc": "Name: A–Z"
+  },
+  "emptyTitle": "No products found",
+  "emptyDesc": "Try a different category or search term to see more of the catalog.",
+  "deleteSuccess": "Delete product success!"
+}

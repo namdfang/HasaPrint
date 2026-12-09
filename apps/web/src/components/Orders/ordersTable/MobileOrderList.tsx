@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Spin, Tag, Empty, Pagination } from '@/components/compat';
 import { ImagePeek } from '@/components/ui/ImagePeek';
 import type { TablePaginationConfig } from '@/components/compat';
@@ -42,11 +43,12 @@ const MobileOrderList: React.FC<MobileOrderListProps> = ({
   onChange,
   onOpenDetail,
 }) => {
+  const { t } = useTranslation();
   if (!loading && orders.length === 0) {
     return (
       <Empty
         image={<Package size={48} className="text-ink-tertiary/50 mx-auto" />}
-        description={<span className="text-ink-tertiary">Không có đơn hàng</span>}
+        description={<span className="text-ink-tertiary">{t('orders.empty')}</span>}
         className="py-12"
       />
     );
@@ -132,23 +134,23 @@ const MobileOrderList: React.FC<MobileOrderListProps> = ({
                       color={STATUS_COLOR[order.status as OrderStatus] || 'default'}
                       className="m-0 shrink-0 text-xs"
                     >
-                      {order.status}
+                      {t(`orderStatus.${order.status}`, { defaultValue: order.status })}
                     </Tag>
                   </div>
 
                   <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[12px]">
                     <div>
-                      <span className="text-ink-tertiary">Total:</span>{' '}
+                      <span className="text-ink-tertiary">{t('orders.mobile.total')}</span>{' '}
                       <span className="font-semibold tabular-nums text-ink-primary">
                         ${order.total?.toFixed(2)}
                       </span>
                     </div>
                     <div>
-                      <span className="text-ink-tertiary">Qty:</span>{' '}
+                      <span className="text-ink-tertiary">{t('orders.mobile.qty')}</span>{' '}
                       <span className="font-semibold tabular-nums text-ink-primary">{totalQuantity}</span>
                     </div>
                     <div className="col-span-2 truncate">
-                      <span className="text-ink-tertiary">Track:</span>{' '}
+                      <span className="text-ink-tertiary">{t('orders.mobile.track')}</span>{' '}
                       <span className="font-mono text-[11px] text-ink-secondary">
                         {order.tracking?.trackingNumber || '—'}
                       </span>

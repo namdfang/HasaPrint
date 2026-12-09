@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { User } from 'shared';
@@ -16,10 +17,11 @@ interface LoginInfo {
 /** Lưu token + profile sau login (mật khẩu, Google, xác thực email) rồi vào app. */
 export function useCompleteLogin() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { setProfile, setToken, setTokenExpiredAt } = useAuthStore();
 
   const completeLogin = useCallback(
-    (loginInfo?: LoginInfo, message = 'Welcome to HasaPrint') => {
+    (loginInfo?: LoginInfo, message = t('auth.welcome')) => {
       if (!loginInfo?.accessToken) return;
       setToken(loginInfo.accessToken);
       setTokenExpiredAt(Date.now() + 24 * 60 * 60 * 1000);
@@ -27,7 +29,7 @@ export function useCompleteLogin() {
       navigate(PATHS.HOME);
       toast.success(message);
     },
-    [navigate, setProfile, setToken, setTokenExpiredAt],
+    [navigate, setProfile, setToken, setTokenExpiredAt, t],
   );
 
   const loginWithGoogle = useCallback(

@@ -1,3 +1,4 @@
+import i18n from '@/i18n';
 import {
   flexRender,
   getCoreRowModel,
@@ -301,7 +302,7 @@ function FilterDropdown({
               onConfirm(null);
             }}
           >
-            Reset
+            {i18n.t('common.reset')}
           </button>
           <Button
             type="primary"
@@ -311,7 +312,7 @@ function FilterDropdown({
               setOpen(false);
             }}
           >
-            OK
+            {i18n.t('common.ok')}
           </Button>
         </div>
       </PopoverContent>
@@ -771,7 +772,7 @@ export function Table<T extends Record<string, any> = any>({
             ) : table.getRowModel().rows.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={totalColSpan} className="text-center text-ink-tertiary">
-                  {locale?.emptyText ?? <EmptyState title="No data" className="py-10" />}
+                  {locale?.emptyText ?? <EmptyState title={i18n.t('common.noData')} className="py-10" />}
                 </TableCell>
               </TableRow>
             ) : (

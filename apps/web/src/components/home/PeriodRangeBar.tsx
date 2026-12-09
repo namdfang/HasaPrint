@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import dayjs, { type Dayjs } from 'dayjs';
 import { CalendarClock } from '@/components/icons';
 import type { DateRange } from 'react-day-picker';
@@ -14,24 +15,24 @@ export interface PeriodPreset {
 }
 
 const DEFAULT_PRESETS: PeriodPreset[] = [
-  { label: 'Today', value: () => [dayjs().startOf('day'), dayjs().endOf('day')] },
+  { label: 'period.today', value: () => [dayjs().startOf('day'), dayjs().endOf('day')] },
   {
-    label: 'Yesterday',
+    label: 'period.yesterday',
     value: () => [dayjs().subtract(1, 'day').startOf('day'), dayjs().subtract(1, 'day').endOf('day')],
   },
-  { label: 'This week', value: () => [dayjs().startOf('week'), dayjs().endOf('week')] },
+  { label: 'period.thisWeek', value: () => [dayjs().startOf('week'), dayjs().endOf('week')] },
   {
-    label: 'Last week',
+    label: 'period.lastWeek',
     value: () => [dayjs().subtract(1, 'week').startOf('week'), dayjs().subtract(1, 'week').endOf('week')],
   },
-  { label: 'This month', value: () => [dayjs().startOf('month'), dayjs().endOf('month')] },
+  { label: 'period.thisMonth', value: () => [dayjs().startOf('month'), dayjs().endOf('month')] },
   {
-    label: 'Last month',
+    label: 'period.lastMonth',
     value: () => [dayjs().subtract(1, 'month').startOf('month'), dayjs().subtract(1, 'month').endOf('month')],
   },
-  { label: 'This year', value: () => [dayjs().startOf('year'), dayjs().endOf('year')] },
+  { label: 'period.thisYear', value: () => [dayjs().startOf('year'), dayjs().endOf('year')] },
   {
-    label: 'Last year',
+    label: 'period.lastYear',
     value: () => [dayjs().subtract(1, 'year').startOf('year'), dayjs().subtract(1, 'year').endOf('year')],
   },
 ];
@@ -44,6 +45,9 @@ interface PeriodRangeBarProps {
 }
 
 export function PeriodRangeBar({ from, to, onChange, presets = DEFAULT_PRESETS }: PeriodRangeBarProps) {
+  const { t, i18n } = useTranslation();
+  // label preset có thể là key i18n (preset mặc định) hoặc chữ thường (preset truyền vào)
+  const presetText = (label?: string) => (label && i18n.exists(label) ? t(label) : label);
   const [open, setOpen] = React.useState(false);
   const [draft, setDraft] = React.useState<DateRange | undefined>(undefined);
 
@@ -93,7 +97,7 @@ export function PeriodRangeBar({ from, to, onChange, presets = DEFAULT_PRESETS }
                   : 'bg-transparent text-ink-secondary hover:text-ink-primary',
               )}
             >
-              {preset.label}
+              {presetText(preset.label)}
             </button>
           );
         })}
@@ -106,7 +110,7 @@ export function PeriodRangeBar({ from, to, onChange, presets = DEFAULT_PRESETS }
             className={cn(
               'flex h-9 w-fit shrink-0 cursor-pointer items-center gap-2 rounded-full border-0 px-4 text-[13px] tabular-nums outline-none transition-colors',
               'focus-visible:ring-[3px] focus-visible:ring-ring/50',
-              activeLabel
+              presetText(activeLabel)
                 ? 'bg-surface-raised text-ink-secondary shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)] hover:text-ink-primary dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,0.12)]'
                 : 'bg-primary-600 text-white hover:bg-primary-500',
             )}

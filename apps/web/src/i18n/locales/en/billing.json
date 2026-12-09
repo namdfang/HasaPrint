@@ -1,0 +1,144 @@
+{
+  "status": {
+    "pending": "Pending review",
+    "processing": "Processing",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "failed": "Failed"
+  },
+  "range": {
+    "d7": "Last 7 days",
+    "d30": "Last 30 days",
+    "d90": "Last 90 days",
+    "all": "All time"
+  },
+  "topup": {
+    "title": "Top-up",
+    "subtitle": "Add funds to your wallet and track every request.",
+    "howTo": "How to top up",
+    "step1": {
+      "title": "Make a payment",
+      "text": "Send USD to one of the accounts below."
+    },
+    "step2": {
+      "title": "Submit a request",
+      "text": "Enter the amount and transaction ID, and upload your payment screenshot."
+    },
+    "step3": {
+      "title": "Wait for approval",
+      "text": "We review within about 2 hours. Your balance updates automatically."
+    },
+    "searchPh": "Search transaction ID",
+    "allStatuses": "All statuses",
+    "requests_one": "{{count}} request",
+    "requests_other": "{{count}} requests",
+    "newTopup": "New top-up",
+    "currentBalance": "Current balance",
+    "totalTopup": "Total topped up",
+    "col": {
+      "date": "Top-up date",
+      "txId": "Transaction ID",
+      "method": "Method",
+      "amount": "Amount",
+      "status": "Status",
+      "note": "Note",
+      "proof": "Proof"
+    },
+    "credit": "Credit",
+    "viewImage": "View image",
+    "empty": "No top-up requests yet",
+    "emptyHint": "Send a payment, then submit a request with your screenshot.",
+    "zero": "0 requests",
+    "proofTitle": "Payment proof",
+    "approved": "Top-up approved.",
+    "rejected": "Top-up rejected."
+  },
+  "newTopup": {
+    "accountCopied": "{{name}} account copied",
+    "copied": "Copied",
+    "copy": "Copy",
+    "v": {
+      "amount": "Please enter an amount",
+      "min": "Minimum amount is ${{minTopup}}",
+      "max": "Maximum amount is $99,999.99",
+      "txId": "Please enter the transaction ID"
+    },
+    "proofType": "Only JPG, PNG or WEBP images are accepted",
+    "proofSize": "Image must be {{mb}}MB or smaller",
+    "proofRequired": "Please upload a screenshot of your payment",
+    "submitted": "Top-up request submitted. We will review it shortly.",
+    "back": "Top-up requests",
+    "title": "New top-up",
+    "subtitle": "Send the payment first, then tell us about it here.",
+    "formTitle": "Submit top-up request",
+    "paymentDetails": "Payment details",
+    "paidWith": "Paid with",
+    "amount": "Amount",
+    "txId": "Transaction ID",
+    "txIdPh": "PingPong transaction ID",
+    "date": "Top-up date",
+    "dateHint": "Recorded automatically by the system.",
+    "note": "Note",
+    "notePh": "e.g. Paid from shop account abc@email.com",
+    "paymentProof": "Payment proof",
+    "proofImage": "Proof image",
+    "replace": "Replace",
+    "removeImage": "Remove image",
+    "drop": "Drop your payment screenshot here",
+    "dropHint": "or click to browse · JPG, PNG, WEBP · max {{mb}}MB",
+    "preview": "Balance preview",
+    "current": "Current balance",
+    "topupAmount": "Top-up amount",
+    "after": "After approval",
+    "sendTo": "Send your payment to",
+    "before": "Before you submit",
+    "tip1": "Make sure the payment has already been sent.",
+    "tip2": "Upload a clear screenshot showing the amount and the transaction ID.",
+    "tip3": "Requests are usually reviewed within 2 hours.",
+    "tip4": "Your balance updates automatically once approved.",
+    "submitting": "Submitting…",
+    "submit": "Submit request"
+  },
+  "tx": {
+    "activity": {
+      "Topup": "Top-up",
+      "DirectTopup": "Top-up",
+      "CreditTopup": "Credit added",
+      "Charge": "Order charged",
+      "Refund": "Order refunded",
+      "PartiallyRefund": "Partial refund",
+      "Withdraw": "Withdrawal"
+    },
+    "reason": {
+      "Topup": "Approved top-up request",
+      "DirectTopup": "Direct top-up",
+      "CreditTopup": "Balance credited by HasaPrint",
+      "Charge": "Order payment",
+      "Refund": "Order refund",
+      "PartiallyRefund": "Partial order refund",
+      "Withdraw": "Balance withdrawn"
+    },
+    "nothingToExport": "Nothing to export.",
+    "title": "Transactions",
+    "subtitle": "Balance credits, debits, refunds and order activity.",
+    "activityTitle": "Balance activity",
+    "activityHint": "Every credit, debit and order adjustment on your account",
+    "balance": "Balance",
+    "searchPh": "Customer order ID or transaction ID",
+    "export": "Export Excel",
+    "col": {
+      "date": "Date",
+      "activity": "Activity",
+      "reference": "Reference",
+      "reason": "Reason",
+      "user": "User",
+      "amount": "Amount",
+      "balanceAfter": "Balance after"
+    },
+    "noMatch": "No matching transactions",
+    "empty": "No balance activity yet",
+    "noMatchHint": "Try another order or transaction ID.",
+    "emptyHint": "Top-ups, order charges and refunds will appear here.",
+    "zero": "0 transactions"
+  }
+}

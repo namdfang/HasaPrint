@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { ArrowUpRight, Clock, FilePenLine, Layers, Trash2 } from '@/components/icons';
 import { Status, type Product } from 'shared';
@@ -14,8 +15,6 @@ interface ProductGalleryCardProps {
 }
 
 const money = (n?: number | null) => (n == null ? '—' : `$${Number(n).toFixed(2)}`);
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 /** Cờ Mỹ (SVG — emoji cờ không hiển thị trên Windows). */
 function UsFlag() {
@@ -38,6 +37,7 @@ export default function ProductGalleryCard({
   onEdit,
   onDelete,
 }: ProductGalleryCardProps) {
+  const { t } = useTranslation();
   const detailPath = `/product/${product._id}/${encodeURIComponent(
     product.title.toLocaleLowerCase().replace(/\s/g, '-'),
   )}`;
@@ -54,7 +54,7 @@ export default function ProductGalleryCard({
     colorCount?: number;
     sizeCount?: number;
   };
-  const optionSummary = [colorCount > 1 && plural(colorCount, 'color'), sizeCount > 0 && plural(sizeCount, 'size')]
+  const optionSummary = [colorCount > 1 && t('product.colors', { count: colorCount }), sizeCount > 0 && t('product.sizes', { count: sizeCount })]
     .filter(Boolean)
     .join(' · ');
   const categoryName = product.category?.name;
@@ -77,20 +77,20 @@ export default function ProductGalleryCard({
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 ease-apple group-hover:scale-[1.04]"
             onError={(e) => {
-              const t = e.target as HTMLImageElement;
-              t.onerror = null;
-              t.src = CONFIG.DEFAULT_IMAGE;
+              const img = e.target as HTMLImageElement;
+              img.onerror = null;
+              img.src = CONFIG.DEFAULT_IMAGE;
             }}
           />
           <div className="absolute left-3 top-3 flex gap-1">
             {product.status !== Status.Active && (
               <span className="rounded-full bg-[#FF3B30]/12 px-2 py-0.5 text-[11px] font-semibold text-[#D70015] dark:text-[#FF6961]">
-                Inactive
+                {t('product.card.inactive')}
               </span>
             )}
             {product.isHidden && (
               <span className="rounded-full bg-black/[0.06] px-2 py-0.5 text-[11px] font-semibold text-ink-secondary dark:bg-white/[0.12]">
-                Hidden
+                {t('product.card.hidden')}
               </span>
             )}
           </div>
@@ -107,7 +107,7 @@ export default function ProductGalleryCard({
               </span>
             ) : null}
             <span
-              title="Fulfilled in the US"
+              title={t('product.card.fulfilledUs')}
               className="inline-flex items-center gap-1.5 rounded-full bg-white/85 px-2 py-0.5 text-[11px] font-medium text-ink-primary backdrop-blur-sm dark:bg-black/50"
             >
               <UsFlag />
@@ -117,20 +117,20 @@ export default function ProductGalleryCard({
         </Link>
           {isAdmin && (
             <div className="pointer-events-none absolute bottom-3 right-3 flex gap-1.5 opacity-0 transition-all duration-300 group-hover:pointer-events-auto group-hover:opacity-100">
-              <Tooltip title="Edit" placement="top">
+              <Tooltip title={t('product.card.edit')} placement="top">
                 <button
                   type="button"
-                  aria-label="Edit product"
+                  aria-label={t('product.card.editProduct')}
                   onClick={() => onEdit?.(product)}
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/90 text-ink-secondary shadow-pop backdrop-blur transition-colors hover:text-primary-600 dark:bg-black/60"
                 >
                   <FilePenLine size={15} />
                 </button>
               </Tooltip>
-              <Tooltip title="Delete" placement="top">
+              <Tooltip title={t('product.card.delete')} placement="top">
                 <button
                   type="button"
-                  aria-label="Delete product"
+                  aria-label={t('product.card.deleteProduct')}
                   onClick={() => onDelete?.(product)}
                   className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 bg-white/90 text-[#D70015] shadow-pop backdrop-blur transition-colors hover:bg-[#FF3B30] hover:text-white dark:bg-black/60"
                 >
@@ -156,7 +156,7 @@ export default function ProductGalleryCard({
           </Tooltip>
 
           <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5 text-ink-primary">
-            <span className="text-[12px] text-ink-tertiary">From</span>
+            <span className="text-[12px] text-ink-tertiary">{t('product.card.from')}</span>
             <span className="text-[19px] font-bold tabular-nums tracking-[-0.01em]">{money(min)}</span>
           </p>
 
@@ -165,7 +165,7 @@ export default function ProductGalleryCard({
             {variantCount != null && variantCount > 0 && (
               <span className="inline-flex shrink-0 items-center gap-1">
                 <Layers size={12} />
-                {variantCount} {variantCount === 1 ? 'variation' : 'variations'}
+                {t('product.variations', { count: variantCount })}
               </span>
             )}
           </div>

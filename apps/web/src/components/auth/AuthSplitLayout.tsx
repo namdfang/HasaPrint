@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { WELCOME_DISCOUNT_AMOUNT, WELCOME_DISCOUNT_ORDERS } from 'shared';
 
@@ -8,6 +9,8 @@ import { ArrowRight, Check, Eye, EyeOff, type LucideIcon } from '@/components/ic
 import { Input } from '@/components/ui/input';
 
 import { PATHS } from '@/constants/paths';
+
+import { LanguageSwitcher } from '@/components/shell/LanguageSwitcher';
 
 import Logo from '@/assets/images/hasaprint-logo.svg';
 import LogoDark from '@/assets/images/hasaprint-logo-dark.svg';
@@ -26,24 +29,23 @@ interface AuthSplitLayoutProps {
   children: React.ReactNode;
 }
 
-const HIGHLIGHTS = [
-  { value: '24–48h', label: 'production' },
-  { value: '3–7 days', label: 'US shipping' },
-  { value: '$0', label: 'minimums' },
-];
-
-const POINTS = [
-  'Sync TikTok Shop, Amazon, Etsy and eBay orders',
-  'Printed, checked and packed in the US',
-  `$${WELCOME_DISCOUNT_AMOUNT} off each of your first ${WELCOME_DISCOUNT_ORDERS} orders`,
-];
-
 /** Khung trang đăng nhập / đăng ký: trái là form, phải (≥ lg) là tấm nền gradient thương hiệu. */
 export function AuthSplitLayout({ mode, title, subtitle, stepKey, children }: AuthSplitLayoutProps) {
+  const { t } = useTranslation();
   const isLogin = mode === 'login';
   const swap = isLogin
-    ? { to: PATHS.REGISTER, title: 'No account yet?', desc: 'Sign up free in a minute — no card required.' }
-    : { to: PATHS.LOGIN, title: 'Already have an account?', desc: 'Sign in to your HasaPrint workspace.' };
+    ? { to: PATHS.REGISTER, title: t('auth.swapToRegisterTitle'), desc: t('auth.swapToRegisterDesc') }
+    : { to: PATHS.LOGIN, title: t('auth.swapToLoginTitle'), desc: t('auth.swapToLoginDesc') };
+  const highlights = [
+    { value: t('auth.hlProductionValue'), label: t('auth.hlProduction') },
+    { value: t('auth.hlShippingValue'), label: t('auth.hlShipping') },
+    { value: '$0', label: t('auth.hlMinimums') },
+  ];
+  const points = [
+    t('auth.pointSync'),
+    t('auth.pointPrinted'),
+    t('auth.pointDiscount', { amount: WELCOME_DISCOUNT_AMOUNT, orders: WELCOME_DISCOUNT_ORDERS }),
+  ];
 
   return (
     <div className="flex min-h-screen bg-surface-raised">
@@ -54,12 +56,15 @@ export function AuthSplitLayout({ mode, title, subtitle, stepKey, children }: Au
             <img src={Logo} alt="HasaPrint" className="h-10 w-auto select-none dark:hidden" />
             <img src={LogoDark} alt="HasaPrint" className="hidden h-10 w-auto select-none dark:block" />
           </Link>
-          <Link
-            to={PATHS.CATALOG}
-            className="text-[14px] font-medium text-ink-secondary transition-colors hover:text-primary-600"
-          >
-            Browse products
-          </Link>
+          <div className="flex items-center gap-3">
+            <Link
+              to={PATHS.CATALOG}
+              className="text-[14px] font-medium text-ink-secondary transition-colors hover:text-primary-600"
+            >
+              {t('auth.browseProducts')}
+            </Link>
+            <LanguageSwitcher />
+          </div>
         </div>
 
         <div className="flex flex-1 items-center justify-center py-10">
@@ -92,7 +97,7 @@ export function AuthSplitLayout({ mode, title, subtitle, stepKey, children }: Au
         </div>
 
         <p className="text-center text-[12px] text-ink-tertiary lg:text-left">
-          © {new Date().getFullYear()} HasaPrint. All rights reserved.
+          {t('auth.rights', { year: new Date().getFullYear() })}
         </p>
       </div>
 
@@ -112,20 +117,20 @@ export function AuthSplitLayout({ mode, title, subtitle, stepKey, children }: Au
         <div className="relative max-w-[520px]">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-sky-300" />
-            For print-on-demand sellers
+            {t('auth.panelBadge')}
           </span>
           <h2 className="mt-5 text-[38px] font-bold leading-[1.08] tracking-[-0.03em] xl:text-[44px]">
-            Sell POD in the US —
+            {t('auth.panelTitle1')}
             <br />
-            leave fulfillment to HasaPrint.
+            {t('auth.panelTitle2')}
           </h2>
           <p className="mt-4 text-[16px] leading-relaxed text-white/80">
-            Connect your store, upload your designs and we print, pack and ship every order from inside the US.
+            {t('auth.panelDesc')}
           </p>
 
           {isLogin ? (
             <div className="mt-9 flex gap-10">
-              {HIGHLIGHTS.map((h) => (
+              {highlights.map((h) => (
                 <div key={h.label}>
                   <p className="text-[26px] font-bold tracking-[-0.02em]">{h.value}</p>
                   <p className="mt-0.5 text-[13px] text-white/70">{h.label}</p>
@@ -134,7 +139,7 @@ export function AuthSplitLayout({ mode, title, subtitle, stepKey, children }: Au
             </div>
           ) : (
             <ul className="mt-8 space-y-3.5">
-              {POINTS.map((pt) => (
+              {points.map((pt) => (
                 <li key={pt} className="flex items-center gap-3 text-[15px]">
                   <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white/20">
                     <Check size={13} weight="bold" />
@@ -171,6 +176,7 @@ interface AuthInputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 export const AuthInput = React.forwardRef<HTMLInputElement, AuthInputProps>(
   ({ icon: Icon, type, className, ...props }, ref) => {
     const [show, setShow] = useState(false);
+    const { t } = useTranslation();
     const isPassword = type === 'password';
 
     return (
@@ -186,7 +192,7 @@ export const AuthInput = React.forwardRef<HTMLInputElement, AuthInputProps>(
           <button
             type="button"
             onClick={() => setShow((v) => !v)}
-            aria-label={show ? 'Hide password' : 'Show password'}
+            aria-label={show ? t('auth.hidePassword') : t('auth.showPassword')}
             className="absolute right-2 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-ink-tertiary transition-colors hover:text-ink-primary"
           >
             {show ? <EyeOff size={17} /> : <Eye size={17} />}

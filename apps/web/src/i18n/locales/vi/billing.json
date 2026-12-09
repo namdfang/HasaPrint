@@ -1,0 +1,144 @@
+{
+  "status": {
+    "pending": "Chờ duyệt",
+    "processing": "Đang xử lý",
+    "approved": "Đã duyệt",
+    "rejected": "Bị từ chối",
+    "failed": "Thất bại"
+  },
+  "range": {
+    "d7": "7 ngày qua",
+    "d30": "30 ngày qua",
+    "d90": "90 ngày qua",
+    "all": "Toàn bộ"
+  },
+  "topup": {
+    "title": "Nạp tiền",
+    "subtitle": "Nạp tiền vào ví và theo dõi từng yêu cầu.",
+    "howTo": "Cách nạp tiền",
+    "step1": {
+      "title": "Chuyển tiền",
+      "text": "Chuyển USD tới một trong các tài khoản bên dưới."
+    },
+    "step2": {
+      "title": "Gửi yêu cầu",
+      "text": "Nhập số tiền, mã giao dịch và tải ảnh chụp màn hình thanh toán."
+    },
+    "step3": {
+      "title": "Chờ duyệt",
+      "text": "Chúng tôi duyệt trong khoảng 2 giờ. Số dư tự cập nhật."
+    },
+    "searchPh": "Tìm mã giao dịch",
+    "allStatuses": "Tất cả trạng thái",
+    "requests_one": "{{count}} yêu cầu",
+    "requests_other": "{{count}} yêu cầu",
+    "newTopup": "Nạp tiền mới",
+    "currentBalance": "Số dư hiện tại",
+    "totalTopup": "Tổng đã nạp",
+    "col": {
+      "date": "Ngày nạp",
+      "txId": "Mã giao dịch",
+      "method": "Phương thức",
+      "amount": "Số tiền",
+      "status": "Trạng thái",
+      "note": "Ghi chú",
+      "proof": "Chứng từ"
+    },
+    "credit": "Credit",
+    "viewImage": "Xem ảnh",
+    "empty": "Chưa có yêu cầu nạp tiền",
+    "emptyHint": "Chuyển tiền xong, gửi yêu cầu kèm ảnh chụp màn hình.",
+    "zero": "0 yêu cầu",
+    "proofTitle": "Chứng từ thanh toán",
+    "approved": "Đã duyệt yêu cầu nạp.",
+    "rejected": "Đã từ chối yêu cầu nạp."
+  },
+  "newTopup": {
+    "accountCopied": "Đã copy tài khoản {{name}}",
+    "copied": "Đã copy",
+    "copy": "Copy",
+    "v": {
+      "amount": "Vui lòng nhập số tiền",
+      "min": "Số tiền tối thiểu là ${{minTopup}}",
+      "max": "Số tiền tối đa là $99,999.99",
+      "txId": "Vui lòng nhập mã giao dịch"
+    },
+    "proofType": "Chỉ nhận ảnh JPG, PNG hoặc WEBP",
+    "proofSize": "Ảnh tối đa {{mb}}MB",
+    "proofRequired": "Vui lòng tải ảnh chụp màn hình thanh toán",
+    "submitted": "Đã gửi yêu cầu nạp tiền. Chúng tôi sẽ duyệt sớm.",
+    "back": "Yêu cầu nạp tiền",
+    "title": "Nạp tiền mới",
+    "subtitle": "Chuyển tiền trước, sau đó báo cho chúng tôi tại đây.",
+    "formTitle": "Gửi yêu cầu nạp tiền",
+    "paymentDetails": "Thông tin thanh toán",
+    "paidWith": "Thanh toán qua",
+    "amount": "Số tiền",
+    "txId": "Mã giao dịch",
+    "txIdPh": "Mã giao dịch PingPong",
+    "date": "Ngày nạp",
+    "dateHint": "Hệ thống tự ghi nhận.",
+    "note": "Ghi chú",
+    "notePh": "vd: Chuyển từ tài khoản shop abc@email.com",
+    "paymentProof": "Chứng từ thanh toán",
+    "proofImage": "Ảnh chứng từ",
+    "replace": "Đổi ảnh",
+    "removeImage": "Xoá ảnh",
+    "drop": "Kéo thả ảnh chụp thanh toán vào đây",
+    "dropHint": "hoặc bấm để chọn · JPG, PNG, WEBP · tối đa {{mb}}MB",
+    "preview": "Xem trước số dư",
+    "current": "Số dư hiện tại",
+    "topupAmount": "Số tiền nạp",
+    "after": "Sau khi duyệt",
+    "sendTo": "Chuyển tiền tới",
+    "before": "Trước khi gửi",
+    "tip1": "Đảm bảo bạn đã chuyển tiền xong.",
+    "tip2": "Tải ảnh chụp rõ, thấy được số tiền và mã giao dịch.",
+    "tip3": "Yêu cầu thường được duyệt trong vòng 2 giờ.",
+    "tip4": "Số dư tự cập nhật sau khi duyệt.",
+    "submitting": "Đang gửi…",
+    "submit": "Gửi yêu cầu"
+  },
+  "tx": {
+    "activity": {
+      "Topup": "Nạp tiền",
+      "DirectTopup": "Nạp tiền",
+      "CreditTopup": "Cộng credit",
+      "Charge": "Trừ tiền đơn",
+      "Refund": "Hoàn tiền đơn",
+      "PartiallyRefund": "Hoàn tiền một phần",
+      "Withdraw": "Rút tiền"
+    },
+    "reason": {
+      "Topup": "Yêu cầu nạp tiền đã duyệt",
+      "DirectTopup": "Nạp trực tiếp",
+      "CreditTopup": "HasaPrint cộng vào số dư",
+      "Charge": "Thanh toán đơn",
+      "Refund": "Hoàn tiền đơn",
+      "PartiallyRefund": "Hoàn tiền đơn một phần",
+      "Withdraw": "Rút số dư"
+    },
+    "nothingToExport": "Không có gì để xuất.",
+    "title": "Giao dịch",
+    "subtitle": "Cộng, trừ số dư, hoàn tiền và hoạt động đơn hàng.",
+    "activityTitle": "Biến động số dư",
+    "activityHint": "Mọi khoản cộng, trừ và điều chỉnh đơn trên tài khoản của bạn",
+    "balance": "Số dư",
+    "searchPh": "Mã đơn của khách hoặc mã giao dịch",
+    "export": "Xuất Excel",
+    "col": {
+      "date": "Ngày",
+      "activity": "Hoạt động",
+      "reference": "Tham chiếu",
+      "reason": "Lý do",
+      "user": "User",
+      "amount": "Số tiền",
+      "balanceAfter": "Số dư sau"
+    },
+    "noMatch": "Không có giao dịch khớp",
+    "empty": "Chưa có biến động số dư",
+    "noMatchHint": "Thử mã đơn hoặc mã giao dịch khác.",
+    "emptyHint": "Các khoản nạp, trừ tiền đơn và hoàn tiền sẽ hiện ở đây.",
+    "zero": "0 giao dịch"
+  }
+}

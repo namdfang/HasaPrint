@@ -1,3 +1,4 @@
+import { Trans, useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button, Checkbox, Drawer, Dropdown, Select, Input, Tabs, InputNumber } from '@/components/compat';
 /* eslint-disable react/no-unstable-nested-components */
@@ -67,6 +68,7 @@ export type ExportableOrder = Record<keyof typeof ORDER_EXPORT_HEADERS, unknown>
 };
 
 export default function AllOrders() {
+  const { t } = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -384,19 +386,19 @@ export default function AllOrders() {
   const statusItems = [
     {
       key: '',
-      label: tabLabel('All orders', orderStatistic?.total || 0),
+      label: tabLabel(t('orders.allOrders'), orderStatistic?.total || 0),
     },
     {
       key: OrderStatus.Pending,
-      label: tabLabel('Pending', orderStatistic?.Pending || 0),
+      label: tabLabel(t('orderStatus.Pending'), orderStatistic?.Pending || 0),
     },
     {
       key: OrderStatus.Processing,
-      label: tabLabel('Processing', orderStatistic?.Processing || 0),
+      label: tabLabel(t('orderStatus.Processing'), orderStatistic?.Processing || 0),
     },
     {
       key: OrderStatus.InProduction,
-      label: tabLabel('In production', orderStatistic?.InProduction || 0),
+      label: tabLabel(t('orderStatus.InProduction'), orderStatistic?.InProduction || 0),
     },
     // ...(!import.meta.env.VITE_PROD
     //   ? [
@@ -424,11 +426,11 @@ export default function AllOrders() {
     //   : []),
     {
       key: OrderStatus.InTransit,
-      label: tabLabel('In Transit', orderStatistic?.InTransit || 0),
+      label: tabLabel(t('orderStatus.InTransit'), orderStatistic?.InTransit || 0),
     },
     {
       key: OrderStatus.Delivered,
-      label: tabLabel('Delivered', orderStatistic?.Delivered || 0),
+      label: tabLabel(t('orderStatus.Delivered'), orderStatistic?.Delivered || 0),
     },
     // {
     //   key: OrderStatus.TrackingHold,
@@ -440,11 +442,11 @@ export default function AllOrders() {
     // },
     {
       key: OrderStatus.Canceled,
-      label: tabLabel('Canceled', orderStatistic?.Canceled || 0),
+      label: tabLabel(t('orderStatus.Canceled'), orderStatistic?.Canceled || 0),
     },
     {
       key: OrderStatus.Refunded,
-      label: tabLabel('Refunded', orderStatistic?.Refunded || 0),
+      label: tabLabel(t('orderStatus.Refunded'), orderStatistic?.Refunded || 0),
     },
     // {
     //   key: 'Archived',
@@ -786,12 +788,12 @@ export default function AllOrders() {
   const bulkTrackingCount = trackingNumberIn.split(',').filter(Boolean).length;
 
   const appliedFilters = [
-    externalId ? { key: 'externalId', label: 'External ID', value: externalId } : null,
-    trackingNumber ? { key: 'trackingNumber', label: 'Tracking', value: trackingNumber } : null,
-    productId ? { key: 'productId', label: 'Product', value: productId } : null,
-    email ? { key: 'email', label: 'User', value: email } : null,
-    bulkOrderCount > 0 ? { key: 'externalIds', label: 'Bulk orders', value: `${bulkOrderCount} IDs` } : null,
-    bulkTrackingCount > 0 ? { key: 'trackingNumberIn', label: 'Bulk trackings', value: `${bulkTrackingCount} numbers` } : null,
+    externalId ? { key: 'externalId', label: t('orders.chip.externalId'), value: externalId } : null,
+    trackingNumber ? { key: 'trackingNumber', label: t('orders.chip.tracking'), value: trackingNumber } : null,
+    productId ? { key: 'productId', label: t('orders.chip.product'), value: productId } : null,
+    email ? { key: 'email', label: t('orders.chip.user'), value: email } : null,
+    bulkOrderCount > 0 ? { key: 'externalIds', label: t('orders.chip.bulkOrders'), value: t('orders.chip.ids', { count: bulkOrderCount }) } : null,
+    bulkTrackingCount > 0 ? { key: 'trackingNumberIn', label: t('orders.chip.bulkTrackings'), value: t('orders.chip.numbers', { count: bulkTrackingCount }) } : null,
     missingBaseCost ? { key: 'missingBaseCost', label: 'Basecost', value: 'Thiếu' } : null,
     designIncomplete7d ? { key: 'designIncomplete7d', label: 'Design', value: 'Chưa đủ (7 ngày)' } : null,
   ].filter(Boolean) as { key: string; label: string; value: string }[];
@@ -822,7 +824,7 @@ export default function AllOrders() {
     <div className="flex flex-col gap-3">
       <div className="md:hidden">
         <Button icon={<Filter size={16} />} onClick={() => setFilterDrawerOpen(true)} className="w-full">
-          Filters {activeFilterCount > 0 && `(${activeFilterCount})`}
+          {t('common.filters')} {activeFilterCount > 0 && `(${activeFilterCount})`}
         </Button>
       </div>
 
@@ -830,7 +832,7 @@ export default function AllOrders() {
         <Input
           allowClear
           prefix={<Hash size={15} className="text-ink-tertiary" />}
-          placeholder="Paste order ID(s)…"
+          placeholder={t('orders.pasteOrderIds')}
           value={externalIdInput}
           onChange={(e) => setExternalIdInput(e.target.value)}
           onPaste={(e) => {
@@ -847,7 +849,7 @@ export default function AllOrders() {
         <Input
           allowClear
           prefix={<Truck size={15} className="text-ink-tertiary" />}
-          placeholder="Paste tracking(s)…"
+          placeholder={t('orders.pasteTrackings')}
           value={trackingInput}
           onChange={(e) => setTrackingInput(e.target.value)}
           onPaste={(e) => {
@@ -874,7 +876,7 @@ export default function AllOrders() {
             filterOption={(input, option) =>
               option ? option.label.toLowerCase().includes(input.toLowerCase()) : true
             }
-            placeholder="All users"
+            placeholder={t('orders.allUsers')}
             value={email || undefined}
             onChange={(value) => handleChangeEmail(value || '')}
             className="w-[220px] rounded-full"
@@ -884,7 +886,7 @@ export default function AllOrders() {
         <Button type="primary" onClick={handleSearchNow} className="rounded-full">
           <div className="flex items-center gap-1.5">
             <Search size={16} />
-            Search
+            {t('common.search')}
           </div>
         </Button>
 
@@ -955,7 +957,7 @@ export default function AllOrders() {
             onClick={clearAllFilters}
             className="rounded-sm border-0 bg-transparent text-[12px] font-medium text-primary-600 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-primary-400"
           >
-            Clear all
+            {t('common.clearAll')}
           </button>
         </div>
       )}
@@ -964,12 +966,18 @@ export default function AllOrders() {
 
   return (
     <PageShell
-      title="Orders"
+      title={t('orders.title')}
       description={
         <span className="tabular-nums">
-          <strong className="font-semibold text-ink-primary">{numberFmt.format(total || 0)}</strong> orders ·{' '}
-          <strong className="font-semibold text-ink-primary">{numberFmt.format(orderStatistic?.totalItem || 0)}</strong> items ·{' '}
-          <strong className="font-semibold text-ink-primary">{numberFmt.format(orderStatistic?.totalQuantity || 0)}</strong> quantity
+          <Trans
+            i18nKey="orders.summary"
+            values={{
+              orders: numberFmt.format(total || 0),
+              items: numberFmt.format(orderStatistic?.totalItem || 0),
+              quantity: numberFmt.format(orderStatistic?.totalQuantity || 0),
+            }}
+            components={{ b: <strong className="font-semibold text-ink-primary" /> }}
+          />
         </span>
       }
       actions={
@@ -978,7 +986,7 @@ export default function AllOrders() {
             <Button onClick={() => navigate(PATHS.IMPORT_ORDER_TRACKING)}>
               <div className="flex items-center gap-1">
                 <FileUp size={16} />
-                Import Trackings
+                {t('orders.importTrackings')}
               </div>
             </Button>
           )}
@@ -986,7 +994,7 @@ export default function AllOrders() {
             <Button type="primary" onClick={() => navigate('/orders/import')}>
               <div className="flex items-center gap-1.5">
                 <PlusCircle size={16} />
-                Create order
+                {t('orders.createOrder')}
               </div>
             </Button>
           )}
@@ -1024,7 +1032,7 @@ export default function AllOrders() {
 
       {/* Mobile filters drawer */}
       <Drawer
-        title="Filters"
+        title={t('common.filters')}
         placement="right"
         open={filterDrawerOpen}
         onClose={() => setFilterDrawerOpen(false)}
@@ -1032,16 +1040,16 @@ export default function AllOrders() {
         styles={{ body: { padding: 16 } }}
         extra={
           <Button type="primary" onClick={() => setFilterDrawerOpen(false)}>
-            Apply
+            {t('common.apply')}
           </Button>
         }
       >
         <div className="flex flex-col gap-3">
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">External ID</label>
+            <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">{t('orders.externalId')}</label>
             <Input
               allowClear
-              placeholder="Paste ID(s) — phẩy/xuống dòng cho nhiều"
+              placeholder={t('orders.pasteOrderIdsHint')}
               value={externalIdInput}
               onChange={(e) => setExternalIdInput(e.target.value)}
               onPaste={(e) => {
@@ -1056,10 +1064,10 @@ export default function AllOrders() {
           </div>
 
           <div>
-            <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">Tracking Number</label>
+            <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">{t('orders.trackingNumber')}</label>
             <Input
               allowClear
-              placeholder="Paste tracking(s) — phẩy/xuống dòng cho nhiều"
+              placeholder={t('orders.pasteTrackingsHint')}
               value={trackingInput}
               onChange={(e) => setTrackingInput(e.target.value)}
               onPaste={(e) => {
@@ -1075,7 +1083,7 @@ export default function AllOrders() {
 
           {(profile?.role?.name === RoleType.Admin || profile?.role?.name === RoleType.SuperAdmin) && (
             <div>
-              <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">Filter by user</label>
+              <label className="mb-1 block text-[12px] font-medium text-ink-tertiary">{t('orders.filterByUser')}</label>
               <Select
                 allowClear
                 showSearch
@@ -1086,7 +1094,7 @@ export default function AllOrders() {
                 filterOption={(input, option) =>
                   option ? option.label.toLowerCase().includes(input.toLowerCase()) : true
                 }
-                placeholder="Filter by user"
+                placeholder={t('orders.filterByUser')}
                 value={email || undefined}
                 onChange={(value) => handleChangeEmail(value || '')}
                 className="w-full rounded-full"

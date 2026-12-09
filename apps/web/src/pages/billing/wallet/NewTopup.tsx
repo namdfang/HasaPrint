@@ -2,6 +2,7 @@
 // chứng từ (upload ImageType.TopupImage → imageId), xem trước số dư sau duyệt, tài khoản nhận tiền.
 import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -50,12 +51,13 @@ export const TOPUP_ACCOUNTS: { type: TopupType; name: string; account: string; l
 ];
 
 export function PaymentAccountCard({ name, account, logo }: { name: string; account: string; logo: React.ReactNode }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(account);
       setCopied(true);
-      toast.success(`${name} account copied`);
+      toast.success(t('billing.newTopup.accountCopied', { name }));
       setTimeout(() => setCopied(false), 1600);
     } catch (error) {
       handleAxiosError(error);
@@ -77,7 +79,7 @@ export function PaymentAccountCard({ name, account, logo }: { name: string; acco
         )}
       >
         {copied ? <Check size={13} /> : <Copy size={13} />}
-        {copied ? 'Copied' : 'Copy'}
+        {copied ? t('billing.newTopup.copied') : t('billing.newTopup.copy')}
       </button>
     </div>
   );
@@ -92,10 +94,10 @@ const PROOF_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const schema = z.object({
   amount: z.coerce
-    .number({ invalid_type_error: 'Please enter an amount' })
-    .min(MIN_TOPUP_AMOUNT, `Minimum amount is $${MIN_TOPUP_AMOUNT}`)
-    .max(99999.99, 'Maximum amount is $99,999.99'),
-  transactionId: z.string().trim().min(1, 'Please enter the transaction ID').max(100),
+    .number({ invalid_type_error: 'billing.newTopup.v.amount' })
+    .min(MIN_TOPUP_AMOUNT, 'billing.newTopup.v.min')
+    .max(99999.99, 'billing.newTopup.v.max'),
+  transactionId: z.string().trim().min(1, 'billing.newTopup.v.txId').max(100),
   sellerNote: z.string().max(500).optional(),
 });
 type FormValues = z.infer<typeof schema>;
@@ -117,6 +119,7 @@ const card = 'rounded-[20px] border border-black/[0.06] bg-surface-raised shadow
 
 export default function NewTopup() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { profile } = useAuthStore();
   const balance = profile?.balance ?? 0;
   const fileRef = useRef<HTMLInputElement>(null);
@@ -136,11 +139,11 @@ export default function NewTopup() {
   const pickFile = (file?: File) => {
     if (!file) return;
     if (!PROOF_TYPES.includes(file.type)) {
-      setProofError('Only JPG, PNG or WEBP images are accepted');
+      setProofError(t('billing.newTopup.proofType'));
       return;
     }
     if (file.size > MAX_PROOF_MB * 1024 * 1024) {
-      setProofError(`Image must be ${MAX_PROOF_MB}MB or smaller`);
+      setProofError(t('billing.newTopup.proofSize', { mb: MAX_PROOF_MB }));
       return;
     }
     if (proof) URL.revokeObjectURL(proof.preview);
@@ -156,7 +159,7 @@ export default function NewTopup() {
 
   const onSubmit = async (values: FormValues) => {
     if (!proof) {
-      setProofError('Please upload a screenshot of your payment');
+      setProofError(t('billing.newTopup.proofRequired'));
       return;
     }
     setSubmitting(true);
@@ -174,7 +177,7 @@ export default function NewTopup() {
         topupType: method,
         imageId,
       });
-      toast.success('Top-up request submitted. We will review it shortly.');
+      toast.success(t('billing.newTopup.submitted'));
       navigate(PATHS.TOPUPS);
     } catch (error) {
       handleAxiosError(error);
@@ -184,7 +187,7 @@ export default function NewTopup() {
   };
 
   const onInvalid = () => {
-    if (!proof) setProofError('Please upload a screenshot of your payment');
+    if (!proof) setProofError(t('billing.newTopup.proofRequired'));
   };
 
   return (
@@ -194,27 +197,27 @@ export default function NewTopup() {
         onClick={() => navigate(PATHS.TOPUPS)}
         className="mb-3 flex cursor-pointer items-center gap-1.5 text-[13px] font-medium text-ink-secondary transition-colors hover:text-primary-600"
       >
-        <ArrowLeft size={15} /> Top-up requests
+        <ArrowLeft size={15} /> {t('billing.newTopup.back')}
       </button>
-      <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">New top-up</h1>
-      <p className="mt-2 text-[17px] text-ink-secondary">Send the payment first, then tell us about it here.</p>
+      <h1 className="text-[32px] font-bold leading-[1.1] tracking-[-0.025em] text-ink-primary sm:text-[40px]">{t('billing.newTopup.title')}</h1>
+      <p className="mt-2 text-[17px] text-ink-secondary">{t('billing.newTopup.subtitle')}</p>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} autoComplete="off" className="mt-8 space-y-4">
           <div className={cn(card, 'overflow-hidden')}>
             <div className="flex items-center gap-2.5 bg-gradient-to-r from-[#0071E3] to-[#2997FF] px-6 py-3.5 text-white">
               <Send size={17} />
-              <p className="text-[15px] font-semibold">Submit top-up request</p>
+              <p className="text-[15px] font-semibold">{t('billing.newTopup.formTitle')}</p>
             </div>
 
             <div className="grid gap-8 p-6 lg:grid-cols-2">
               {/* ---------- Payment details ---------- */}
               <div className="space-y-5">
-                <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">Payment details</p>
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">{t('billing.newTopup.paymentDetails')}</p>
 
                 <div>
                   <FieldLabel icon={<Hash size={14} />} required>
-                    Paid with
+                    {t('billing.newTopup.paidWith')}
                   </FieldLabel>
                   <div className="flex flex-wrap gap-2">
                     {TOPUP_ACCOUNTS.map((a) => (
@@ -242,7 +245,7 @@ export default function NewTopup() {
                   render={({ field }) => (
                     <FormItem>
                       <FieldLabel icon={<DollarSign size={14} />} required>
-                        Amount
+                        {t('billing.newTopup.amount')}
                       </FieldLabel>
                       <FormControl>
                         <div className="relative">
@@ -285,10 +288,10 @@ export default function NewTopup() {
                   render={({ field }) => (
                     <FormItem>
                       <FieldLabel icon={<Hash size={14} />} required>
-                        Transaction ID
+                        {t('billing.newTopup.txId')}
                       </FieldLabel>
                       <FormControl>
-                        <Input placeholder="PingPong transaction ID" className="h-11 rounded-xl font-mono" {...field} />
+                        <Input placeholder={t('billing.newTopup.txIdPh')} className="h-11 rounded-xl font-mono" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -296,11 +299,11 @@ export default function NewTopup() {
                 />
 
                 <div>
-                  <FieldLabel icon={<CalendarClock size={14} />}>Top-up date</FieldLabel>
+                  <FieldLabel icon={<CalendarClock size={14} />}>{t('billing.newTopup.date')}</FieldLabel>
                   <div className="flex h-11 items-center rounded-xl bg-black/[0.035] px-3.5 text-[14px] text-ink-secondary">
-                    {dayjs().format('MMMM D, YYYY')}
+                    {dayjs().format(t('fmt.date'))}
                   </div>
-                  <p className="mt-1.5 text-[12px] text-ink-tertiary">Recorded automatically by the system.</p>
+                  <p className="mt-1.5 text-[12px] text-ink-tertiary">{t('billing.newTopup.dateHint')}</p>
                 </div>
 
                 <FormField
@@ -308,9 +311,9 @@ export default function NewTopup() {
                   name="sellerNote"
                   render={({ field }) => (
                     <FormItem>
-                      <FieldLabel icon={<MessageSquare size={14} />}>Note</FieldLabel>
+                      <FieldLabel icon={<MessageSquare size={14} />}>{t('billing.newTopup.note')}</FieldLabel>
                       <FormControl>
-                        <Textarea rows={3} placeholder="e.g. Paid from shop account abc@email.com" className="rounded-xl" {...field} />
+                        <Textarea rows={3} placeholder={t('billing.newTopup.notePh')} className="rounded-xl" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -320,11 +323,11 @@ export default function NewTopup() {
 
               {/* ---------- Payment proof ---------- */}
               <div className="space-y-5">
-                <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">Payment proof</p>
+                <p className="text-[11.5px] font-semibold uppercase tracking-[0.08em] text-ink-tertiary">{t('billing.newTopup.paymentProof')}</p>
 
                 <div>
                   <FieldLabel icon={<ImagePlus size={14} />} required>
-                    Proof image
+                    {t('billing.newTopup.proofImage')}
                   </FieldLabel>
                   <input
                     ref={fileRef}
@@ -335,14 +338,14 @@ export default function NewTopup() {
                   />
                   {proof ? (
                     <div className="group relative overflow-hidden rounded-2xl border border-black/[0.08] bg-black/[0.02]">
-                      <img src={proof.preview} alt="Payment proof" className="max-h-[280px] w-full object-contain" />
+                      <img src={proof.preview} alt={t('billing.newTopup.paymentProof')} className="max-h-[280px] w-full object-contain" />
                       <div className="flex items-center gap-2 border-t border-black/[0.06] bg-surface-raised px-3.5 py-2.5 text-[12.5px]">
                         <Check size={14} className="text-[#248A3D]" />
                         <span className="min-w-0 flex-1 truncate text-ink-secondary">{proof.file.name}</span>
                         <button type="button" onClick={() => fileRef.current?.click()} className="cursor-pointer font-medium text-primary-600 hover:underline">
-                          Replace
+                          {t('billing.newTopup.replace')}
                         </button>
-                        <button type="button" onClick={clearProof} className="cursor-pointer text-ink-tertiary hover:text-[#FF3B30]" aria-label="Remove image">
+                        <button type="button" onClick={clearProof} className="cursor-pointer text-ink-tertiary hover:text-[#FF3B30]" aria-label={t('billing.newTopup.removeImage')}>
                           <X size={15} />
                         </button>
                       </div>
@@ -373,33 +376,33 @@ export default function NewTopup() {
                       <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary-50 text-primary-600">
                         <ImagePlus size={20} />
                       </span>
-                      <span className="text-[14px] font-medium text-ink-primary">Drop your payment screenshot here</span>
-                      <span className="text-[12px] text-ink-tertiary">or click to browse · JPG, PNG, WEBP · max {MAX_PROOF_MB}MB</span>
+                      <span className="text-[14px] font-medium text-ink-primary">{t('billing.newTopup.drop')}</span>
+                      <span className="text-[12px] text-ink-tertiary">{t('billing.newTopup.dropHint', { mb: MAX_PROOF_MB })}</span>
                     </button>
                   )}
                   {proofError && <p className="mt-1.5 text-[12.5px] font-medium text-[#D70015]">{proofError}</p>}
                 </div>
 
                 <div className="rounded-2xl bg-gradient-to-br from-primary-50 to-[#F0F7FF] p-4 ring-1 ring-primary-100">
-                  <p className="text-[13px] font-semibold text-ink-primary">Balance preview</p>
+                  <p className="text-[13px] font-semibold text-ink-primary">{t('billing.newTopup.preview')}</p>
                   <dl className="mt-3 space-y-2 text-[13.5px]">
                     <div className="flex justify-between">
-                      <dt className="text-ink-secondary">Current balance</dt>
+                      <dt className="text-ink-secondary">{t('billing.newTopup.current')}</dt>
                       <dd className={cn('font-semibold tabular-nums', balance < 0 ? 'text-[#D70015]' : 'text-ink-primary')}>{money(balance)}</dd>
                     </div>
                     <div className="flex justify-between">
-                      <dt className="text-ink-secondary">Top-up amount</dt>
+                      <dt className="text-ink-secondary">{t('billing.newTopup.topupAmount')}</dt>
                       <dd className="font-semibold tabular-nums text-[#248A3D]">+{money(amount)}</dd>
                     </div>
                     <div className="flex justify-between border-t border-primary-200/60 pt-2">
-                      <dt className="font-medium text-ink-primary">After approval</dt>
+                      <dt className="font-medium text-ink-primary">{t('billing.newTopup.after')}</dt>
                       <dd className="text-[17px] font-bold tabular-nums text-primary-700">{money(balance + amount)}</dd>
                     </div>
                   </dl>
                 </div>
 
                 <div className="space-y-2">
-                  <p className="text-[12.5px] text-ink-tertiary">Send your payment to</p>
+                  <p className="text-[12.5px] text-ink-tertiary">{t('billing.newTopup.sendTo')}</p>
                   {TOPUP_ACCOUNTS.map((a) => (
                     <PaymentAccountCard key={a.type} name={a.name} account={a.account} logo={a.logo} />
                   ))}
@@ -410,13 +413,13 @@ export default function NewTopup() {
 
           <div className="rounded-[20px] border border-[#FF9F0A]/30 bg-[#FF9F0A]/[0.06] p-5">
             <p className="flex items-center gap-2 text-[14px] font-semibold text-[#B25000]">
-              <AlertTriangle size={16} /> Before you submit
+              <AlertTriangle size={16} /> {t('billing.newTopup.before')}
             </p>
             <ul className="mt-2 list-disc space-y-1 pl-6 text-[13px] text-[#8A4B00]">
-              <li>Make sure the payment has already been sent.</li>
-              <li>Upload a clear screenshot showing the amount and the transaction ID.</li>
-              <li>Requests are usually reviewed within 2 hours.</li>
-              <li>Your balance updates automatically once approved.</li>
+              <li>{t('billing.newTopup.tip1')}</li>
+              <li>{t('billing.newTopup.tip2')}</li>
+              <li>{t('billing.newTopup.tip3')}</li>
+              <li>{t('billing.newTopup.tip4')}</li>
             </ul>
           </div>
 
@@ -426,7 +429,7 @@ export default function NewTopup() {
               onClick={() => navigate(PATHS.TOPUPS)}
               className="flex h-11 cursor-pointer items-center gap-2 rounded-full border border-black/[0.1] bg-surface-raised px-5 text-[14px] font-medium text-ink-primary transition-colors hover:border-black/[0.2]"
             >
-              <X size={15} /> Cancel
+              <X size={15} /> {t('common.cancel')}
             </button>
             <button
               type="submit"
@@ -434,7 +437,7 @@ export default function NewTopup() {
               className="flex h-11 cursor-pointer items-center gap-2 rounded-full bg-primary-600 px-6 text-[14px] font-semibold text-white shadow-[0_6px_20px_-6px_rgba(0,113,227,0.6)] transition-all hover:bg-primary-500 disabled:opacity-60"
             >
               {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-              {submitting ? 'Submitting…' : 'Submit request'}
+              {submitting ? t('billing.newTopup.submitting') : t('billing.newTopup.submit')}
             </button>
           </div>
         </form>

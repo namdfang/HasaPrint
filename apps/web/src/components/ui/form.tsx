@@ -3,6 +3,7 @@
 import * as React from "react"
 import * as LabelPrimitive from "@radix-ui/react-label"
 import { Slot } from "@radix-ui/react-slot"
+import { useTranslation } from "react-i18next"
 import {
   Controller,
   FormProvider,
@@ -147,7 +148,10 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message ?? "") : children
+  // lỗi zod có thể là key i18n (vd "auth.validation.emailRequired") → dịch; câu thường giữ nguyên
+  const { t, i18n } = useTranslation()
+  const raw = error ? String(error?.message ?? "") : ""
+  const body = error ? (raw && i18n.exists(raw) ? t(raw) : raw) : children
 
   if (!body) {
     return null

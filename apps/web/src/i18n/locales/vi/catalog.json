@@ -1,0 +1,38 @@
+{
+  "exportAll": "Xuất tất cả",
+  "exportFiltered": "Xuất theo bộ lọc",
+  "newProduct": "Thêm sản phẩm",
+  "heroBadge": "Danh mục HasaPrint",
+  "heroTitle": "Tìm sản phẩm phù hợp để bán",
+  "heroSubtitle": "<b>{{total}}</b> sản phẩm sẵn sàng sản xuất, giá gốc rõ ràng.",
+  "searchPlaceholder": "Tìm sản phẩm theo tên hoặc mã…",
+  "searchLabel": "Tìm sản phẩm",
+  "popular": "Phổ biến:",
+  "allProducts": "Tất cả sản phẩm",
+  "browseTitle": "Xem danh mục",
+  "browseDesc": "Mọi sản phẩm đang mở bán, giá đã tính theo tài khoản của bạn.",
+  "allOf": "Tất cả {{name}}",
+  "filterTitle": "Lọc danh mục",
+  "filterSubtitle": "Xem theo dòng sản phẩm",
+  "categories": "Danh mục",
+  "collapse": "Thu gọn {{name}}",
+  "expand": "Mở rộng {{name}}",
+  "resetFilters": "Xoá bộ lọc",
+  "productsFound": "Tìm thấy <b>{{total}}</b> sản phẩm",
+  "visibility": {
+    "all": "Tất cả",
+    "hidden": "Đang ẩn",
+    "visible": "Đang hiện"
+  },
+  "sortBy": "Sắp xếp",
+  "sort": {
+    "updated": "Mới cập nhật",
+    "newest": "Mới nhất",
+    "priceAsc": "Giá: thấp đến cao",
+    "priceDesc": "Giá: cao đến thấp",
+    "nameAsc": "Tên: A–Z"
+  },
+  "emptyTitle": "Không tìm thấy sản phẩm",
+  "emptyDesc": "Thử danh mục hoặc từ khoá khác để xem thêm sản phẩm.",
+  "deleteSuccess": "Đã xoá sản phẩm!"
+}

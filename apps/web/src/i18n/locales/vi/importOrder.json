@@ -1,0 +1,89 @@
+{
+  "toast": {
+    "cleared": "Đã xoá toàn bộ dữ liệu đã nhập",
+    "pasteEmpty": "Hãy dán ít nhất một dòng đơn",
+    "noRows": "Không có dòng hợp lệ",
+    "tooMany": "Mỗi lần chỉ nhập tối đa 400 dòng",
+    "success": "Đã import xong"
+  },
+  "step": {
+    "choose": "Chọn cách nhập",
+    "chooseHint": "Upload CSV hoặc dán từ Excel/Sheets",
+    "check": "Kiểm tra & sửa",
+    "checkHint": "Xem preview, sửa dòng lỗi",
+    "import": "Import",
+    "importHint": "Đẩy đơn hợp lệ vào hệ thống"
+  },
+  "title": "Import đơn hàng",
+  "intro": "Nhập đơn hàng theo <b>SKU</b> — Print Side / Type Print / Ship By điền ở cột riêng. Tải file mẫu, điền rồi upload hoặc dán trực tiếp.",
+  "proxy": {
+    "title": "Nhập hộ (tuỳ chọn)",
+    "user": "Nhập hộ cho user...",
+    "date": "Ngày đặt hàng...",
+    "hint": "Để trống = import như bình thường (thuộc về bạn, ngày hôm nay). Giá preview bên dưới đã tính theo đúng bảng giá/group của user được chọn."
+  },
+  "upload": {
+    "title": "Tải file CSV",
+    "sub": "Từ Excel / Google Sheets, xuất ra .csv",
+    "drop": "Kéo thả file vào đây",
+    "dropSub": "hoặc bấm để chọn file từ máy",
+    "choose": "Chọn file"
+  },
+  "paste": {
+    "title": "Dán trực tiếp",
+    "sub": "Copy các dòng rồi dán, không cần lưu file",
+    "from": "Dán từ Excel / Google Sheets",
+    "fromSub": "Copy các dòng đơn (không gồm header)",
+    "open": "Mở ô dán"
+  },
+  "res": {
+    "title": "File mẫu & hướng dẫn",
+    "sub": "Tải template chuẩn, điền theo đúng cột rồi upload/dán lại — tránh sai định dạng.",
+    "download": "Tải template CSV",
+    "online": "Xem mẫu online",
+    "columnOrder": "Thứ tự cột khi dán:"
+  },
+  "loaded": {
+    "rows": "Đã nạp {{n}} dòng",
+    "overLimit": " (vượt 400 dòng — hãy giảm bớt)",
+    "source": "Nguồn:",
+    "csv": "File CSV",
+    "manual": "Dán thủ công",
+    "checkFirst": "Kiểm tra & sửa dòng lỗi trước khi Import",
+    "changeFile": "Đổi file",
+    "pasteAgain": "Dán lại",
+    "template": "Template",
+    "clearTitle": "Xoá toàn bộ dữ liệu đã nhập?",
+    "clearDesc": "Toàn bộ đơn đã upload/dán sẽ bị xoá khỏi bảng preview.",
+    "clearOk": "Xoá",
+    "clearAll": "Xoá hết"
+  },
+  "modal": {
+    "title": "Dán đơn hàng",
+    "sub": "Từ Excel / Google Sheets — mỗi dòng là 1 đơn",
+    "detected": "Phát hiện <b>{{n}}</b> dòng",
+    "empty": "Chưa có dữ liệu",
+    "max": "tối đa 400",
+    "import": "Import",
+    "importN": "Import {{n}} đơn",
+    "rows": "{{n}} dòng",
+    "columnOrder": "Thứ tự cột",
+    "tip": "<b>Không</b> copy dòng header. Cột phân cách bằng Tab hoặc dấu phẩy; ô trống vẫn giữ đúng số cột."
+  },
+  "preview": {
+    "variantMissing": "Variant không tồn tại",
+    "title": "Xem trước & kiểm tra",
+    "hint": "SKU (giá base + size/màu) & modifier lên đầu; cột Total ghim phải = (base + Print Side + Type Print + Ship By) × qty. Ô đỏ = field lỗi; chi tiết lỗi nằm dưới Order ID (cột ghim trái).",
+    "ready": "Sẵn sàng import",
+    "invalidRows": "{{n}} dòng lỗi",
+    "importRows": "Import {{n}} dòng",
+    "orders": "Đơn",
+    "items": "Item",
+    "quantity": "Số lượng",
+    "invalid": "Lỗi",
+    "all": "Tất cả ({{n}})",
+    "errorsOnly": "Chỉ lỗi ({{n}})",
+    "results": "Kết quả import",
+    "result": "Kết quả"
+  }
+}

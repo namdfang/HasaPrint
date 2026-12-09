@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 
+import { useLanguageStore } from '@/store/languageStore';
+
 import { GOOGLE_CLIENT_ID, loadScript } from './authUi';
 
 interface GoogleIdApi {
@@ -24,6 +26,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ text = 'continu
   const ref = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   callbackRef.current = onCredential;
+  const language = useLanguageStore((state) => state.language);
 
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
@@ -43,7 +46,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ text = 'continu
           shape: 'pill',
           text,
           logo_alignment: 'center',
-          locale: 'en',
+          locale: language,
           width: Math.min(ref.current.offsetWidth || 360, 400),
         });
       })
@@ -52,7 +55,7 @@ const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({ text = 'continu
     return () => {
       cancelled = true;
     };
-  }, [text]);
+  }, [text, language]);
 
   if (!GOOGLE_CLIENT_ID) return null;
 

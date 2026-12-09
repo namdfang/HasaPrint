@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router-dom';
 import { Spin, Select } from '@/components/compat';
 import { Clock3, CalendarClock, Check, ChevronLeft, Eye, Layers, MapPin, Truck } from '@/components/icons';
@@ -46,6 +47,7 @@ const mergeModifiers = (base?: ProductModifiers, override?: ProductModifiers): P
 const ProductDetail: React.FC = () => {
   const productId = getPathByIndex(3);
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { profile } = useAuthStore();
   const [productItem, setProductItem] = useState<Product>();
   const [loading, setLoading] = useState(false);
@@ -220,7 +222,7 @@ const ProductDetail: React.FC = () => {
     .map((m) => ({ value: m.name, hint: m.priceDelta ? `+$${m.priceDelta}` : undefined }));
   const shippingOptions: ModifierOption[] = [...(modifiers?.shippingMethod || [])]
     .sort((a, b) => (a.shippingFee ?? 0) - (b.shippingFee ?? 0))
-    .map((m) => ({ value: m.name, hint: m.shippingFee ? `$${m.shippingFee}` : 'Free' }));
+    .map((m) => ({ value: m.name, hint: m.shippingFee ? `$${m.shippingFee}` : t('product.free') }));
 
   // Giá tổng = base + print deltas + phí ship (khách không phải tự cộng)
   const shippingFee = shippingMod?.shippingFee ?? 0;
@@ -234,9 +236,9 @@ const ProductDetail: React.FC = () => {
 
   // Giá trị cố định mặc định cho mọi sản phẩm.
   const infoTiles = [
-    { icon: Clock3, label: 'Production', value: '24-48h' },
-    { icon: CalendarClock, label: 'Shipping time', value: '3-7 Days' },
-    { icon: MapPin, label: 'Ships from', value: 'US' },
+    { icon: Clock3, label: t('product.production'), value: t('product.productionValue') },
+    { icon: CalendarClock, label: t('product.shippingTime'), value: t('product.shippingValue') },
+    { icon: MapPin, label: t('product.shipsFrom'), value: 'US' },
   ];
 
   const skuValue = variant?.sku || variant?.code || productItem?.code;
@@ -245,14 +247,14 @@ const ProductDetail: React.FC = () => {
   const eyebrow = [categoryName, productItem?.code].filter(Boolean).join(' · ');
 
   const breakdownRows: { label: string; value: string }[] = [
-    { label: 'Base price', value: `$${basePrice}` },
+    { label: t('product.basePrice'), value: `$${basePrice}` },
     ...(printSideMod
-      ? [{ label: `Print side · ${selectedPrintSide}`, value: printSideMod.priceDelta ? `+$${printSideMod.priceDelta}` : 'Included' }]
+      ? [{ label: t('product.rowPrintSide', { name: selectedPrintSide }), value: printSideMod.priceDelta ? `+$${printSideMod.priceDelta}` : t('product.included') }]
       : []),
     ...(printTypeMod
-      ? [{ label: `Type print · ${selectedPrintType}`, value: printTypeMod.priceDelta ? `+$${printTypeMod.priceDelta}` : 'Included' }]
+      ? [{ label: t('product.rowTypePrint', { name: selectedPrintType }), value: printTypeMod.priceDelta ? `+$${printTypeMod.priceDelta}` : t('product.included') }]
       : []),
-    ...(shippingMod ? [{ label: `Shipping · ${selectedShipping}`, value: shippingFee > 0 ? `+$${shippingFee}` : 'Free' }] : []),
+    ...(shippingMod ? [{ label: t('product.rowShipping', { name: selectedShipping }), value: shippingFee > 0 ? `+$${shippingFee}` : t('product.free') }] : []),
   ];
 
   return (
@@ -269,7 +271,7 @@ const ProductDetail: React.FC = () => {
                   className="inline-flex shrink-0 cursor-pointer items-center gap-0.5 border-0 bg-transparent p-0 font-semibold text-primary-600 hover:underline dark:text-primary-400"
                 >
                   <ChevronLeft size={15} />
-                  Catalog
+                  {t('product.catalog')}
                 </button>
                 {categoryName && (
                   <>
@@ -290,7 +292,7 @@ const ProductDetail: React.FC = () => {
                   <div className="flex items-center gap-1.5">
                     <Eye size={15} className="text-ink-tertiary" />
                     <Select
-                      placeholder="Xem giá theo customer..."
+                      placeholder={t('product.previewPricePlaceholder')}
                       showSearch
                       allowClear
                       optionFilterProp="label"
@@ -306,7 +308,7 @@ const ProductDetail: React.FC = () => {
                   </div>
                 )}
                 <p className="text-[13px] text-ink-tertiary">
-                  <span className="text-ink-secondary">{variantCount} variants</span>
+                  <span className="text-ink-secondary">{t('product.variants', { count: variantCount })}</span>
                 </p>
               </div>
             </div>
@@ -315,7 +317,7 @@ const ProductDetail: React.FC = () => {
               {/* Trái: ảnh (dính khi cuộn) */}
               <div>
                 <div className="lg:sticky lg:top-20">
-                  <p className="sr-only">Product preview</p>
+                  <p className="sr-only">{t('product.preview')}</p>
                   <ProductMedia
                     media={productItem?.images}
                     alt={productItem?.title}
@@ -338,7 +340,7 @@ const ProductDetail: React.FC = () => {
 
                 {variant && (
                   <div className="mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-[18px] bg-surface-raised px-5 py-4 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
-                    <span className="text-[14px] text-ink-secondary">Selected price</span>
+                    <span className="text-[14px] text-ink-secondary">{t('product.selectedPrice')}</span>
                     <span className="text-[34px] font-bold leading-none tracking-tight text-ink-primary tabular-nums">
                       ${grandTotal}
                     </span>
@@ -346,7 +348,9 @@ const ProductDetail: React.FC = () => {
                       <span className="text-[15px] text-ink-tertiary line-through tabular-nums">${grandOriginal}</span>
                     )}
                     <span className="ml-auto rounded-full bg-surface-subtle px-2.5 py-0.5 text-[12px] font-medium text-ink-secondary tabular-nums">
-                      {rangeMin === rangeMax ? `Range $${rangeMin}` : `Range $${rangeMin} – $${rangeMax}`}
+                      {rangeMin === rangeMax
+                        ? t('product.range', { min: `$${rangeMin}` })
+                        : t('product.rangeBetween', { min: `$${rangeMin}`, max: `$${rangeMax}` })}
                     </span>
                   </div>
                 )}
@@ -364,19 +368,19 @@ const ProductDetail: React.FC = () => {
                     />
                   ))}
                   <SelectModifierItem
-                    name="Print Side"
+                    name={t('product.printSide')}
                     options={printSideOptions}
                     selectedValue={selectedPrintSide}
                     onSelect={setSelectedPrintSide}
                   />
                   <SelectModifierItem
-                    name="Type Print"
+                    name={t('product.typePrint')}
                     options={printTypeOptions}
                     selectedValue={selectedPrintType}
                     onSelect={setSelectedPrintType}
                   />
                   <SelectModifierItem
-                    name="Shipping Method"
+                    name={t('product.shippingMethod')}
                     options={shippingOptions}
                     selectedValue={selectedShipping}
                     onSelect={setSelectedShipping}
@@ -390,7 +394,7 @@ const ProductDetail: React.FC = () => {
                       <div className="mt-7 flex items-center gap-3 rounded-[16px] bg-surface-raised px-4 py-3 ring-1 ring-black/[0.06] dark:ring-white/[0.08]">
                         <Layers size={18} className="shrink-0 text-ink-tertiary" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-tertiary">Selected SKU</p>
+                          <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-tertiary">{t('product.selectedSku')}</p>
                           <p className="flex items-center gap-1.5 font-mono text-[14px] font-semibold text-ink-primary">
                             <span className="truncate">{skuValue}</span>
                             <CopyButton content={skuValue} />
@@ -406,8 +410,8 @@ const ProductDetail: React.FC = () => {
                       <div className="flex items-center gap-3 border-b border-surface-border px-4 py-3.5">
                         <Truck size={18} className="shrink-0 text-primary-600 dark:text-primary-400" />
                         <div>
-                          <p className="text-[14px] font-semibold text-ink-primary">Pricing breakdown</p>
-                          <p className="text-[12px] text-ink-tertiary">For the selected variant</p>
+                          <p className="text-[14px] font-semibold text-ink-primary">{t('product.breakdownTitle')}</p>
+                          <p className="text-[12px] text-ink-tertiary">{t('product.breakdownSubtitle')}</p>
                         </div>
                       </div>
                       <dl className="divide-y divide-surface-border">
@@ -418,7 +422,7 @@ const ProductDetail: React.FC = () => {
                           </div>
                         ))}
                         <div className="flex items-center justify-between gap-3 bg-surface-subtle/60 px-4 py-3 text-[14px]">
-                          <dt className="font-semibold text-ink-primary">Total per item</dt>
+                          <dt className="font-semibold text-ink-primary">{t('product.totalPerItem')}</dt>
                           <dd className="font-bold text-ink-primary tabular-nums">${grandTotal}</dd>
                         </div>
                       </dl>
@@ -428,11 +432,11 @@ const ProductDetail: React.FC = () => {
 
                 {/* Cam kết vận hành */}
                 <div className="mt-6 grid grid-cols-3 gap-3">
-                  {infoTiles.map((t) => (
-                    <div key={t.label} className="flex flex-col items-center gap-1 text-center">
-                      <t.icon size={20} className="text-primary-600 dark:text-primary-400" />
-                      <span className="text-[12px] text-ink-tertiary">{t.label}</span>
-                      <span className="text-[14px] font-semibold text-ink-primary">{t.value}</span>
+                  {infoTiles.map((tile) => (
+                    <div key={tile.label} className="flex flex-col items-center gap-1 text-center">
+                      <tile.icon size={20} className="text-primary-600 dark:text-primary-400" />
+                      <span className="text-[12px] text-ink-tertiary">{tile.label}</span>
+                      <span className="text-[14px] font-semibold text-ink-primary">{tile.value}</span>
                     </div>
                   ))}
                 </div>
