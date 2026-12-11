@@ -333,6 +333,7 @@ export class ApiConfigService {
       password: this.getString('SMTP_PASSWORD'),
       host: this.getString('SMTP_HOST'),
       port: this.getNumber('SMTP_PORT'),
+      from: this.configService.get<string>('SMTP_FROM') || 'no-reply@hasaprint.com',
     };
   }
 

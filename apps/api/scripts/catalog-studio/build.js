@@ -132,11 +132,14 @@ function validate(spec, file) {
   }
 }
 
-async function productLayer(cutoutFile, box, align) {
-  const product = await sharp(cutoutFile).trim({ threshold: 10 }).resize(Math.round(box.w), Math.round(box.h), { fit: 'inside' }).png().toBuffer();
+// original = true: ảnh gốc chưa tách nền — giữ nguyên khung ảnh (không trim viền) và không vẽ bóng đổ.
+async function productLayer(cutoutFile, box, align, original = false) {
+  const base = original ? sharp(cutoutFile).rotate() : sharp(cutoutFile).trim({ threshold: 10 });
+  const product = await base.resize(Math.round(box.w), Math.round(box.h), { fit: 'inside' }).png().toBuffer();
   const { width, height } = await sharp(product).metadata();
   const left = Math.round(box.x + (box.w - width) / 2);
   const top = Math.round(align === 'bottom' ? box.y + box.h - height : box.y + (box.h - height) / 2);
+  if (original) return [{ input: product, left, top }];
   const shadowW = Math.round(width * 0.8);
   return [
     { input: shadowSvg(shadowW), left: Math.round(left + width / 2 - (shadowW + 160) / 2), top: top + height - 70 },
@@ -171,10 +174,11 @@ async function clampLayers(layers) {
 }
 
 // Ảnh 1: khung thương hiệu (logo, MADE IN, 3 thẻ, vòm). Sản phẩm bên phải, đè lên vòm.
-// cutout: đường dẫn file hoặc Buffer PNG đã tách nền. Trả về Buffer PNG 1200×1200.
-async function renderBranded(spec, cutout) {
+// cutout: đường dẫn file hoặc Buffer PNG đã tách nền (hoặc ảnh gốc khi không tách nền). Trả về Buffer PNG 1200×1200.
+// options.original = true: cutout là ảnh gốc chưa tách nền → ghép nguyên khung, không bóng đổ.
+async function renderBranded(spec, cutout, options = {}) {
   const logo = await sharp(Buffer.from(staticLogo()), { density: 300 }).resize({ width: 340 }).png().toBuffer();
-  const product = await clampLayers(await productLayer(cutout, brandedBox(spec.layout), 'bottom'));
+  const product = await clampLayers(await productLayer(cutout, brandedBox(spec.layout), 'bottom', options.original === true));
   return sharp(Buffer.from(backgroundSvg(spec)))
     .composite([{ input: logo, left: 56, top: 60 }, ...product])
     .png()

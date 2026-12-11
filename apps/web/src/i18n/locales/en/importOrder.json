@@ -8,14 +8,14 @@
   },
   "step": {
     "choose": "Choose a method",
-    "chooseHint": "Upload a CSV or paste from Excel/Sheets",
+    "chooseHint": "Upload a CSV file",
     "check": "Check & fix",
     "checkHint": "Preview and fix invalid rows",
     "import": "Import",
     "importHint": "Push valid orders into the system"
   },
   "title": "Import Orders",
-  "intro": "Import orders by <b>SKU</b> — Print Side / Type Print / Ship By go in their own columns. Download the template, fill it in, then upload or paste it.",
+  "intro": "Import orders by <b>SKU</b> — Print Side / Type Print / Ship By go in their own columns. Download the template, fill it in, then upload the CSV file.",
   "proxy": {
     "title": "Import for a user (optional)",
     "user": "Import for user...",
@@ -40,7 +40,6 @@
     "title": "Template & guide",
     "sub": "Download the standard template, fill in the right columns, then upload/paste — avoids format errors.",
     "download": "Download CSV template",
-    "online": "View sample online",
     "columnOrder": "Column order when pasting:"
   },
   "loaded": {

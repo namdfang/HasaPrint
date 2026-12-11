@@ -8,14 +8,14 @@
   },
   "step": {
     "choose": "Chọn cách nhập",
-    "chooseHint": "Upload CSV hoặc dán từ Excel/Sheets",
+    "chooseHint": "Upload file CSV",
     "check": "Kiểm tra & sửa",
     "checkHint": "Xem preview, sửa dòng lỗi",
     "import": "Import",
     "importHint": "Đẩy đơn hợp lệ vào hệ thống"
   },
   "title": "Import đơn hàng",
-  "intro": "Nhập đơn hàng theo <b>SKU</b> — Print Side / Type Print / Ship By điền ở cột riêng. Tải file mẫu, điền rồi upload hoặc dán trực tiếp.",
+  "intro": "Nhập đơn hàng theo <b>SKU</b> — Print Side / Type Print / Ship By điền ở cột riêng. Tải file mẫu, điền rồi upload file CSV.",
   "proxy": {
     "title": "Nhập hộ (tuỳ chọn)",
     "user": "Nhập hộ cho user...",
@@ -40,7 +40,6 @@
     "title": "File mẫu & hướng dẫn",
     "sub": "Tải template chuẩn, điền theo đúng cột rồi upload/dán lại — tránh sai định dạng.",
     "download": "Tải template CSV",
-    "online": "Xem mẫu online",
     "columnOrder": "Thứ tự cột khi dán:"
   },
   "loaded": {

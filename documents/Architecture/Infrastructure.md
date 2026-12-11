@@ -270,13 +270,13 @@ Tất cả env variables được quản lý qua `ApiConfigService` (`apps/api/s
 | Variable | Required | Mô tả |
 |----------|----------|-------|
 | `SMTP_HOST` | Yes | SMTP server host |
-| `SMTP_PORT` | No | SMTP port |
+| `SMTP_PORT` | Yes | 587/2587/25 → STARTTLS (`requireTLS`); 465/2465 → SSL (`secure`) |
 | `SMTP_USER` / `SMTP_USERNAME` | Yes | SMTP username |
 | `SMTP_PASSWORD` | Yes | SMTP password |
-| `SMTP_FROM` | Yes | Sender email address |
+| `SMTP_FROM` | No | Địa chỉ gửi (mặc định `no-reply@hasaprint.com`); phải thuộc domain đã xác minh ở nhà cung cấp SMTP |
 | `ADMIN_EMAIL` | No | Admin notification email |
 
-SMTP còn dùng để gửi **mã xác thực đăng ký** (Auth_System.md mục 7). Mailer không bật `secure` (STARTTLS, `requireTLS`) → dùng cổng **587**.
+SMTP còn dùng để gửi **mã xác thực đăng ký** (Auth_System.md mục 7). Cấu hình transport ở `mail.module.ts`: chế độ TLS tự chọn theo `SMTP_PORT` (bảng trên), timeout kết nối 15s. VPS chặn cổng SMTP ra ngoài (DigitalOcean chặn 25/465/587 mặc định) → dùng cổng phụ của nhà cung cấp (Resend: **2587** STARTTLS / **2465** SSL). Kiểm tra trên VPS: `node scripts/check-smtp.js [email-nhận-thử]` (Scripts.md). Gửi lỗi ở production → API trả 503 "Could not send the verification email…" và log `Send verify code to … failed: <lý do>`.
 
 ### 6.8b Đăng ký / Google / chống bot
 

@@ -33,7 +33,7 @@ Cơ bản: `fullName, email, phone, gender, address, roleId, customRoleId, provi
 | `authProvider` | `password` (email + mật khẩu) hoặc `google`; không có = admin tạo |
 | `googleId` | ID Google đã gắn với tài khoản |
 | `emailVerified` | `false` = chưa nhập mã xác thực, chưa login được |
-| `welcomeDiscountRemaining` | Số đơn còn được giảm $1 (bắt đầu 20) |
+| `welcomeDiscountRemaining` | Số đơn còn được giảm $1 (bắt đầu 10) |
 
 - Bảng User Manager (`components/users/UsersTable.tsx`) có cột **Sign-up**: tag `Google` (xanh), `Email` (xanh lá) hoặc `Email · unverified` (vàng, chưa nhập mã), `Admin created` (không có `authProvider`); dòng phụ "Google linked" khi tài khoản email đã gắn Google, và "Welcome offer: N/20 left" cho tài khoản tự đăng ký.
 - Tài khoản tự đăng ký: role **Seller**, `departmentId` để trống (field này giờ optional trong `UserZod`/entity), tự tạo store mặc định, `referrerId` lấy từ mã giới thiệu (`?ref=` trên link).

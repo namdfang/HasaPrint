@@ -17,25 +17,25 @@ import { MailTemplateRepository } from './mail-template.repository';
     MailerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ApiConfigService],
-      useFactory: (apiConfigService: ApiConfigService) => ({
-        transport: {
-          host: apiConfigService.smtp.host,
-          port: Number(apiConfigService.smtp.port),
-          secure: false,
-          auth: {
-            user: apiConfigService.smtp.username,
-            pass: apiConfigService.smtp.password,
+      useFactory: (apiConfigService: ApiConfigService) => {
+        const { host, port, username, password, from } = apiConfigService.smtp;
+        // 465/2465 = SSL ngay từ đầu (secure); 587/2587/25 = STARTTLS bắt buộc (requireTLS)
+        const implicitTls = [465, 2465].includes(Number(port));
+
+        return {
+          transport: {
+            host,
+            port: Number(port),
+            secure: implicitTls,
+            requireTLS: !implicitTls,
+            auth: { user: username, pass: password },
+            tls: { rejectUnauthorized: false },
+            connectionTimeout: 15_000,
+            greetingTimeout: 15_000,
           },
-          requireTLS: true,
-          tls: {
-            ciphers: 'SSLv3',
-            rejectUnauthorized: false,
-          },
-        },
-        defaults: {
-          from: 'no-reply@hasaprint.com',
-        },
-      }),
+          defaults: { from },
+        };
+      },
     }),
     MongooseModule.forFeature([
       {

@@ -5,7 +5,6 @@ import {
   Info,
   RotateCcw,
   ArrowDownToLine,
-  ExternalLink,
   UploadCloud,
   FileSpreadsheet,
   CheckCircle2,
@@ -405,13 +404,6 @@ export default function ImportOrder() {
     XLSX.writeFile(wb, 'import_order_template.csv');
   };
 
-  const onPreviewTemplate = () => {
-    window.open(
-      'https://docs.google.com/spreadsheets/d/17GL8xvCF0juI3xapRbDEOPoJwre_r8arZxxslfxgtLc/edit?gid=335946500#gid=335946500',
-      '_blank',
-    );
-  };
-
   const hasData = productList.length > 0;
 
   const openPaste = () => {
@@ -495,7 +487,7 @@ export default function ImportOrder() {
       {!hasData ? (
         <>
           {/* Method chooser */}
-          <div className="mt-8 grid gap-4 lg:grid-cols-2">
+          <div className={`mt-8 grid gap-4 ${isSuperAdmin ? 'lg:grid-cols-2' : ''}`}>
             {/* Method 1 — Upload */}
             <section className="overflow-hidden rounded-[22px] bg-surface-raised shadow-card">
               <header className="flex items-center gap-3 px-6 pb-1 pt-6">
@@ -539,7 +531,8 @@ export default function ImportOrder() {
               </div>
             </section>
 
-            {/* Method 2 — Paste */}
+            {/* Method 2 — Paste (chỉ SuperAdmin; seller chỉ upload CSV) */}
+            {isSuperAdmin && (
             <section className="overflow-hidden rounded-[22px] bg-surface-raised shadow-card">
               <header className="flex items-center gap-3 px-6 pb-1 pt-6">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-[14px] font-semibold text-white">
@@ -572,6 +565,7 @@ export default function ImportOrder() {
                 </button>
               </div>
             </section>
+            )}
           </div>
 
           {/* Resources */}
@@ -588,9 +582,6 @@ export default function ImportOrder() {
             <div className="flex flex-wrap items-center gap-2">
               <Button type="primary" icon={<ArrowDownToLine size={16} />} onClick={onDownloadTemplate}>
                 {t('importOrder.res.download')}
-              </Button>
-              <Button icon={<ExternalLink size={16} />} onClick={onPreviewTemplate}>
-                {t('importOrder.res.online')}
               </Button>
               <Tooltip
                 placement="left"
@@ -649,9 +640,11 @@ export default function ImportOrder() {
               >
                 <Button icon={<UploadIcon size={16} />}>{t('importOrder.loaded.changeFile')}</Button>
               </Upload>
-              <Button icon={<ClipboardPaste size={16} />} onClick={openPaste}>
-                {t('importOrder.loaded.pasteAgain')}
-              </Button>
+              {isSuperAdmin && (
+                <Button icon={<ClipboardPaste size={16} />} onClick={openPaste}>
+                  {t('importOrder.loaded.pasteAgain')}
+                </Button>
+              )}
               <Button icon={<ArrowDownToLine size={16} />} onClick={onDownloadTemplate}>
                 {t('importOrder.loaded.template')}
               </Button>
@@ -687,7 +680,7 @@ export default function ImportOrder() {
       )}
 
       <Modal
-        open={isPasteOpen}
+        open={isSuperAdmin && isPasteOpen}
         onCancel={() => setIsPasteOpen(false)}
         width={880}
         destroyOnClose

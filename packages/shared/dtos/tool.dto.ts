@@ -264,6 +264,8 @@ export const StudioSettingsZod = z.object({
     })
     .default({}),
   rembgModel: z.enum(STUDIO_REMBG_MODELS).default('isnet-general-use'),
+  // false: ghép nguyên ảnh gốc (không rembg, không bóng đổ, không trả ảnh nền trơn)
+  removeBackground: z.boolean().default(true),
 });
 export type StudioSettings = z.infer<typeof StudioSettingsZod>;
 
@@ -279,7 +281,7 @@ export class GetStudioMetaResDto extends createZodDto(extendApi(ResZod.extend({ 
 export const StudioRenderZod = z.object({ source: StudioSourceZod, settings: StudioSettingsZod });
 export type StudioRender = z.infer<typeof StudioRenderZod>;
 export class StudioRenderDto extends createZodDto(extendApi(StudioRenderZod)) {}
-export const StudioRenderResultZod = z.object({ thumbnail: z.string(), clean: z.string() });
+export const StudioRenderResultZod = z.object({ thumbnail: z.string(), clean: z.string().nullable() });
 export type StudioRenderResult = z.infer<typeof StudioRenderResultZod>;
 export class StudioRenderResDto extends createZodDto(extendApi(ResZod.extend({ data: StudioRenderResultZod }))) {}
 

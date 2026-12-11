@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import type { ResImage, StudioMeta, StudioSettings } from 'shared';
-import { CloudUpload, ImagePlus, Loader2, Send, Sparkles } from '@/components/icons';
+import { CloudUpload, Download, ImagePlus, Loader2, Send, Sparkles } from '@/components/icons';
 import { Button, Modal, Select } from '@/components/compat';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { RepositoryRemote } from '@/services';
 import { cn, handleAxiosError } from '@/utils';
@@ -20,7 +21,7 @@ export interface StudioImageModalProps {
 }
 
 type Source = { key: string; value: string; preview: string };
-type Rendered = { thumbnail: string; clean: string };
+type Rendered = { thumbnail: string; clean: string | null };
 type LogItem = { role: 'user' | 'claude' | 'error'; text: string };
 
 const MADE_IN = ['US', 'VN', 'CN', 'UK', 'EU'].map((v) => ({ label: v, value: v }));
@@ -34,6 +35,7 @@ const DEFAULT_SETTINGS: StudioSettings = {
   ],
   layout: { scale: 1, offsetX: 0, offsetY: 0 },
   rembgModel: 'isnet-general-use',
+  removeBackground: true,
 };
 
 // Link ảnh gốc nếu có (ảnh vừa upload trong form có url = thumbUrl → dùng previewUrl).
@@ -49,6 +51,20 @@ const plainText = (html?: string) =>
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 4000);
+
+// Tên file tải về: slug tên sản phẩm + loại ảnh + kích thước (ảnh dựng luôn 1200×1200)
+const downloadName = (title: string | undefined, kind: 'thumbnail' | 'clean') => {
+  const slug = (title || 'hasaprint')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+
+  return `${slug || 'hasaprint'}-${kind}-1200x1200.jpg`;
+};
 
 const productionLabel = ([min, max]: StudioImageModalProps['productionTime']) => {
   if (min === undefined || min === null || String(min) === '') return '';
@@ -284,7 +300,7 @@ function StudioImageModal({ open, onClose, images, title, description, productio
             </div>
             <p className="mt-2 text-xs text-ink-tertiary">
               Dùng ảnh phôi trơn, 1 sản phẩm. PNG đã tách nền sẵn thì bỏ qua bước tách nền.
-              {meta && !meta.rembg && ' Máy chủ chưa cài rembg — chỉ dùng được PNG đã tách nền.'}
+              {meta && !meta.rembg && ' Máy chủ chưa cài rembg — chỉ dùng được PNG đã tách nền, hoặc tắt Tách nền.'}
             </p>
           </section>
 
@@ -360,14 +376,27 @@ function StudioImageModal({ open, onClose, images, title, description, productio
                 </React.Fragment>
               ))}
               <span>Tách nền</span>
+              <label className="flex items-center gap-2">
+                <Switch
+                  checked={settings.removeBackground}
+                  aria-label="Tách nền"
+                  onCheckedChange={(v) => updateSettings({ removeBackground: v }, true)}
+                />
+                <span className="text-xs text-ink-tertiary">
+                  {settings.removeBackground ? 'Bật — tách nền rồi ghép vào khung' : 'Tắt — dùng nguyên ảnh gốc'}
+                </span>
+              </label>
+              <span>Model</span>
               <Select
                 value={settings.rembgModel}
+                disabled={!settings.removeBackground}
                 options={(meta?.models ?? [settings.rembgModel]).map((v) => ({ label: v, value: v }))}
                 onChange={(v: StudioSettings['rembgModel']) => updateSettings({ rembgModel: v }, true)}
               />
             </div>
             <p className="mt-2 text-xs text-ink-tertiary">
-              Đã dựng thì kéo thanh trượt sẽ tự dựng lại. birefnet-general đẹp nhất nhưng chậm.
+              Đã dựng thì kéo thanh trượt sẽ tự dựng lại. birefnet-general đẹp nhất nhưng chậm. Tắt tách nền thì không
+              có bóng đổ và không dựng ảnh nền trơn.
             </p>
           </section>
 
@@ -390,11 +419,12 @@ function StudioImageModal({ open, onClose, images, title, description, productio
                 key={k}
                 className="relative m-0 overflow-hidden rounded-2xl border border-surface-border bg-surface-muted"
               >
-                {rendered ? (
-                  <img src={rendered[k]} alt={k} className="block aspect-square w-full object-contain" />
+                {rendered?.[k] ? (
+                  <img src={rendered[k] ?? ''} alt={k} className="block aspect-square w-full object-contain" />
                 ) : (
                   <div className="flex aspect-square w-full items-center justify-center p-4 text-center text-xs text-ink-tertiary">
-                    {k === 'thumbnail' ? 'Chọn ảnh phôi, điền thẻ rồi bấm Dựng ảnh' : 'Ảnh nền trơn'}
+                    {k === 'thumbnail' && 'Chọn ảnh phôi, điền thẻ rồi bấm Dựng ảnh'}
+                    {k === 'clean' && (settings.removeBackground ? 'Ảnh nền trơn' : 'Tắt tách nền — không dựng ảnh nền trơn')}
                   </div>
                 )}
                 {rendering && (
@@ -404,10 +434,27 @@ function StudioImageModal({ open, onClose, images, title, description, productio
                 )}
                 <figcaption className="flex items-center justify-between border-t border-surface-border px-3 py-2 text-xs">
                   <span>{k === 'thumbnail' ? 'Khung thương hiệu' : 'Nền trơn'}</span>
-                  <label className="flex items-center gap-1.5">
-                    <Checkbox checked={pick[k]} onCheckedChange={(v) => setPick((p) => ({ ...p, [k]: v === true }))} />
-                    Thêm
-                  </label>
+                  <span className="flex items-center gap-3">
+                    {rendered?.[k] && (
+                      <a
+                        href={rendered[k] ?? ''}
+                        download={downloadName(title, k)}
+                        className="flex items-center gap-1 text-primary-600 hover:underline dark:text-primary-400"
+                        title="Tải ảnh JPG 1200×1200"
+                      >
+                        <Download size={14} />
+                        Tải 1200×1200
+                      </a>
+                    )}
+                    <label className="flex items-center gap-1.5">
+                      <Checkbox
+                        checked={pick[k] && (k === 'thumbnail' || !!rendered?.clean)}
+                        disabled={k === 'clean' && rendered !== null && !rendered.clean}
+                        onCheckedChange={(v) => setPick((p) => ({ ...p, [k]: v === true }))}
+                      />
+                      Thêm
+                    </label>
+                  </span>
                 </figcaption>
               </figure>
             ))}

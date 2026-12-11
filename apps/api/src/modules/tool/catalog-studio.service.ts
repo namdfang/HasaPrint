@@ -30,7 +30,11 @@ const execFileAsync = promisify(execFile);
 
 // Bộ dựng ảnh dùng chung với script CLI + Studio local (apps/api/scripts/catalog-studio/build.js). API luôn chạy với cwd = apps/api.
 interface IStudioRenderer {
-  renderBranded: (spec: Omit<StudioSettings, 'rembgModel'>, cutout: Buffer) => Promise<Buffer>;
+  renderBranded: (
+    spec: Omit<StudioSettings, 'rembgModel' | 'removeBackground'>,
+    cutout: Buffer,
+    options?: { original?: boolean },
+  ) => Promise<Buffer>;
   renderClean: (cutout: Buffer) => Promise<Buffer>;
   removeBackground: (input: string, output: string, model: string) => Promise<void>;
   iconExists: (name: string) => boolean;
@@ -218,14 +222,22 @@ export class CatalogStudioService {
   async render(dto: StudioRender): Promise<StudioRenderResult> {
     this.cleanupWorkDir();
     const r = this.getRenderer();
-    const { badges, madeIn, layout, rembgModel } = dto.settings;
+    const { badges, madeIn, layout, rembgModel, removeBackground } = dto.settings;
     const badIcon = badges.find((b) => !r.iconExists(b.icon));
 
     if (badIcon) {
       throw new BadRequestException(`Icon "${badIcon.icon}" không có trong Phosphor`);
     }
 
-    const cutout = await this.getCutout(await this.loadSource(dto.source), rembgModel);
+    const source = await this.loadSource(dto.source);
+
+    // Tắt tách nền: ghép nguyên ảnh gốc vào khung, không bóng đổ, không dựng ảnh nền trơn
+    if (!removeBackground) {
+      const thumbnail = await r.renderBranded({ badges, madeIn, layout }, source, { original: true });
+      return { thumbnail: toDataUrl(await toJpeg(thumbnail), 'image/jpeg'), clean: null };
+    }
+
+    const cutout = await this.getCutout(source, rembgModel);
     const [thumbnail, clean] = await Promise.all([
       r.renderBranded({ badges, madeIn, layout }, cutout),
       r.renderClean(cutout),
@@ -285,8 +297,9 @@ export class CatalogStudioService {
         throw new BadRequestException(`Claude trả thông số không hợp lệ: ${settings.error.message.slice(0, 300)}`);
       }
 
-      // Thẻ 3 luôn do form tính từ số ngày sản xuất
+      // Thẻ 3 luôn do form tính từ số ngày sản xuất; bật/tắt tách nền do người dùng chọn
       settings.data.badges[2] = dto.settings.badges[2];
+      settings.data.removeBackground = dto.settings.removeBackground;
 
       return { settings: settings.data, message: typeof parsed.message === 'string' ? parsed.message : 'Đã cập nhật.' };
     } finally {
