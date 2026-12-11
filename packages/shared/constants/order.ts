@@ -240,6 +240,50 @@ for (const key in ORDER_IMPORT_HEADERS) {
   REVERSED_ORDER_IMPORT_HEADERS[value] = key;
 }
 
+// Cột file CSV / ô dán Import Order mà seller thấy (tên + thứ tự, ô dán đọc theo vị trí).
+// ORDER_IMPORT_HEADERS là tên nội bộ gửi lên API; file theo tên cột cũ vẫn được nhận qua resolveOrderImportHeader.
+export const ORDER_IMPORT_COLUMNS: readonly { key: keyof ExcelImportOrder; header: string }[] = [
+  { key: 'externalId', header: 'Order Number' },
+  { key: 'sku', header: 'Product SKU' },
+  { key: 'quantity', header: 'Qty' },
+  { key: 'printSide', header: 'Print Sides' },
+  { key: 'printType', header: 'Print Method' },
+  { key: 'fulfillShipping', header: 'Fulfillment' },
+  { key: 'frontArtworkUrl', header: 'Design Front' },
+  { key: 'backArtworkUrl', header: 'Design Back' },
+  { key: 'leftArtworkUrl', header: 'Design Left' },
+  { key: 'rightArtworkUrl', header: 'Design Right' },
+  { key: 'mockupUrl1', header: 'Mockup 1' },
+  { key: 'mockupUrl2', header: 'Mockup 2' },
+  { key: 'firstName', header: 'Recipient First Name' },
+  { key: 'lastName', header: 'Recipient Last Name' },
+  { key: 'addressLine1', header: 'Street 1' },
+  { key: 'addressLine2', header: 'Street 2' },
+  { key: 'city', header: 'City' },
+  { key: 'region', header: 'State' },
+  { key: 'zip', header: 'Postal Code' },
+  { key: 'country', header: 'Country Code' },
+  { key: 'email', header: 'Email' },
+  { key: 'phone', header: 'Phone' },
+  { key: 'shippingLabelUrl', header: 'Label URL' },
+  { key: 'trackingNumber', header: 'Tracking Code' },
+  { key: 'sellerNote', header: 'Notes' },
+];
+
+export const ORDER_IMPORT_COLUMN_HEADERS: string[] = ORDER_IMPORT_COLUMNS.map((column) => column.header);
+
+const normalizeImportHeader = (header: string) => header.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+const ORDER_IMPORT_HEADER_LOOKUP = new Map<string, keyof ExcelImportOrder>();
+(Object.keys(ORDER_IMPORT_HEADERS) as (keyof ExcelImportOrder)[]).forEach((key) =>
+  ORDER_IMPORT_HEADER_LOOKUP.set(normalizeImportHeader(ORDER_IMPORT_HEADERS[key]), key),
+);
+ORDER_IMPORT_COLUMNS.forEach(({ key, header }) => ORDER_IMPORT_HEADER_LOOKUP.set(normalizeImportHeader(header), key));
+
+/** Tên cột trong file import (mới hoặc cũ, không phân biệt hoa thường/khoảng trắng) -> field ExcelImportOrder. */
+export const resolveOrderImportHeader = (header: string): keyof ExcelImportOrder | undefined =>
+  ORDER_IMPORT_HEADER_LOOKUP.get(normalizeImportHeader(header));
+
 export const ORDER_EXPORT_HEADERS = {
   externalId: 'Order ID',
   orderCode: 'Order Code',

@@ -20,7 +20,7 @@ import type { RcFile, UploadFile } from '@/components/compat';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dayjs } from 'dayjs';
 import type { ExcelImportOrder, ProductVariant, Store } from 'shared';
-import { ORDER_IMPORT_HEADERS, REVERSED_ORDER_IMPORT_HEADERS, RoleType } from 'shared';
+import { ORDER_IMPORT_COLUMN_HEADERS, ORDER_IMPORT_HEADERS, resolveOrderImportHeader, RoleType } from 'shared';
 import * as XLSX from 'xlsx';
 import { Link } from 'react-router-dom';
 import { PATHS } from '../../../constants/paths';
@@ -33,32 +33,6 @@ import { callApi } from '@/apis';
 import { translateApiError } from '@/i18n/apiError';
 import { csvFormat, csvParse, csvParseRows, tsvParseRows } from 'd3-dsv';
 import { sha1 } from 'hash-wasm';
-
-const PASTE_COLUMN_HEADERS = [
-  'Order ID',
-  'First name',
-  'Last name',
-  'Country',
-  'Region',
-  'Address line 1',
-  'Address line 2',
-  'City',
-  'Zip',
-  'SKU',
-  'Print Side',
-  'Type Print',
-  'Ship By',
-  'Quantity',
-  'Front artwork url',
-  'Back artwork url',
-  'Left artwork url',
-  'Right artwork url',
-  'Mockup url 1',
-  'Mockup url 2',
-  'Shipping label url',
-  'Tracking number',
-  'Seller Note',
-] as const;
 
 const breadCrumbItems: BreadCrumbItem[] = [
   {
@@ -137,12 +111,11 @@ export default function ImportOrder() {
   };
 
   function renameOrder(order: ExcelImportOrder) {
-    const renamedOrder = {};
-    for (const key in order) {
-      if (key in REVERSED_ORDER_IMPORT_HEADERS) {
-        // @ts-expect-error types
-        renamedOrder[REVERSED_ORDER_IMPORT_HEADERS[key]] = order[key];
-      }
+    // Nhận cả tên cột mới (ORDER_IMPORT_COLUMNS) lẫn tên cột cũ
+    const renamedOrder: Record<string, unknown> = {};
+    for (const header in order) {
+      const field = resolveOrderImportHeader(header);
+      if (field) renamedOrder[String(field)] = order[header as keyof ExcelImportOrder];
     }
 
     return renamedOrder as ExcelImportOrder;
@@ -161,9 +134,6 @@ export default function ImportOrder() {
   }
 
   const processImportOrders = (jsonData: any[]) => {
-    const currentStoreName = [...new Set(jsonData.map((item: any) => item['Store name']))];
-    setUniqueStoreName(currentStoreName);
-
     const importOrders = jsonData.map((item) => {
       for (const key in item) {
         if (!item[key]) {
@@ -173,6 +143,7 @@ export default function ImportOrder() {
 
       return renameOrder(item as unknown as ExcelImportOrder);
     });
+    setUniqueStoreName([...new Set(importOrders.map((order) => order.storeName))]);
 
     importOrders.map((order) => {
       // Match ảnh theo variantId (import cũ) hoặc sku public (import mới)
@@ -226,7 +197,7 @@ export default function ImportOrder() {
       .filter((cells) => cells.some((cell) => cell && cell.trim().length > 0))
       .map((cells) => {
         const row: Record<string, string> = {};
-        PASTE_COLUMN_HEADERS.forEach((header, idx) => {
+        ORDER_IMPORT_COLUMN_HEADERS.forEach((header, idx) => {
           row[header] = cells[idx] ?? '';
         });
         return row;
@@ -373,35 +344,27 @@ export default function ImportOrder() {
   };
 
   const onDownloadTemplate = () => {
-    // Template MỚI: header người-đọc (khớp ORDER_IMPORT_HEADERS), theo SKU public,
-    // Print Side/Type Print/Ship By tách cột; KHÔNG còn Print area (số mặt suy từ Print Side).
-    const headers = [
-      'Order ID', 'First name', 'Last name', 'Email', 'Phone',
-      'Address line 1', 'Address line 2', 'City', 'Region', 'Zip', 'Country',
-      'SKU', 'Print Side', 'Type Print', 'Ship By', 'Quantity',
-      'Front artwork url', 'Back artwork url', 'Mockup url 1', 'Mockup url 2',
-      'Shipping label url', 'Tracking number', 'Seller Note',
-    ];
+    // File mẫu theo cột ORDER_IMPORT_COLUMNS (SKU public; Print Sides/Print Method/Fulfillment là tuỳ chọn của sản phẩm)
     const artwork =
       'https://printversecdn.iamzic.com/printverse-dev/u-images/artwork-original/2024/05/07/n8rrz66z6sdcQb5nrxA4z.png';
+    const recipient = {
+      'Recipient First Name': 'MIA', 'Recipient Last Name': 'NGUYEN',
+      'Street 1': '88 OCEAN BLVD', 'City': 'SAN DIEGO', 'State': 'CA', 'Postal Code': '92101', 'Country Code': 'US',
+    };
     const sample = [
       {
-        'Order ID': 'HS-3001', 'First name': 'MIA', 'Last name': 'NGUYEN',
-        'Address line 1': '88 OCEAN BLVD', 'City': 'SAN DIEGO', 'Region': 'CA', 'Zip': '92101', 'Country': 'US',
-        'SKU': 'HS-DJ01-LBL-M', 'Print Side': '1 side', 'Ship By': 'Ship By Seller', 'Quantity': 1,
-        'Front artwork url': artwork, 'Mockup url 1': artwork, 'Seller Note': 'PKD1',
+        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-LBL-M', 'Qty': 1, 'Print Sides': '1 side', 'Fulfillment': 'Ship By Seller',
+        'Design Front': artwork, 'Mockup 1': artwork, ...recipient, 'Notes': 'PKD1',
       },
       {
-        'Order ID': 'HS-3001', 'First name': 'MIA', 'Last name': 'NGUYEN',
-        'Address line 1': '88 OCEAN BLVD', 'City': 'SAN DIEGO', 'Region': 'CA', 'Zip': '92101', 'Country': 'US',
-        'SKU': 'HS-DJ01-VBL-L', 'Print Side': '2 side', 'Ship By': 'Ship By Seller', 'Quantity': 1,
-        'Front artwork url': artwork, 'Back artwork url': artwork, 'Mockup url 1': artwork, 'Seller Note': 'PKD1',
+        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-VBL-L', 'Qty': 1, 'Print Sides': '2 side', 'Fulfillment': 'Ship By Seller',
+        'Design Front': artwork, 'Design Back': artwork, 'Mockup 1': artwork, ...recipient, 'Notes': 'PKD1',
       },
     ];
-    const ws = XLSX.utils.json_to_sheet(sample, { header: headers });
+    const ws = XLSX.utils.json_to_sheet(sample, { header: ORDER_IMPORT_COLUMN_HEADERS });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-    XLSX.writeFile(wb, 'import_order_template.csv');
+    XLSX.writeFile(wb, 'hasaprint-order-template.csv');
   };
 
   const hasData = productList.length > 0;
@@ -595,7 +558,7 @@ export default function ImportOrder() {
                       <li>Tối đa 400 dòng mỗi lần.</li>
                     </ul> */}
                     <div className="mt-2 font-semibold">{t('importOrder.res.columnOrder')}</div>
-                    <div className="text-[11px] leading-relaxed break-words">{PASTE_COLUMN_HEADERS.join(' | ')}</div>
+                    <div className="text-[11px] leading-relaxed break-words">{ORDER_IMPORT_COLUMN_HEADERS.join(' | ')}</div>
                   </div>
                 }
               >
@@ -739,7 +702,7 @@ export default function ImportOrder() {
               spellCheck={false}
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder={`HS-4001\tCHRISTINA\tGANGAPERSAUD\tUS\tFL\t…\nHS-4002\tJAMES\tCARTER\tUS\tTX\t…`}
+              placeholder={`HS-4001\tHS-DJ01-LBL-M\t1\t1 side\t…\nHS-4002\tHS-DJ01-VBL-L\t2\t2 side\t…`}
               className="block h-[320px] w-full resize-none bg-transparent px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-white/90 outline-none placeholder:text-white/25"
             />
           </div>
@@ -750,7 +713,7 @@ export default function ImportOrder() {
               <ListOrdered size={14} className="text-primary-600 dark:text-primary-400" /> {t('importOrder.modal.columnOrder')}
             </div>
             <ol className="min-h-0 flex-1 space-y-0.5 overflow-auto pr-1">
-              {PASTE_COLUMN_HEADERS.map((header, idx) => (
+              {ORDER_IMPORT_COLUMN_HEADERS.map((header, idx) => (
                 <li key={header} className="flex items-center gap-2 text-[11px]">
                   <span className="w-4 shrink-0 text-right font-mono text-ink-tertiary">{idx + 1}</span>
                   <span className="truncate text-ink-secondary">{header}</span>

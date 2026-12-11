@@ -9,7 +9,8 @@ import { Textarea } from '@/components/ui/textarea';
 
 import { RepositoryRemote } from '@/services';
 
-import { handleAxiosError } from '@/utils';
+import { ORDER_IMPORT_COLUMN_HEADERS } from 'shared';
+import { handleAxiosError, importColumnLabel, toImportRow } from '@/utils';
 
 // Thứ tự cột form fulfill PrintEra (28 cột) — nguồn paste
 const PE_COL = {
@@ -189,13 +190,13 @@ export default function PeToHsTool() {
 
   const handleCopyTsv = () => {
     if (!rows) return;
-    navigator.clipboard.writeText(rows.map((row) => row.cells.join('\t')).join('\n'));
+    navigator.clipboard.writeText(rows.map((row) => toImportRow(HS_HEADERS, row.cells).join('\t')).join('\n'));
     toast.success('Đã copy (không gồm header) — dán thẳng vào ô paste của Import Order');
   };
 
   const handleDownloadExcel = () => {
     if (!rows) return;
-    const ws = XLSX.utils.aoa_to_sheet([HS_HEADERS, ...rows.map((row) => row.cells)]);
+    const ws = XLSX.utils.aoa_to_sheet([ORDER_IMPORT_COLUMN_HEADERS, ...rows.map((row) => toImportRow(HS_HEADERS, row.cells))]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Hasaprint');
     XLSX.writeFile(wb, `pe-to-hs-${dayjs().format('YYYYMMDD-HHmmss')}.xlsx`);
@@ -249,7 +250,7 @@ export default function PeToHsTool() {
                   <th className="px-2 py-2 whitespace-nowrap">Lỗi</th>
                   <th className="px-2 py-2 whitespace-nowrap">Product (PE)</th>
                   {HS_HEADERS.map((header) => (
-                    <th key={header} className="px-2 py-2 whitespace-nowrap">
+                    <th key={importColumnLabel(header)} className="px-2 py-2 whitespace-nowrap">
                       {header}
                     </th>
                   ))}

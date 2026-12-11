@@ -9,7 +9,8 @@ import { Button } from '@/components/compat';
 
 import { RepositoryRemote } from '@/services';
 
-import { handleAxiosError } from '@/utils';
+import { ORDER_IMPORT_COLUMN_HEADERS } from 'shared';
+import { handleAxiosError, importColumnLabel, toImportRow } from '@/utils';
 
 // Header 23 cột theo ô paste của Import Order HasaPrint (PASTE_COLUMN_HEADERS)
 const HS_HEADERS = [
@@ -291,16 +292,16 @@ export default function CotikToHsTool() {
 
   const handleCopyTsv = () => {
     if (!rows) return;
-    navigator.clipboard.writeText(rows.map((row) => row.cells.join('\t')).join('\n'));
+    navigator.clipboard.writeText(rows.map((row) => toImportRow(HS_HEADERS, row.cells).join('\t')).join('\n'));
     toast.success('Đã copy (không gồm header) — dán thẳng vào ô paste của Import Order');
   };
 
   const handleDownloadExcel = () => {
     if (!rows) return;
-    const ws = XLSX.utils.aoa_to_sheet([HS_HEADERS, ...rows.map((row) => row.cells)]);
+    const ws = XLSX.utils.aoa_to_sheet([ORDER_IMPORT_COLUMN_HEADERS, ...rows.map((row) => toImportRow(HS_HEADERS, row.cells))]);
 
     TEXT_FORCED_COLUMNS.forEach((col) => {
-      const colIdx = HS_HEADERS.indexOf(col);
+      const colIdx = ORDER_IMPORT_COLUMN_HEADERS.indexOf(importColumnLabel(col));
       for (let r = 1; r <= rows.length; r += 1) {
         const cell = ws[XLSX.utils.encode_cell({ c: colIdx, r })];
         if (cell) {
@@ -382,7 +383,7 @@ export default function CotikToHsTool() {
                   <th className="px-2 py-2 whitespace-nowrap">Size</th>
                   <th className="px-2 py-2 whitespace-nowrap">Product (HS)</th>
                   {HS_HEADERS.map((header) => (
-                    <th key={header} className="px-2 py-2 whitespace-nowrap">
+                    <th key={importColumnLabel(header)} className="px-2 py-2 whitespace-nowrap">
                       {header}
                     </th>
                   ))}

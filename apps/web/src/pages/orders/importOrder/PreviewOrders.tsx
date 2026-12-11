@@ -223,7 +223,7 @@ export default function PreviewOrders({
 
   const columns: ColumnType<any>[] = [
     {
-      title: 'Order ID',
+      title: 'Order Number',
       dataIndex: 'externalId',
       width: 280,
       fixed: 'left',
@@ -253,7 +253,7 @@ export default function PreviewOrders({
       },
     },
     {
-      title: 'SKU',
+      title: 'Product SKU',
       dataIndex: 'sku',
       width: 240,
       render: (_: any, r: any) => {
@@ -280,27 +280,27 @@ export default function PreviewOrders({
         );
       },
     },
-    modCol('Print Side', 'printSide', 160, (r) => priceInfo(r).printSideDelta),
-    modCol('Type Print', 'printType', 230, (r) => priceInfo(r).printTypeDelta),
-    modCol('Ship By', 'shippingMethod', 180, (r) => priceInfo(r).shipFee),
+    modCol('Print Sides', 'printSide', 160, (r) => priceInfo(r).printSideDelta),
+    modCol('Print Method', 'printType', 230, (r) => priceInfo(r).printTypeDelta),
+    modCol('Fulfillment', 'fulfillShipping', 180, () => 0),
     textCol('Qty', 'quantity', 80, { mono: true }),
-    textCol('First name', 'firstName', 150),
-    textCol('Last name', 'lastName', 150),
-    textCol('Country', 'country', 100, { mono: true }),
-    textCol('Region', 'region', 110, { mono: true }),
-    textCol('Address 1', 'addressLine1', 300),
-    textCol('Address 2', 'addressLine2', 220),
+    textCol('Recipient First Name', 'firstName', 170),
+    textCol('Recipient Last Name', 'lastName', 170),
+    textCol('Country Code', 'country', 120, { mono: true }),
+    textCol('State', 'region', 110, { mono: true }),
+    textCol('Street 1', 'addressLine1', 300),
+    textCol('Street 2', 'addressLine2', 220),
     textCol('City', 'city', 160),
-    textCol('Zip', 'zip', 100, { mono: true }),
-    urlCol('Front artwork', 'frontArtworkUrl', 260, artworkThumb),
-    urlCol('Back artwork', 'backArtworkUrl', 260, artworkThumb),
-    urlCol('Left artwork', 'leftArtworkUrl', 260, artworkThumb),
-    urlCol('Right artwork', 'rightArtworkUrl', 260, artworkThumb),
+    textCol('Postal Code', 'zip', 110, { mono: true }),
+    urlCol('Design Front', 'frontArtworkUrl', 260, artworkThumb),
+    urlCol('Design Back', 'backArtworkUrl', 260, artworkThumb),
+    urlCol('Design Left', 'leftArtworkUrl', 260, artworkThumb),
+    urlCol('Design Right', 'rightArtworkUrl', 260, artworkThumb),
     urlCol('Mockup 1', 'mockupUrl1', 260, safeUrl),
     urlCol('Mockup 2', 'mockupUrl2', 260, safeUrl),
-    urlCol('Shipping label', 'shippingLabelUrl', 240),
-    textCol('Tracking', 'trackingNumber', 180, { mono: true }),
-    textCol('Seller Note', 'sellerNote', 220),
+    urlCol('Label URL', 'shippingLabelUrl', 240),
+    textCol('Tracking Code', 'trackingNumber', 180, { mono: true }),
+    textCol('Notes', 'sellerNote', 220),
     {
       title: 'Total',
       dataIndex: '__total',
@@ -364,7 +364,7 @@ export default function PreviewOrders({
 
   const columnResults = [
     {
-      title: 'Order ID',
+      title: 'Order Number',
       dataIndex: 'orderId',
       key: 'orderId',
       align: 'left',

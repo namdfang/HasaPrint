@@ -4,6 +4,8 @@ import {
   IssueStatus,
   NotificationType,
   Order,
+  ORDER_IMPORT_COLUMNS,
+  ORDER_IMPORT_HEADERS,
   OrderStatus,
   RoleType,
   TrackingStatus,
@@ -11,6 +13,18 @@ import {
 import { arrayRequiredImportDataOrderTracking } from '../constants/orderTracking';
 import StatusBadge from '../components/common/StatusBadge';
 import i18n from '@/i18n';
+
+// Tool convert (PE/Cotik/PV → HS) dựng dòng theo tên cột cũ; xuất/copy thì đổi sang cột Import Order hiện tại
+const IMPORT_COLUMN_BY_LEGACY = new Map(ORDER_IMPORT_COLUMNS.map((column) => [ORDER_IMPORT_HEADERS[column.key], column.header]));
+
+export const importColumnLabel = (legacyHeader: string) => IMPORT_COLUMN_BY_LEGACY.get(legacyHeader) ?? legacyHeader;
+
+export const toImportRow = (legacyHeaders: readonly string[], cells: readonly string[]) =>
+  ORDER_IMPORT_COLUMNS.map(({ key }) => {
+    const idx = legacyHeaders.indexOf(ORDER_IMPORT_HEADERS[key]);
+
+    return idx >= 0 ? (cells[idx] ?? '') : '';
+  });
 
 export const renderNotificationType = (status: string) => {
   switch (status) {

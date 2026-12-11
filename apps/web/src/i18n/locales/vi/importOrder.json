@@ -15,7 +15,7 @@
     "importHint": "Đẩy đơn hợp lệ vào hệ thống"
   },
   "title": "Import đơn hàng",
-  "intro": "Nhập đơn hàng theo <b>SKU</b> — Print Side / Type Print / Ship By điền ở cột riêng. Tải file mẫu, điền rồi upload file CSV.",
+  "intro": "Nhập đơn hàng theo <b>Product SKU</b> — Print Sides / Print Method / Fulfillment điền ở cột riêng. Tải file mẫu, điền rồi upload file CSV.",
   "proxy": {
     "title": "Nhập hộ (tuỳ chọn)",
     "user": "Nhập hộ cho user...",
@@ -72,7 +72,7 @@
   "preview": {
     "variantMissing": "Variant không tồn tại",
     "title": "Xem trước & kiểm tra",
-    "hint": "SKU (giá base + size/màu) & modifier lên đầu; cột Total ghim phải = (base + Print Side + Type Print + Ship By) × qty. Ô đỏ = field lỗi; chi tiết lỗi nằm dưới Order ID (cột ghim trái).",
+    "hint": "SKU (giá base + size/màu) & modifier lên đầu; cột Total ghim phải = (base + Print Sides + Print Method) × qty, phí ship theo Fulfillment tính khi tạo đơn. Ô đỏ = field lỗi; chi tiết lỗi nằm dưới Order Number (cột ghim trái).",
     "ready": "Sẵn sàng import",
     "invalidRows": "{{n}} dòng lỗi",
     "importRows": "Import {{n}} dòng",

@@ -15,7 +15,7 @@
     "importHint": "Push valid orders into the system"
   },
   "title": "Import Orders",
-  "intro": "Import orders by <b>SKU</b> — Print Side / Type Print / Ship By go in their own columns. Download the template, fill it in, then upload the CSV file.",
+  "intro": "Import orders by <b>Product SKU</b> — Print Sides / Print Method / Fulfillment go in their own columns. Download the template, fill it in, then upload the CSV file.",
   "proxy": {
     "title": "Import for a user (optional)",
     "user": "Import for user...",
@@ -72,7 +72,7 @@
   "preview": {
     "variantMissing": "Variant does not exist",
     "title": "Preview & check",
-    "hint": "SKU (base price + size/color) & modifiers come first; the pinned Total column = (base + Print Side + Type Print + Ship By) × qty. Red cells are invalid fields; error details are under the Order ID (pinned left column).",
+    "hint": "SKU (base price + size/color) & modifiers come first; the pinned Total column = (base + Print Sides + Print Method) × qty, Fulfillment shipping is added when the order is created. Red cells are invalid fields; error details are under the Order Number (pinned left column).",
     "ready": "Ready to import",
     "invalidRows": "{{n}} invalid rows",
     "importRows": "Import {{n}} rows",
