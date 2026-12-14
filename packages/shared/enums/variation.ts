@@ -43,6 +43,21 @@ export const ProductType = {
   Flag: 'Flag',
   LicensePlate: 'License Plate',
   Accessory: 'Accessory',
+  Pants: 'Pants',
+  Dress: 'Dress',
+  Sign: 'Sign',
+  WallArt: 'Wall Art',
+  Pillow: 'Pillow',
+  Rug: 'Rug',
+  Towel: 'Towel',
+  TableCloth: 'Table Cloth',
+  Bag: 'Bag',
+  Puzzle: 'Puzzle',
+  Ornament: 'Ornament',
+  PhoneCase: 'Phone Case',
+  Socks: 'Socks',
+  Shoes: 'Shoes',
+  Other: 'Other',
 } as const;
 export type ProductType = (typeof ProductType)[keyof typeof ProductType];
 
@@ -66,12 +81,30 @@ export const PRODUCT_TYPE_ABBR: Record<ProductType, string> = {
   [ProductType.Flag]: 'FLAG',
   [ProductType.LicensePlate]: 'PLATE',
   [ProductType.Accessory]: 'ACC',
+  [ProductType.Pants]: 'PANTS',
+  [ProductType.Dress]: 'DRESS',
+  [ProductType.Sign]: 'SIGN',
+  [ProductType.WallArt]: 'ART',
+  [ProductType.Pillow]: 'PILLOW',
+  [ProductType.Rug]: 'RUG',
+  [ProductType.Towel]: 'TOWEL',
+  [ProductType.TableCloth]: 'TABLE',
+  [ProductType.Bag]: 'BAG',
+  [ProductType.Puzzle]: 'PUZZLE',
+  [ProductType.Ornament]: 'ORN',
+  [ProductType.PhoneCase]: 'CASE',
+  [ProductType.Socks]: 'SOCKS',
+  [ProductType.Shoes]: 'SHOES',
+  [ProductType.Other]: 'ITEM',
 };
 
 // Đoán loại sản phẩm từ tên category (ưu tiên) rồi tới title — dùng khi form không chọn Product type
 // và trong scripts/regen-public-sku.js. Thứ tự rule quan trọng (vd "Washed denim baseball cap" phải ra Cap).
 const PRODUCT_TYPE_RULES: Array<[RegExp, ProductType]> = [
-  [/tumbler|bottle|car cup/i, ProductType.Tumbler],
+  [/puzzle/i, ProductType.Puzzle],
+  [/phone case|iphone/i, ProductType.PhoneCase],
+  [/pillow|cushion/i, ProductType.Pillow],
+  [/tumbler|bottle|car cup|cup\b/i, ProductType.Tumbler],
   [/glass/i, ProductType.Glass],
   [/\bmug/i, ProductType.Mug],
   [/blanket/i, ProductType.Blanket],
@@ -88,6 +121,17 @@ const PRODUCT_TYPE_RULES: Array<[RegExp, ProductType]> = [
   [/jacket|denim/i, ProductType.DenimJacket],
   [/t-?shirt|\btee\b/i, ProductType.TShirt],
   [/accessor|card|plank/i, ProductType.Accessory],
+  [/tin (sign|painting)|metal sign|\bsign\b|plaque/i, ProductType.Sign],
+  [/canvas|poster|painting|frame|wall art|backdrop/i, ProductType.WallArt],
+  [/\brugs?\b|\bmats?\b|carpet/i, ProductType.Rug],
+  [/towel|bath/i, ProductType.Towel],
+  [/table ?cloth|table runner/i, ProductType.TableCloth],
+  [/\bbags?\b|tote|backpack|pouch/i, ProductType.Bag],
+  [/ornament/i, ProductType.Ornament],
+  [/socks?\b/i, ProductType.Socks],
+  [/shoes?\b|sneaker|slipper|sandal/i, ProductType.Shoes],
+  [/dress|skirt/i, ProductType.Dress],
+  [/pants|shorts|leggings|trousers|jogger/i, ProductType.Pants],
 ];
 
 export function guessProductType(...texts: Array<string | undefined>): ProductType | undefined {

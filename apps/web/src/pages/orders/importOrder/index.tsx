@@ -345,8 +345,10 @@ export default function ImportOrder() {
 
   const onDownloadTemplate = () => {
     // File mẫu theo cột ORDER_IMPORT_COLUMNS (SKU public; Print Sides/Print Method/Fulfillment là tuỳ chọn của sản phẩm)
-    const artwork =
-      'https://printversecdn.iamzic.com/printverse-dev/u-images/artwork-original/2024/05/07/n8rrz66z6sdcQb5nrxA4z.png';
+    // Link giả — seller thay bằng link ảnh của mình (Google Drive share công khai hoặc link ảnh trực tiếp)
+    const design = 'https://your-image-link.com/design-front.png';
+    const designBack = 'https://your-image-link.com/design-back.png';
+    const mockup = 'https://your-image-link.com/mockup.jpg';
     const recipient = {
       'Recipient First Name': 'MIA', 'Recipient Last Name': 'NGUYEN',
       'Street 1': '88 OCEAN BLVD', 'City': 'SAN DIEGO', 'State': 'CA', 'Postal Code': '92101', 'Country Code': 'US',
@@ -354,11 +356,11 @@ export default function ImportOrder() {
     const sample = [
       {
         'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-LBL-M', 'Qty': 1, 'Print Sides': '1 side', 'Fulfillment': 'Ship By Seller',
-        'Design Front': artwork, 'Mockup 1': artwork, ...recipient, 'Notes': 'PKD1',
+        'Design Front': design, 'Mockup 1': mockup, ...recipient, 'Notes': 'PKD1',
       },
       {
         'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-VBL-L', 'Qty': 1, 'Print Sides': '2 side', 'Fulfillment': 'Ship By Seller',
-        'Design Front': artwork, 'Design Back': artwork, 'Mockup 1': artwork, ...recipient, 'Notes': 'PKD1',
+        'Design Front': design, 'Design Back': designBack, 'Mockup 1': mockup, ...recipient, 'Notes': 'PKD1',
       },
     ];
     const ws = XLSX.utils.json_to_sheet(sample, { header: ORDER_IMPORT_COLUMN_HEADERS });

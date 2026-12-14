@@ -19,7 +19,7 @@ interface ProductDescriptionProps {
   modifiers?: ProductModifiers;
 }
 
-// Nội dung HTML (mô tả/size/print guide) — sanitize + style bảng cho gọn, ảnh click mở tab mới.
+// Nội dung HTML (mô tả/size/print guide) — sanitize + style bảng cho gọn, ảnh/link mở tab mới.
 export const HtmlBlock: React.FC<{ html: string }> = ({ html }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -27,11 +27,16 @@ export const HtmlBlock: React.FC<{ html: string }> = ({ html }) => {
       img.style.cursor = 'zoom-in';
       img.addEventListener('click', () => window.open(img.src, '_blank', 'noopener'));
     });
+    // DOMPurify bỏ target — link ngoài (vd file mẫu thiết kế) mở tab mới
+    ref.current?.querySelectorAll<HTMLAnchorElement>('a[href^="http"]').forEach((link) => {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    });
   }, [html]);
   return (
     <div
       ref={ref}
-      className="max-w-none text-sm leading-relaxed text-ink-secondary [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_strong]:text-ink-primary [&_table]:my-2 [&_table]:border-collapse [&_td]:border [&_td]:border-surface-border [&_td]:px-3 [&_td]:py-1.5 [&_th]:border [&_th]:border-surface-border [&_th]:bg-surface-subtle [&_th]:px-3 [&_th]:py-1.5 [&_p]:my-1.5 [&_img]:max-w-full [&_img]:rounded-lg"
+      className="max-w-none text-sm leading-relaxed text-ink-secondary [&_h1]:font-bold [&_h2]:font-bold [&_h3]:font-semibold [&_strong]:text-ink-primary [&_a]:text-primary-500 [&_a]:underline dark:[&_a]:text-primary-400 [&_table]:my-2 [&_table]:border-collapse [&_td]:border [&_td]:border-surface-border [&_td]:px-3 [&_td]:py-1.5 [&_th]:border [&_th]:border-surface-border [&_th]:bg-surface-subtle [&_th]:px-3 [&_th]:py-1.5 [&_p]:my-1.5 [&_img]:max-w-full [&_img]:rounded-lg"
       // eslint-disable-next-line react/no-danger
       dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }}
     />

@@ -5,7 +5,7 @@ Tab **Tools** (`/tools`) chứa các tool tiện ích, gồm các tab con: mỗi
 ## Phân quyền hiển thị
 
 - Mặc định **không ai thấy** tab Tools; **SuperAdmin luôn thấy tất cả** tool + tab Settings.
-- Tool trong `SUPER_ADMIN_ONLY_TOOLS` (`packages/shared/enums/tool-type.ts`, hiện là `s2b-clone`) **chỉ SuperAdmin** dùng: `getMyTools` không trả cho user khác dù có trong `tool_visibility`, tab Settings không hiện ô cấp quyền cho tool đó.
+- Tool trong `SUPER_ADMIN_ONLY_TOOLS` (`packages/shared/enums/tool-type.ts`, hiện là `s2b-clone`, `supplier-catalog`) **chỉ SuperAdmin** dùng: `getMyTools` không trả cho user khác dù có trong `tool_visibility`, tab Settings không hiện ô cấp quyền cho tool đó.
 - Cấu hình theo **từng tool → danh sách userId** được thấy, chỉnh trong tab Settings (SuperAdmin). User có ít nhất 1 tool sẽ thấy mục "Tools" trên menu (Workspace group).
 - Lưu ở `system_configs` key `tool_visibility` (`{ [toolKey]: userId[] }`), cache Redis `system_config:tool_visibility` — `SystemConfigService.set` tự cập nhật cache nên đổi cấu hình có hiệu lực ngay.
 - FE: `useToolStore.fetchMyTools()` (gọi `GET /tools/my`) chạy khi MainLayout mount; menu (`menuConfig.tsx`) đọc store này.
@@ -104,6 +104,10 @@ FE `pages/tools/S2bCloneTool.tsx`. Luồng giống Hapix Clone: **prefill form C
 - Màn tool: lưới ảnh click chọn/bỏ (≥ 2), bảng SKU (¥ / $ / trạng thái), ô phí 2 Shipping Method, 5 khối nội dung (Mô tả, Ảnh chi tiết, Size, Material for sale, Shipping warehouse) có **checkbox bỏ chọn** + xem trước; khối không có dữ liệu bị khoá.
 - Category: **gợi ý theo từ khoá** (so tên sản phẩm + category s2b với tên category HS và category cha; top 5, có nút **Chọn**), tự chọn gợi ý đầu. Ô **Category mới** điền sẵn tên (category lá của s2b nếu có tên tiếng Anh, không thì tên sản phẩm bỏ phần trong ngoặc) + category cha gợi ý (khớp các cấp cha bên s2b, chỉ cha có depth < `CATEGORY_MAX_DEPTH`); bấm **Tạo** gọi `POST /categories` (code 8 ký tự tự sinh), xong nút đổi thành **Chọn** để áp vào sản phẩm. Vẫn có Select chọn tay mọi category.
 - Clone: `POST /tools/s2b-import-images` — chỉ nhận URL `image.s2bdiy.com` / `cdn.s2bdiy.com`; tải về và chuẩn hoá giống Hapix (helper chung `importRemoteImage`: nền trắng, vuông, cạnh 1000–3000px, JPEG q92, 72 DPI) rồi upload ProductImage. Xong navigate `PRODUCT_CREATE` với `state.prefill`. Factory SKU để trống (s2b không có mã từng biến thể).
+
+## Tool: Supplier Catalog (kho sản phẩm nhà cung cấp → catalog chính, chỉ SuperAdmin)
+
+FE `pages/tools/SupplierCatalogTool.tsx`, API module `supplier-catalog`. Đồng bộ toàn bộ sản phẩm kho Mỹ của s2bdiy.com vào kho riêng, gộp nhóm, xem trước, đẩy lên catalog thành product ẩn. Chi tiết: `SupplierCatalog.md`. Từ điển dịch s2b (`S2B_TERMS`, `translateS2b`) nằm ở `supplier-catalog/s2b.source.ts`, S2b Clone import từ đó.
 
 ## Tool: Catalog Studio (nhập bộ sản phẩm dựng từ ảnh phôi → form Create Product)
 

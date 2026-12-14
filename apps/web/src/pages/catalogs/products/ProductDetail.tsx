@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Spin, Select } from '@/components/compat';
 import { Clock3, CalendarClock, Check, ChevronLeft, Eye, Layers, MapPin, Truck } from '@/components/icons';
 
-import { RoleType, type ProductModifiers, type Product } from 'shared';
+import { RoleType, type ProductFactoryInfo, type ProductModifiers, type Product } from 'shared';
 
 import { PATHS } from '@/constants/paths';
 import { getPathByIndex } from '@/utils';
@@ -163,6 +163,40 @@ const ProductDetail: React.FC = () => {
   };
 
   const variant = productItem ? getSelectedVariant() : null;
+
+  // Trục Factory: xưởng không có biến thể với Color/Size đang chọn → làm mờ; xưởng đang chọn hết hàng → chuyển sang
+  // xưởng đầu tiên còn (thứ tự xưởng = thứ tự ưu tiên, CA trước)
+  const factoryAxis = (productItem?.optionNames || []).findIndex((n: string) => n.toLowerCase() === 'factory');
+  const availableFactories: string[] =
+    factoryAxis >= 0
+      ? [
+          ...new Set<string>(
+            (providerSelected?.variants || [])
+              .filter((v: any) =>
+                (v.options || []).every((value: string, i: number) => i === factoryAxis || value === selectedOptions[i]),
+              )
+              .map((v: any) => v.options[factoryAxis]),
+          ),
+        ]
+      : [];
+  const allFactories: string[] =
+    factoryAxis >= 0
+      ? [...new Set<string>((providerSelected?.variants || []).map((v: any) => v.options?.[factoryAxis]).filter(Boolean))]
+      : [];
+  const unavailableFactories = allFactories.filter((value) => !availableFactories.includes(value));
+
+  useEffect(() => {
+    if (factoryAxis < 0 || !availableFactories.length) return;
+    if (availableFactories.includes(selectedOptions[factoryAxis])) return;
+    const firstAvailable = allFactories.find((value) => availableFactories.includes(value));
+    if (!firstAvailable) return;
+    setSelectedOptions((prev: string[]) => {
+      const next = [...prev];
+      next[factoryAxis] = firstAvailable;
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [factoryAxis, availableFactories.join('|'), selectedOptions[factoryAxis]]);
   const resolved = variant ? resolvedPrices.get(variant._id) : undefined;
 
   // Màu đang chọn (theo optionNames) → đồng bộ với ProductMedia
@@ -235,13 +269,25 @@ const ProductDetail: React.FC = () => {
   const rangeMax = Number((((productItem?.maxPrice ?? basePrice) + modifierDelta) + shippingFee).toFixed(2));
 
   // Giá trị cố định mặc định cho mọi sản phẩm.
+  const skuValue = variant?.sku || variant?.code || productItem?.code;
+  // Trục Factory (sản phẩm nhiều xưởng): xưởng đang chọn in đậm; chưa chọn → hiện tất cả
+  const factoryIndex = (productItem?.optionNames || []).findIndex((n: string) => n.toLowerCase() === 'factory');
+  const selectedFactory = factoryIndex >= 0 ? selectedOptions[factoryIndex] : undefined;
+  const factoryRows: ProductFactoryInfo[] = productItem?.factoryInfo ?? [];
+  // Ô "Ships from": chỉ thành phố, bang của xưởng đang chọn ("…, City of Industry, CA 91748" → "City of Industry, CA")
+  const selectedShipFrom = factoryRows
+    .find((factory) => factory.name === selectedFactory)
+    ?.shipFrom?.split(', ')
+    .slice(-2)
+    .join(', ')
+    .replace(/\s+\d{5}$/, '');
+
   const infoTiles = [
     { icon: Clock3, label: t('product.production'), value: t('product.productionValue') },
     { icon: CalendarClock, label: t('product.shippingTime'), value: t('product.shippingValue') },
-    { icon: MapPin, label: t('product.shipsFrom'), value: 'US' },
+    { icon: MapPin, label: t('product.shipsFrom'), value: selectedShipFrom || 'US' },
   ];
 
-  const skuValue = variant?.sku || variant?.code || productItem?.code;
   const optionSummary = [...(selectedOptions || []), selectedPrintSide, selectedPrintType].filter(Boolean).join(' / ');
   const categoryName = productItem?.category?.name;
   const eyebrow = [categoryName, productItem?.code].filter(Boolean).join(' · ');
@@ -365,6 +411,8 @@ const ProductDetail: React.FC = () => {
                       selectedValue={selectedOptions[index]}
                       setSelectedOptions={setSelectedOptions}
                       colorImageMap={colorImageMap}
+                      disabledValues={index === factoryAxis ? unavailableFactories : undefined}
+                      disabledHint={t('product.factoryUnavailable')}
                     />
                   ))}
                   <SelectModifierItem
@@ -386,6 +434,42 @@ const ProductDetail: React.FC = () => {
                     onSelect={setSelectedShipping}
                   />
                 </div>
+
+                {/* Xưởng: tỷ lệ giao trong 24h + thời gian sản xuất (sản phẩm có trục Factory) */}
+                {factoryRows.length > 0 && (
+                  <div className="mt-6 rounded-[16px] bg-surface-subtle px-4 py-3">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-ink-tertiary">
+                      {t('product.factoryPerformance')}
+                    </p>
+                    <div className="mt-2 flex flex-col gap-1.5">
+                      {factoryRows.map((factory) => (
+                        <div
+                          key={factory.name}
+                          className={`flex items-start justify-between gap-3 text-[13px] ${
+                            factory.name === selectedFactory ? 'font-semibold text-ink-primary' : 'text-ink-secondary'
+                          }`}
+                        >
+                          <span className="min-w-0">
+                            {factory.name}
+                            {factory.shipFrom && (
+                              <span className="block text-[12px] font-normal text-ink-tertiary">
+                                {t('product.factoryShipsFrom', { place: factory.shipFrom })}
+                              </span>
+                            )}
+                          </span>
+                          <span className="shrink-0 text-right tabular-nums">
+                            {factory.rate24h == null
+                              ? t('product.rate24hUnknown')
+                              : t('product.rate24h', { rate: Math.round(factory.rate24h * 100) })}
+                            {factory.productionDays
+                              ? ` · ${t('product.productionDays', { days: factory.productionDays })}`
+                              : ''}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {variant && (
                   <>

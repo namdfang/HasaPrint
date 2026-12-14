@@ -72,5 +72,11 @@
     "fullScreen": "Xem toàn màn hình",
     "productionDays": "Sản xuất {{days}} ngày",
     "shippingDays": "Giao hàng {{days}} ngày"
-  }
+  },
+  "factoryPerformance": "Hiệu suất xưởng",
+  "rate24h": "{{rate}}% giao trong 24h",
+  "rate24hUnknown": "Xưởng mới",
+  "productionDays": "sản xuất {{days}} ngày",
+  "factoryShipsFrom": "Gửi từ {{place}}",
+  "factoryUnavailable": "Xưởng này không làm màu/size đang chọn"
 }

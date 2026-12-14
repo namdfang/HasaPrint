@@ -1,7 +1,7 @@
 import { Prop, raw, SchemaFactory } from '@nestjs/mongoose';
 import { assertSameType, DatabaseEntity, DatabaseEntityAbstract } from 'core';
 import { type HydratedDocument } from 'mongoose';
-import type { Product, ProductAttribute, ProductModifiers, ProductProvider } from 'shared';
+import type { Product, ProductAttribute, ProductFactoryInfo, ProductModifiers, ProductProvider } from 'shared';
 import { ArtworkRequirements, getObjectValues, ID_LENGTH, ProductType, Status, TierDiscounts } from 'shared';
 
 import type { CategoryDocument } from '../category/category.entity';
@@ -200,6 +200,13 @@ export class ProductEntity extends DatabaseEntityAbstract {
     }),
   })
   modifiers?: ProductModifiers;
+
+  // Sản phẩm nhiều xưởng (trục Factory): mã + bang, tỷ lệ gửi hàng trong 24h — hiện ở trang chi tiết
+  @Prop({
+    _id: false,
+    type: raw([{ _id: false, name: String, rate24h: Number, productionDays: String, shipFrom: String }]),
+  })
+  factoryInfo?: ProductFactoryInfo[];
 
   @Prop({
     _id: false,

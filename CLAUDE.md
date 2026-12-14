@@ -20,7 +20,7 @@ Chốt ở Phase 9 ngày 30/11/2026 (`upgrate/hasaprint-rebrand-plan.md`):
 
 | Vị trí | Giá trị giữ lại | Lý do / khi nào đổi |
 |---|---|---|
-| `apps/web/src/constants/order.ts`, `pages/orders/importOrder/index.tsx` | `printversecdn.iamzic.com/printverse-dev/...` | URL ảnh mẫu thật trên bucket PrintVerse — đổi sau Phase 7D |
+| `apps/web/src/constants/order.ts` (chỉ trang Import Dropship dùng) | `printversecdn.iamzic.com/printverse-dev/...` | URL ảnh mẫu thật trên bucket PrintVerse — đổi sau Phase 7D |
 | `pages/orders/CreateOrder/LabelOrder/PlatformInfo.tsx` | `cdn.printverse.press/image/...` | URL icon thật — đổi sau Phase 7D |
 | `packages/shared/enums/provider-code.ts` | `i.ibb.co/.../printverse.png` | URL logo provider thật — đổi khi có logo HasaPrint (Phase 6) |
 | `apps/api/.env.development.example` | `AWS_S3_IMAGES_BUCKET_NAME=printverse-dev`, `LABEL_SERVICE_API_URL=https://testsv.printverse.press/...` | Bucket dev và dịch vụ label thật — đổi khi có hạ tầng riêng |
@@ -85,6 +85,7 @@ Doc viết ngắn gọn, mô tả hiện trạng (không viết dạng changelog
 | `Plans/order-review-proofing.md` | Kế hoạch triển khai tính năng Soát đơn (proofing) — tham khảo; hiện trạng ở `FunctionDescription/OrderReview.md` |
 | `FunctionDescription/Scripts.md` | Scripts tiện ích chạy tay trong `apps/api/scripts/` (reset trạng thái soát/đẩy riin, migrate, backup...) |
 | `FunctionDescription/Tools.md` | Tab Tools (`/tools`): tool tiện ích (Price Check tính giá đơn theo externalId; PE → HS convert form PrintEra sang form Import Order; Cotik → HS convert file đơn Cotik sang form Import Order; PV → HS nhập đơn export từ PrintVerse; Hapix Clone clone sản phẩm hapixprint.com sang form Create Product; S2b Clone clone sản phẩm s2bdiy.com (giá CNY÷6.7, Ship By Label/Seller, gợi ý + tạo category, chỉ SuperAdmin) sang form Create Product; Catalog Studio nhập bộ sản phẩm dựng từ ảnh phôi bằng skill `/them-san-pham` + `apps/api/scripts/catalog-studio/build.js`; API `tools/studio/*` cho nút "Dựng ảnh chuẩn" ở Edit Product, SuperAdmin), phân quyền hiển thị per-tool per-user (system-config `tool_visibility`), tab Settings cho SuperAdmin |
+| `FunctionDescription/SupplierCatalog.md` | Tab Tools → Supplier Catalog (SuperAdmin): đồng bộ sản phẩm kho Mỹ của nhà cung cấp vào kho riêng (`supplierFactories/Listings/Groups`), tách tên + gộp nhóm theo mặt in/size, trục Factory `F<n> (bang)`, giá CNY÷6.7+$2.5, tỷ lệ giao 24h, gợi ý + tự tạo category, đẩy lên catalog (ẩn), `skuMap` tra factory SKU; quy tắc không lộ nguồn |
 | `FunctionDescription/Notifications.md` | Gửi Telegram nội bộ (`UserService.sendNotification`): kênh Admin/User/Manager, điều kiện gửi theo `teleBotToken`/`teleChannelId`, quan hệ với chuông thông báo web (`NotificationEntity`) |
 | `risks/security-audit-2026-04-03.md` | Audit bảo mật, risks |
 | `upgrate/hasaprint-rebrand-plan.md` (ở gốc repo, ngoài `documents/`) | Kế hoạch và tiến độ đổi tên PrintVerse → HasaPrint |

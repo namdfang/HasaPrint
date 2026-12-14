@@ -72,5 +72,11 @@
     "fullScreen": "View full screen",
     "productionDays": "Production {{days}} days",
     "shippingDays": "Shipping {{days}} days"
-  }
+  },
+  "factoryPerformance": "Factory performance",
+  "rate24h": "{{rate}}% shipped within 24h",
+  "rate24hUnknown": "New factory",
+  "productionDays": "{{days}} days production",
+  "factoryShipsFrom": "Ships from {{place}}",
+  "factoryUnavailable": "Not made at this factory for the selected color and size"
 }

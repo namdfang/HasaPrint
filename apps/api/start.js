@@ -1,4 +1,8 @@
 const dotenv = require('dotenv');
+const buffer = require('buffer');
+
+// Node >= 25 bỏ SlowBuffer; buffer-equal-constant-time (qua jwa/jws/jsonwebtoken) vẫn đọc SlowBuffer.prototype
+if (!buffer.SlowBuffer) buffer.SlowBuffer = buffer.Buffer;
 
 dotenv.config();
 console.log('env', process.env.NODE_ENV, process.env.DB_URI?.length);
