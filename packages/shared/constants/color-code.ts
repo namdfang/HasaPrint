@@ -60,6 +60,20 @@ export function toSizeCode(size: string): string {
   return code || 'NA';
 }
 
-export function buildPublicSku(typeCode: string, color: string, size: string): string {
-  return `${typeCode.trim().toUpperCase()}-${toColorCode(color)}-${toSizeCode(size)}`;
+// Trục Factory (sản phẩm nhiều xưởng, vd "F2 (CA)") → hậu tố mã xưởng: TEE05-BLACK-S-F2.
+export const FACTORY_OPTION_NAME = 'Factory';
+
+export function toFactoryCode(factory: string): string {
+  return (
+    factory
+      .trim()
+      .split(/[\s(·]/)[0]
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, '') || 'NA'
+  );
+}
+
+export function buildPublicSku(typeCode: string, color: string, size: string, factory?: string): string {
+  const base = `${typeCode.trim().toUpperCase()}-${toColorCode(color)}-${toSizeCode(size)}`;
+  return factory ? `${base}-${toFactoryCode(factory)}` : base;
 }

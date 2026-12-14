@@ -28,6 +28,7 @@ import type {
 } from 'shared';
 import {
   buildPublicSku,
+  FACTORY_OPTION_NAME,
   guessProductType,
   ImageType,
   PRODUCT_TYPE_ABBR,
@@ -539,21 +540,25 @@ export class ProductService {
     return null;
   }
 
-  // Variant chỉ còn Color × Size → lấy color/size theo tên trục (robust với thứ tự)
-  resolveColorSize(options: string[], optionNames: string[]): { color: string; size: string } {
-    const colorIdx = optionNames.findIndex((n) => n.trim().toLowerCase() === 'color');
-    const sizeIdx = optionNames.findIndex((n) => n.trim().toLowerCase() === 'size');
+  // Variant Color × Size (+ Factory nếu sản phẩm nhiều xưởng) → lấy theo tên trục (robust với thứ tự)
+  resolveColorSize(options: string[], optionNames: string[]): { color: string; size: string; factory?: string } {
+    const indexOf = (name: string) => optionNames.findIndex((n) => n.trim().toLowerCase() === name.toLowerCase());
+    const colorIdx = indexOf('color');
+    const sizeIdx = indexOf('size');
+    const factoryIdx = indexOf(FACTORY_OPTION_NAME);
     return {
       color: options[colorIdx >= 0 ? colorIdx : 0] ?? '',
       size: options[sizeIdx >= 0 ? sizeIdx : 1] ?? '',
+      factory: factoryIdx >= 0 ? options[factoryIdx] : undefined,
     };
   }
 
-  // SKU public {TYPECODE}-{COLOR}-{SIZE} (TEE01-SGREY-2XL), không lộ factory SKU. Trống typeCode → fallback code cũ.
+  // SKU public {TYPECODE}-{COLOR}-{SIZE}[-{FACTORY}] (TEE01-SGREY-2XL, TEE05-BLACK-S-F2), không lộ factory SKU.
+  // Trống typeCode → fallback code cũ.
   buildVariantSku(product: ProductDocument, options: string[], fallback: string): string {
     if (!product.typeCode) return fallback;
-    const { color, size } = this.resolveColorSize(options, product.optionNames);
-    return buildPublicSku(product.typeCode, color, size);
+    const { color, size, factory } = this.resolveColorSize(options, product.optionNames);
+    return buildPublicSku(product.typeCode, color, size, factory);
   }
 
   // typeCode = từ chỉ loại (TEE/HOODIE/TUMBLER...) + số tự tăng, unique per product (TEE01, TEE02...)
@@ -759,6 +764,7 @@ export class ProductService {
         productType,
         typeCode,
         modifiers: createProductDto.modifiers,
+        factoryInfo: createProductDto.factoryInfo,
         providers: [],
         imageIds: createProductDto.imageIds,
         status: Status.Pending,
@@ -1053,6 +1059,7 @@ export class ProductService {
         country: updateProductDto.country,
         productType: updateProductDto.productType,
         modifiers: updateProductDto.modifiers,
+        factoryInfo: updateProductDto.factoryInfo,
         imageIds: updateProductDto.imageIds,
         status: Status.Pending,
         minPrice,
@@ -1269,6 +1276,7 @@ export class ProductService {
           sellerId: 1,
           // Trục tách khỏi variant + SKU scheme — cần cho selector giá ở trang chi tiết & form edit
           modifiers: 1,
+          factoryInfo: 1,
           productType: 1,
           typeCode: 1,
         },
@@ -1410,9 +1418,17 @@ export class ProductService {
       throw new ForbiddenException('Bạn không có quyền xoá sản phẩm này');
     }
 
-    await this.productRepository.softDelete({ _id: productId });
+    const product = await this.productRepository.findOneById(productId);
 
-    await this.productVariantRepository.softDelete({ productId });
+    if (!product) throw new NotFoundException('Product not found');
+
+    await this.productRepository.softDelete({ _id: productId });
+    // Mọi variant của sản phẩm (softDelete chỉ xoá 1 bản ghi và lỗi khi không khớp)
+    await this.productVariantRepository.softDeleteMany({ productId });
+
+    // Cache danh sách chỉ tự làm mới khi updatedAt mới nhất đổi — xoá sản phẩm cũ hơn không làm đổi mốc đó
+    const cachedKeys = await this.redisCacheService.findKeysByPrefix('product');
+    await Promise.all(cachedKeys.map((key) => this.redisCacheService.deleteKey(key)));
 
     return true;
   }

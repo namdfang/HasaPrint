@@ -9,6 +9,8 @@ export default function SelectVariantsItem({
   selectedValue,
   setSelectedOptions,
   colorImageMap,
+  disabledValues,
+  disabledHint,
 }: {
   item: any;
   index: number;
@@ -16,6 +18,9 @@ export default function SelectVariantsItem({
   setSelectedOptions: (value: any) => void;
   /** map màu (lowercase) → ảnh áo đã gán, để swatch giống áo thật */
   colorImageMap?: Record<string, string>;
+  /** giá trị không có biến thể với các lựa chọn khác (vd xưởng không làm size này) → mờ, không bấm được */
+  disabledValues?: string[];
+  disabledHint?: string;
 }) {
   const { t } = useTranslation();
   const handleSelect = (option: string) => {
@@ -79,13 +84,20 @@ export default function SelectVariantsItem({
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
           {item.values.map((option: string, i: number) => {
             const active = selectedValue === option;
+            const disabled = !!disabledValues?.includes(option);
             return (
               <button
                 key={i}
                 type="button"
                 aria-pressed={active}
+                disabled={disabled}
+                title={disabled ? disabledHint : undefined}
                 onClick={() => handleSelect(option)}
-                className={cn(tileCls(active), 'h-11 justify-center px-3 text-[14px]')}
+                className={cn(
+                  tileCls(active),
+                  'h-11 justify-center px-3 text-[14px]',
+                  disabled && 'cursor-not-allowed border-dashed opacity-40 hover:border-surface-border hover:text-ink-secondary',
+                )}
               >
                 <span className="truncate">{option}</span>
               </button>

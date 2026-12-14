@@ -31,6 +31,7 @@ import { ProductRepository } from '../product/product.repository';
 import { ProductVariantRepository } from '../product-variant/product-variant.repository';
 import { RedisCacheService } from '../redis-cache/redis-cache.service';
 import { RiinService } from '../riin/riin.service';
+import { translateS2b } from '../supplier-catalog/s2b.source';
 import { SystemConfigService } from '../system-config/system-config.service';
 import { UploadService } from '../upload/upload.service';
 import type { UserDocument } from '../user/user.entity';
@@ -105,78 +106,6 @@ const S2B_IMAGE_HOSTS = ['https://image.s2bdiy.com/', 'https://cdn.s2bdiy.com/']
 const S2B_CNY_PER_USD = 6.7;
 const S2B_PRODUCT_CACHE_TTL = 3600;
 const S2B_PRICE_CONCURRENCY = 6;
-
-// Dịch các cụm tiếng Trung hay gặp trong data s2b (chất liệu, công nghệ in, thông số size, địa chỉ kho).
-// Cụm dài đặt trước cụm ngắn chứa nó. Từ không có trong bảng giữ nguyên để người dùng sửa ở form.
-const S2B_TERMS: Array<[string, string]> = [
-  ['胸围1/2', 'Half chest'],
-  ['腰围1/2', 'Half waist'],
-  ['臀围1/2', 'Half hip'],
-  ['下单专用地址', ' order address'],
-  ['详细地址', 'Address'],
-  ['邮政编码', 'Zip code'],
-  ['联系电话', 'Phone'],
-  ['联系人', 'Contact'],
-  ['城市', 'City'],
-  ['州', 'State'],
-  ['地址', ' address'],
-  ['工厂', ' factory'],
-  ['衣长', 'Length'],
-  ['裤长', 'Pants length'],
-  ['袖长', 'Sleeve length'],
-  ['肩宽', 'Shoulder width'],
-  ['胸围', 'Chest'],
-  ['腰围', 'Waist'],
-  ['臀围', 'Hip'],
-  ['帽围', 'Head circumference'],
-  ['帽檐', 'Brim'],
-  ['容量', 'Capacity'],
-  ['厚度', 'Thickness'],
-  ['直径', 'Diameter'],
-  ['重量', 'Weight'],
-  ['长', 'Length'],
-  ['宽', 'Width'],
-  ['高', 'Height'],
-  ['UV喷印', 'UV printing'],
-  ['热转印', 'Heat transfer'],
-  ['烫画', 'Heat transfer'],
-  ['数码直喷', 'DTG'],
-  ['直喷', 'DTG'],
-  ['刺绣', 'Embroidery'],
-  ['热升华', 'Sublimation'],
-  ['升华', 'Sublimation'],
-  ['数码印花', 'Digital printing'],
-  ['丝印', 'Screen printing'],
-  ['激光雕刻', 'Laser engraving'],
-  ['激光', 'Laser'],
-  ['亚克力', 'Acrylic'],
-  ['涤棉', 'Poly-cotton'],
-  ['仿棉', 'Cotton-like'],
-  ['纯棉', 'Cotton'],
-  ['棉', 'Cotton'],
-  ['涤纶', 'Polyester'],
-  ['聚酯纤维', 'Polyester'],
-  ['法兰绒', 'Flannel'],
-  ['帆布', 'Canvas'],
-  ['皮革', 'Leather'],
-  ['陶瓷', 'Ceramic'],
-  ['不锈钢', 'Stainless steel'],
-  ['铝', 'Aluminum'],
-  ['铁', 'Iron'],
-  ['玻璃', 'Glass'],
-  ['木', 'Wood'],
-  ['毛绒', 'Plush'],
-  ['塑料', 'Plastic'],
-];
-
-// Dấu câu toàn khổ -> ASCII
-const S2B_PUNCTUATION: Record<string, string> = { '（': ' (', '）': ')', '：': ': ', '，': ', ', '；': '; ' };
-
-const translateS2b = (text: string): string =>
-  S2B_TERMS.reduce((acc, [cn, en]) => acc.split(cn).join(en), text)
-    .replace(/[（）：，；]/g, (char) => S2B_PUNCTUATION[char])
-    .replace(/\s{2,}/g, ' ')
-    .trim();
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

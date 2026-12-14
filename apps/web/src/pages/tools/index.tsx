@@ -13,6 +13,7 @@ import PeToHsTool from './PeToHsTool';
 import PriceCheckTool from './PriceCheckTool';
 import PvToHsTool from './PvToHsTool';
 import S2bCloneTool from './S2bCloneTool';
+import SupplierCatalogTool from './SupplierCatalogTool';
 import ToolSettings from './ToolSettings';
 
 // Đăng ký tool mới: thêm key vào ToolType (shared) + thêm label/component ở đây
@@ -24,6 +25,7 @@ const TOOL_META: Record<string, { label: string; component: React.ReactNode }> =
   [ToolType.HapixClone]: { label: 'Hapix Clone', component: <HapixCloneTool /> },
   [ToolType.S2bClone]: { label: 'S2b Clone', component: <S2bCloneTool /> },
   [ToolType.CatalogStudio]: { label: 'Catalog Studio', component: <CatalogStudioTool /> },
+  [ToolType.SupplierCatalog]: { label: 'Supplier Catalog', component: <SupplierCatalogTool /> },
 };
 
 export default function Tools() {

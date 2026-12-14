@@ -29,8 +29,10 @@ import { feedback } from './feedback';
 import { apiKey } from './apiKey';
 import { labelMerge } from './labelMerge';
 import { tool } from './tool';
+import { supplierCatalog } from './supplierCatalog';
 
 export const RepositoryRemote = {
+  supplierCatalog,
   auth,
   order,
   dropShipOrder,

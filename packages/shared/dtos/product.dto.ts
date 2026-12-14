@@ -85,6 +85,15 @@ export const ProductModifiersZod = z.object({
 });
 export type ProductModifiers = z.infer<typeof ProductModifiersZod>;
 
+// Sản phẩm nhiều xưởng (trục Factory): thông tin xưởng hiện cho khách — mã + bang, tỷ lệ gửi hàng trong 24h
+export const ProductFactoryInfoZod = z.object({
+  name: z.string(), // = giá trị trục Factory, vd "F2 (CA)"
+  rate24h: z.number().nullable(),
+  productionDays: z.string().optional(), // "1-2"
+  shipFrom: z.string().optional(), // nơi gửi hàng: "College Point, NY 11356" (không có số nhà)
+});
+export type ProductFactoryInfo = z.infer<typeof ProductFactoryInfoZod>;
+
 const ProductZod = BaseEntityZod.extend({
   title: z.string().min(TITLE_MIN_LENGTH).max(TITLE_MAX_LENGTH).trim(),
   code: z.string().min(NAME_MIN_LENGTH).max(ID_LENGTH).trim().toUpperCase(),
@@ -121,6 +130,7 @@ const ProductZod = BaseEntityZod.extend({
   productType: z.nativeEnum(ProductType).optional(), // T-Shirt, Tumbler... → sinh typeCode
   typeCode: z.string().optional(), // TEE01, TUMBLER02... — đầu SKU public, sinh 1 lần lúc tạo
   modifiers: ProductModifiersZod.optional(), // Print Side / Type Print / Shipping Method tách khỏi variant
+  factoryInfo: ProductFactoryInfoZod.array().optional(),
   attributes: z.array(ProductAttributeZod).optional(),
   printOptions: z.string().array().optional(), // 1-side, 2-sides
   artworkRequirements: ArtworkRequirementsZod.optional(),
@@ -206,6 +216,7 @@ export const CreateProductZod = z.object({
   productType: ProductZod.shape.productType,
   typeCode: ProductZod.shape.typeCode, // optional — backend tự sinh nếu trống
   modifiers: ProductZod.shape.modifiers,
+  factoryInfo: ProductZod.shape.factoryInfo,
   artworkRequirements: ProductZod.shape.artworkRequirements,
   attributes: ProductZod.shape.attributes,
   printOptions: ProductZod.shape.printOptions,

@@ -35,3 +35,4 @@ export * from './api-key.dto';
 export * from './partner-api.dto';
 export * from './label-merge.dto';
 export * from './tool.dto';
+export * from './supplier-catalog.dto';

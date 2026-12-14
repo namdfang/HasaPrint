@@ -4,6 +4,8 @@
 // Cách chạy (web dev ở :2001, API ở :3007 đang chạy):
 //   $env:HS_SHOT_EMAIL='seller.test@hasaprint.local'; $env:HS_SHOT_PASSWORD='...'
 //   node upgrate/tools/screenshot.mjs --out upgrate/redesign-shots/before
+// --click "Supplier Catalog|css:table tbody button" : sau khi mở trang, bấm lần lượt (chữ của tab/nút, hoặc css:<selector>)
+// --variants desktop-light : chỉ chụp các kích thước này
 // Tuỳ chọn: --base http://localhost:2001  --api http://localhost:3007/api/v1  --only dashboard,orders  --extra home-decor=/catalog?category=<id>  --scroll 1
 //           --browser "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
 import { spawn } from 'node:child_process';
@@ -155,7 +157,24 @@ async function main() {
     const report = [];
     const log = (line) => { report.push(line); console.log(line); };
 
-    for (const v of VARIANTS) {
+    const clickSteps = (args.click || '').split('|').filter(Boolean);
+    const clickOne = (step) =>
+      evaluate(`(() => {
+        const step = ${JSON.stringify(step)};
+        const el = step.startsWith('css:')
+          ? document.querySelector(step.slice(4))
+          : [...document.querySelectorAll('[role=tab],button,a')].find((n) => n.textContent.trim() === step);
+        if (!el) return false;
+        // Radix (Tabs, Select...) mở bằng pointerdown/mousedown, không phải click
+        for (const type of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) {
+          const Ev = type.startsWith('pointer') ? PointerEvent : MouseEvent;
+          el.dispatchEvent(new Ev(type, { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }));
+        }
+        el.click();
+        return true;
+      })()`);
+
+    for (const v of VARIANTS.filter((item) => !args.variants || args.variants.split(',').includes(item.key))) {
       await page.send('Emulation.setDeviceMetricsOverride', {
         width: v.width, height: v.height, deviceScaleFactor: 1, mobile: v.mobile,
       });
@@ -173,6 +192,10 @@ async function main() {
           if (!path) { log(`${v.key}/${p.name}: không tìm thấy link (${p.pick})`); continue; }
         }
         await go(path);
+        for (const step of clickSteps) {
+          if (!(await clickOne(step))) log(`${v.key}/${p.name}: không bấm được "${step}"`);
+          await sleep(2500);
+        }
         if (args.scroll) {
           // --scroll 1: cuộn hết trang để kích hoạt hiệu ứng "hiện khi cuộn tới" rồi về đầu trang
           await evaluate(`(async () => { for (let y = 0; y < document.body.scrollHeight; y += 300) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 120)); } window.scrollTo(0, 0); return true; })()`);

@@ -101,7 +101,7 @@ SuperAdmin có thể giới hạn một Admin hoặc Product Manager chỉ thấ
 - **Xem sản phẩm**: Click ảnh/tên card → navigate đến `/product/:id/:slug`
 - **Tạo sản phẩm**: Nút "New product" ở header (chỉ Admin) → `/products/create`
 - **Sửa sản phẩm**: Hover card (Admin) → nút Edit → `/products/edit/:id`
-- **Xóa sản phẩm**: Hover card (Admin) → nút Delete → API delete + reload
+- **Xóa sản phẩm**: Hover card (Admin) → nút Delete → API delete + reload. `deleteProduct`: không thấy → 404; soft delete product + **mọi** variant (`softDeleteMany`); xoá toàn bộ cache `product*` — cache danh sách chỉ tự làm mới khi `updatedAt` mới nhất đổi, nên thiếu bước này sản phẩm vừa xoá vẫn hiện.
 - **Export sản phẩm**: Nút ở header (chỉ Admin/Logistics/Accountant)
   - Export all: toàn bộ sản phẩm
   - Export filtered: theo filter hiện tại
@@ -170,8 +170,10 @@ User truy cập /product/:id/:title
     2. Thẻ **Selected price**: giá tổng `${grandTotal}` 34px (+ giá gạch nếu giá custom khác giá gốc) + pill `Range $min – $max` bên phải.
     3. Selector: `SelectVariantsItem` — **Available colors** dạng lưới ô (2/3 cột, cuộn khi > ~6 hàng): ô màu vuông bo 6px (ảnh áo đã gán qua `colorImageMap` nếu có, không thì `colorToHex`) + tên màu; header phải `{N} colors · {màu đang chọn}`. Trục khác (Size) = lưới ô 3/4 cột. `SelectModifierItem` (Print Side / Type Print / Shipping Method) = lưới ô 1/2 cột, tên trái + phí phải (`+$x`; print 0đ = `Included`, ship 0đ = `Free`), header phải `{N} options`. Ô chọn: viền xanh 2px (border + inset shadow, không nhảy layout) nền `primary-500/6`.
     4. Hộp **Selected SKU** (thẻ trắng viền mảnh): icon Layers, nhãn SELECTED SKU, SKU mono (variant.sku ?? variant.code ?? product.code) + CopyButton, dòng tóm tắt option (Color / Size / Print Side / Type Print), dấu ✓ xanh.
+    4a. Trục **Factory** (`SelectVariantsItem` prop `disabledValues`): xưởng không có variant với các lựa chọn khác đang chọn (Color/Size) → ô mờ, viền nét đứt, không bấm được (tooltip `product.factoryUnavailable`); xưởng đang chọn không còn variant → tự chuyển sang xưởng đầu tiên còn (thứ tự giá trị = thứ tự ưu tiên, CA trước).
+    4b. Khối **Factory performance** (chỉ khi product có `factoryInfo`): mỗi xưởng 1 dòng `{F<n> (bang)}` + chữ xám `Ships from {số nhà, thành phố, bang ZIP}` (khi có `shipFrom`) — `{x}% shipped within 24h · {a-b} days production` (`rate24h` null → "New factory"); xưởng đang chọn ở trục Factory in đậm.
     5. Thẻ **Pricing breakdown** "For the selected variant": các dòng Base price / Print side · x / Type print · x / Shipping · x (chỉ hiện dòng có modifier được chọn) + dòng **Total per item** đậm.
-    6. Hàng 3 cam kết căn giữa, icon xanh: `Production` 24-48h / `Shipping time` 3-7 Days / `Ships from` US (giá trị cố định cho mọi sản phẩm như trước).
+    6. Hàng 3 cam kết căn giữa, icon xanh: `Production` 24-48h / `Shipping time` 3-7 Days / `Ships from` = thành phố, bang của xưởng đang chọn (2 phần cuối của `factoryInfo[].shipFrom`, bỏ ZIP), còn lại `US`; 2 ô đầu cố định cho mọi sản phẩm.
   - **Thứ tự & default modifier**: option Print Side/Type Print/Shipping **sort tăng dần theo phí** (miễn phí đứng đầu, phí cao về sau); khi mở trang **auto chọn option rẻ nhất** của mỗi modifier (giá khởi tạo = thấp nhất).
   - **Bottom** (`ProductDescription` tabs): các tab content **tách biệt** `Detailed Description` / `Size Guide` / `Print Guide` / `Important Notes` (mỗi tab = 1 field HTML, chỉ hiện khi có) + tab **Variants** = bảng **Product Variants** (redesign như mẫu): header title + subtitle + badge `{N} variants`; cột `product_variant_id` (pill mono + copy), `Variant SKU`, `Size`, `Color` (swatch + tên), **1 cột giá cho mỗi Print Side** (base + delta; không có printSide → cột `Price`), `Stock` (pill emerald). Nhận `optionNames` + `modifiers` từ ProductDetail.
 - **Bên dưới**: Tabs Description / Variants (`ProductDescription`).
@@ -232,9 +234,9 @@ Dùng để tạo sản phẩm ở local rồi đưa lên VPS từng cái một 
 
 > Variant CHỈ gồm **Color × Size**. Print Side / Type Print / Shipping Method tách khỏi variant thành modifier cấp product (không nhân tổ hợp → tránh nổ variant).
 
-**Variant** = tổ hợp **Color × Size** duy nhất (`optionNames` khoá cố định `['Color','Size']`, 2 trục — form không cho thêm/đổi tên trục). Mỗi variant:
+**Variant** = tổ hợp **Color × Size** duy nhất (`optionNames` mặc định `['Color','Size']` khi tạo tay). Ngoại lệ: sản phẩm nhiều xưởng (đẩy từ Supplier Catalog) có trục thứ 3 **`Factory`** (`FACTORY_OPTION_NAME`, giá trị `F15 (CA)`) — form sửa dựng trục theo `optionNames` đã lưu nên giữ nguyên 3 trục. Mỗi variant:
 - `price` — giá base (blank, chưa cộng modifier).
-- `sku` — **SKU public** tự sinh: `{TYPECODE}-{COLOR}-{SIZE}`, không có tiền tố (vd `TEE01-SGREY-2XL`, `TUMBLER02-WHITE-20OZ`, `TAPESTRY01-ALL-40X30IN`). Backend sinh từ `product.typeCode` + `buildPublicSku` (`packages/shared/constants/color-code.ts`):
+- `sku` — **SKU public** tự sinh: `{TYPECODE}-{COLOR}-{SIZE}`, không có tiền tố (vd `TEE01-SGREY-2XL`, `TUMBLER02-WHITE-20OZ`, `TAPESTRY01-ALL-40X30IN`); có trục Factory thì thêm hậu tố mã xưởng `-{F<n>}` (`toFactoryCode`, vd `TEE04-BLACK-S-F15`). Backend sinh từ `product.typeCode` + `buildPublicSku` (`packages/shared/constants/color-code.ts`):
   - Màu (`toColorCode`): 1 từ giữ nguyên (`BLACK`, `MAROON`); nhiều từ ghép ≤ 8 ký tự thì ghép (`ROSERED`, `DARKBLUE`); dài hơn thì chữ đầu các từ trước + từ cuối (`Sport Grey` → `SGREY`, `Light Blue` → `LBLUE`). Ngoại lệ ghi trong `COLOR_CODE` (`Military Green` → `MILGREEN`, `Mint Green` → `MINT`, `All Color` → `ALL`...). Thêm màu dễ trùng thì thêm vào bảng này.
   - Size (`toSizeCode`): viết hoa, bỏ ký tự lạ; `XXL` → `2XL`, `40*30 IN` → `40X30IN`, `20 oz` → `20OZ`.
 - `legacySku` — SKU cũ (trước khi chạy `scripts/regen-public-sku.js`), không hiện cho khách; import đơn vẫn khớp theo SKU này trong thời gian chuyển tiếp.
@@ -242,7 +244,8 @@ Dùng để tạo sản phẩm ở local rồi đưa lên VPS từng cái một 
 - `code` — nanoid 8 ký tự unique nội bộ (không đổi).
 
 **Product** thêm field (`packages/shared/dtos/product.dto.ts`, entity tương ứng):
-- `productType` (T-Shirt, Hoodie, Sweatshirt, Long Sleeve, Tank Top, Denim Jacket, Jersey, Underwear, Cap, Tumbler, Glass, Mug, Blanket, Tapestry, Flag, License Plate, Accessory, Washed) → sinh `typeCode` = từ chỉ loại + số tự tăng (`TEE01`, `HOODIE02`, `LONGTEE01`, `TUMBLER01`, `ACC01`...), 1 lần lúc tạo, giữ ổn định khi update. Form không chọn Product type → backend đoán theo tên category rồi title (`guessProductType`). Enum, từ chỉ loại và rule đoán ở `packages/shared/enums/variation.ts` (`ProductType` / `PRODUCT_TYPE_ABBR` / `guessProductType`) — thêm loại mới phải update cả 3 rồi rebuild shared.
+- `productType` (T-Shirt, Hoodie, Sweatshirt, Long Sleeve, Tank Top, Denim Jacket, Jersey, Underwear, Cap, Tumbler, Glass, Mug, Blanket, Tapestry, Flag, License Plate, Accessory, Washed, Pants, Dress, Sign, Wall Art, Pillow, Rug, Towel, Table Cloth, Bag, Puzzle, Ornament, Phone Case, Socks, Shoes, Other — từ chỉ loại `PANTS`, `DRESS`, `SIGN`, `ART`, `PILLOW`, `RUG`, `TOWEL`, `TABLE`, `BAG`, `PUZZLE`, `ORN`, `CASE`, `SOCKS`, `SHOES`, `ITEM`) → sinh `typeCode` = từ chỉ loại + số tự tăng (`TEE01`, `HOODIE02`, `LONGTEE01`, `TUMBLER01`, `ACC01`...), 1 lần lúc tạo, giữ ổn định khi update. Form không chọn Product type → backend đoán theo tên category rồi title (`guessProductType`). Enum, từ chỉ loại và rule đoán ở `packages/shared/enums/variation.ts` (`ProductType` / `PRODUCT_TYPE_ABBR` / `guessProductType`) — thêm loại mới phải update cả 3 rồi rebuild shared.
+- `factoryInfo?`: `[{ name: 'F15 (CA)', rate24h: 0–1 | null, productionDays?: '1-2', shipFrom?: '<số nhà>, Ontario, CA 91761' }]` — chỉ sản phẩm từ Supplier Catalog (`SupplierCatalog.md`); `getProductDetail` project field này. Form sửa không có ô cho field này và gửi `undefined` nên không xoá.
 - `modifiers`: `{ printSide[], printType[], shippingMethod[] }` — bộ chuẩn bật/tắt + giá per product:
   - `printSide` **theo số mặt in**: `no print` / `1 side` / `2 side` / `3 side` (enum `PrintSide`, `enums/variation.ts` — không phân biệt trước/sau; Front/Back cũ = 1 mặt) & `printType` (DTG/DTF/Embroidery): mỗi option có `priceDelta`.
   - `shippingMethod` (Ship By Label/Seller): mỗi option có `shippingFee` (+ `extraItemFee?`).
@@ -435,7 +438,7 @@ Tương tự ProductMatch nhưng:
 
 ### ProductDescription (`components/products/ProductDescription.tsx`)
 - Tabs **tách biệt**: `Detailed Description` (=`product.description`) / `Size Guide` (=`sizeGuide`) / `Print Guide` (=`printGuide`) / `Important Notes` (=`importantNotes`) / `Material for Sale` (=`saleMaterials`) / `Shipping Warehouse` (=`warehouseInfo`) / `Variants` (bảng). Mỗi tab content chỉ hiện khi field non-empty; tab `Variants` luôn có.
-- Content HTML render qua `HtmlBlock` (DOMPurify sanitize + style bảng `border-surface-border`, ảnh click mở tab mới). Props content nhận từ ProductDetail.
+- Content HTML render qua `HtmlBlock` (DOMPurify sanitize + style bảng `border-surface-border`, ảnh click mở tab mới; link `http…` tô xanh gạch chân, tự gắn `target=_blank` vì DOMPurify bỏ `target`). Props content nhận từ ProductDetail.
 - **Model**: product có 5 field HTML tuỳ chọn `sizeGuide` / `printGuide` / `importantNotes` / `saleMaterials` (Material for sale: bộ ảnh/file hỗ trợ đăng bán) / `warehouseInfo` (kho/xưởng gửi hàng) — entity + `ProductZod`/Create/Update DTO + `getProductDetail` projection + create/update service; form Create/Edit có editor riêng cho từng field. Tool **Hapix Clone** và **S2b Clone** (xem `Tools.md`) tự fetch + prefill các field này.
 - **Form create/edit** (`productForm/index.tsx` + `ProductDetail.tsx` section "Basic Detail"): 3 field trên có **editor rich-text riêng** (`RichTextField` — ReactQuill, mỗi editor ref + image handler riêng, upload ảnh type `ProductDescImage`) đặt dưới Description, label "(optional)"; edit load từ `getProductDetail`, submit gửi `|| undefined`. Create mode nhận **prefill qua `location.state.prefill`** (tool Hapix Clone) → `form.reset({...defaultValues, ...prefill})`; `Providers.tsx` auto-select provider đầu tiên khi providers có sẵn từ reset.
 
