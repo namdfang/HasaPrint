@@ -110,5 +110,40 @@
     "shippingInfo": "Thông tin giao hàng",
     "label": "Label",
     "history": "Lịch sử"
+  },
+  "s2b": {
+    "menu": "S2B",
+    "push": "Đẩy lên S2B",
+    "pay": "Thanh toán S2B",
+    "sync": "Cập nhật trạng thái S2B",
+    "cancel": "Hủy đơn trên S2B",
+    "payConfirmTitle": "Thanh toán {{count}} đơn trên S2B?",
+    "payConfirmBody": "Tiền trừ vào số dư ví S2B. Thanh toán xong, label và mã tracking tự tải lên S2B.",
+    "payConfirmOk": "Thanh toán",
+    "cancelConfirmTitle": "Hủy {{count}} đơn trên S2B?",
+    "cancelConfirmBody": "Chỉ hủy được đơn S2B chưa thanh toán. Hủy xong có thể đẩy lại.",
+    "pushQueued": "Đang đẩy {{count}} đơn lên S2B (chạy nền)",
+    "paid": "Đã thanh toán {{count}} đơn trên S2B: ¥{{amount}}",
+    "paidBalance": "Số dư S2B còn: ¥{{balance}}",
+    "labelRetry": "Đang tải lại label cho các đơn đã thanh toán",
+    "canceled": "Đã hủy {{count}} đơn trên S2B",
+    "synced": "Đã cập nhật trạng thái S2B",
+    "skipped": "Bỏ qua {{count}} đơn",
+    "status": {
+      "pushing": "Đang đẩy",
+      "failed": "Lỗi đẩy",
+      "unpaid": "Chờ thanh toán",
+      "labelUploading": "Đang tải label",
+      "labelFailed": "Lỗi label",
+      "paid": "Đã thanh toán",
+      "inReview": "Đang duyệt",
+      "shipped": "Đã gửi hàng",
+      "canceled": "Đã hủy"
+    },
+    "tip": {
+      "order": "Đơn S2B",
+      "amount": "Số tiền",
+      "error": "Lỗi"
+    }
   }
 }

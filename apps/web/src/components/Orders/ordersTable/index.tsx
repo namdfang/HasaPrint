@@ -3,15 +3,19 @@ import { toast } from 'sonner';
 import { Button, Tag, Tooltip, Modal, Dropdown, Table } from '@/components/compat';
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import type { MenuProps, ColumnType, TablePaginationConfig } from '@/components/compat';
-import { EllipsisVertical, MessageCircleWarning, DownloadCloud, FileStack, X, Ban, CopyPlus, CreditCard, ScanSearch } from '@/components/icons';
+import { EllipsisVertical, MessageCircleWarning, DownloadCloud, FileStack, X, Ban, CopyPlus, CreditCard, ScanSearch, Factory } from '@/components/icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import type { TFunction } from 'i18next';
 import {
   OrderReviewStatus,
   OrderStatus,
   ProviderIcon,
   RoleType,
+  S2bLabelStatus,
+  S2bPushStatus,
+  type S2bOrder,
   type LineItem,
   type Order,
   type Provider,
@@ -260,6 +264,47 @@ function renderReviewBadge(reviewStatus?: string) {
   );
 }
 
+// Trạng thái đẩy nhà máy S2B (bảng s2bOrders) — chip nhỏ dưới cột Mockup, chỉ Admin/SuperAdmin.
+const S2B_STATUS_SHIPPED = 6;
+
+function s2bBadgeMeta(record: S2bOrder): { key: string; className: string } {
+  if (record.pushStatus === S2bPushStatus.Canceled) return { key: 'canceled', className: 'bg-surface-subtle text-ink-tertiary' };
+  if (record.pushStatus === S2bPushStatus.Pushing) return { key: 'pushing', className: 'animate-pulse bg-sky-500/12 text-sky-600' };
+  if (record.pushStatus === S2bPushStatus.Failed) return { key: 'failed', className: 'bg-rose-500/12 text-rose-600' };
+  if (!record.isPaid) return { key: 'unpaid', className: 'bg-amber-500/12 text-amber-600' };
+  if (record.labelStatus === S2bLabelStatus.Uploading) {
+    return { key: 'labelUploading', className: 'animate-pulse bg-sky-500/12 text-sky-600' };
+  }
+  if (record.labelStatus === S2bLabelStatus.Failed) return { key: 'labelFailed', className: 'bg-rose-500/12 text-rose-600' };
+  if (record.s2bStatus === S2B_STATUS_SHIPPED) return { key: 'shipped', className: 'bg-emerald-500/12 text-emerald-600' };
+  return { key: 'paid', className: 'bg-emerald-500/12 text-emerald-600' };
+}
+
+function renderS2bBadge(record: S2bOrder | undefined, t: TFunction) {
+  if (!record) return null;
+  const meta = s2bBadgeMeta(record);
+  const tip = [
+    record.s2bOrderId ? `${t('orders.s2b.tip.order')}: ${record.s2bOrderId}` : '',
+    record.totalAmount !== undefined ? `${t('orders.s2b.tip.amount')}: ¥${record.totalAmount}` : '',
+    record.s2bStatusText ? `S2B: ${record.s2bStatusText}` : '',
+    record.error ? `${t('orders.s2b.tip.error')}: ${record.error}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return (
+    <span
+      title={tip || undefined}
+      className={`inline-flex w-fit items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold ${meta.className}`}
+    >
+      S2B · {t(`orders.s2b.status.${meta.key}`)}
+    </span>
+  );
+}
+
+const isS2bBusy = (record: S2bOrder) =>
+  record.pushStatus === S2bPushStatus.Pushing || record.labelStatus === S2bLabelStatus.Uploading;
+
 interface SelectedItemProps {
   _id: string;
   total: number;
@@ -314,6 +359,9 @@ export default function OrderTable({
   const [openReviewModal, setOpenReviewModal] = useState<boolean>(false);
   // Soát nhanh 1 đơn từ nút trên từng hàng (không cần select).
   const [singleReviewId, setSingleReviewId] = useState<string | null>(null);
+  const [s2bOrders, setS2bOrders] = useState<Record<string, S2bOrder>>({});
+  const [s2bAction, setS2bAction] = useState<'pay' | 'cancel' | null>(null);
+  const [s2bLoading, setS2bLoading] = useState(false);
 
   // Soát được ở MỌI status đơn (chỉ cần quyền admin/superadmin — đã chặn ở chỗ render nút).
   const reviewableOrderIds = useMemo(() => cancelOrderSelected.map((o) => o._id), [cancelOrderSelected]);
@@ -327,6 +375,123 @@ export default function OrderTable({
   }, []);
   // Trạng thái đẩy hệ thống ngoài là công cụ nội bộ — hàng mở rộng chi tiết item chỉ Admin/SuperAdmin thấy.
   const canSeePushDetail = [RoleType.Admin, RoleType.SuperAdmin].includes(profile?.role?.name);
+
+  const fetchS2bOrders = async (orderIds: string[]) => {
+    if (!orderIds.length) return;
+    try {
+      const resp = await RepositoryRemote.s2b.getS2bOrders(orderIds);
+      const list: S2bOrder[] = resp?.data?.data ?? [];
+      setS2bOrders((prev) => {
+        const next = { ...prev };
+        orderIds.forEach((id) => delete next[id]);
+        list.forEach((record) => {
+          next[record.orderId] = record;
+        });
+        return next;
+      });
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
+  useEffect(() => {
+    if (canSeePushDetail) fetchS2bOrders(orders.map((order) => order._id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders]);
+
+  // Đơn đang đẩy / đang tải label chạy nền ở server -> hỏi lại mỗi 5 giây tới khi xong.
+  const busyS2bIds = useMemo(
+    () => Object.values(s2bOrders).filter(isS2bBusy).map((record) => record.orderId),
+    [s2bOrders],
+  );
+  useEffect(() => {
+    if (!busyS2bIds.length) return undefined;
+    const timer = setTimeout(() => fetchS2bOrders(busyS2bIds), 5000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busyS2bIds]);
+
+  const showS2bSkipped = (skipped: Array<{ code: string; reason: string }>) => {
+    if (!skipped.length) return;
+    const preview = skipped
+      .slice(0, 5)
+      .map((item) => `${item.code || '?'}: ${translateApiError(item.reason)}`)
+      .join('\n');
+    toast.warning(t('orders.s2b.skipped', { count: skipped.length }), {
+      description: `${preview}${skipped.length > 5 ? '\n…' : ''}`,
+    });
+  };
+
+  const handleS2bPush = async () => {
+    const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
+    setS2bLoading(true);
+    try {
+      const resp = await RepositoryRemote.s2b.pushS2bOrders(orderIds);
+      const { queued, skipped } = resp.data.data;
+      if (queued > 0) toast.success(t('orders.s2b.pushQueued', { count: queued }));
+      showS2bSkipped(skipped);
+      await fetchS2bOrders(orderIds);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setS2bLoading(false);
+  };
+
+  const handleS2bSync = async () => {
+    const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
+    setS2bLoading(true);
+    try {
+      await RepositoryRemote.s2b.syncS2bOrders(orderIds);
+      await fetchS2bOrders(orderIds);
+      toast.success(t('orders.s2b.synced'));
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setS2bLoading(false);
+  };
+
+  const handleS2bConfirm = async () => {
+    const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
+    setS2bLoading(true);
+    try {
+      if (s2bAction === 'pay') {
+        const resp = await RepositoryRemote.s2b.payS2bOrders(orderIds);
+        const { paid, totalAmount, balance, skipped } = resp.data.data;
+        if (paid > 0) {
+          toast.success(t('orders.s2b.paid', { count: paid, amount: totalAmount }), {
+            description: balance !== undefined ? t('orders.s2b.paidBalance', { balance }) : undefined,
+          });
+        } else if (skipped.length < orderIds.length) {
+          toast.success(t('orders.s2b.labelRetry'));
+        }
+        showS2bSkipped(skipped);
+      } else if (s2bAction === 'cancel') {
+        const resp = await RepositoryRemote.s2b.cancelS2bOrders(orderIds);
+        const { canceled, skipped } = resp.data.data;
+        if (canceled > 0) toast.success(t('orders.s2b.canceled', { count: canceled }));
+        showS2bSkipped(skipped);
+      }
+      setS2bAction(null);
+      await fetchS2bOrders(orderIds);
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setS2bLoading(false);
+  };
+
+  const s2bMenuItems: MenuProps['items'] = [
+    { key: 's2b-push', label: <span onClick={handleS2bPush}>{t('orders.s2b.push')}</span> },
+    { key: 's2b-pay', label: <span onClick={() => setS2bAction('pay')}>{t('orders.s2b.pay')}</span> },
+    { key: 's2b-sync', label: <span onClick={handleS2bSync}>{t('orders.s2b.sync')}</span> },
+    {
+      key: 's2b-cancel',
+      label: (
+        <span onClick={() => setS2bAction('cancel')} className="text-red-600">
+          {t('orders.s2b.cancel')}
+        </span>
+      ),
+    },
+  ];
   const [showDetailOrder, setShowDetailOrder] = useState({
     show: !!idOrderDetail,
     orderId: idOrderDetail || '',
@@ -843,6 +1008,7 @@ export default function OrderTable({
                 <div className="flex items-center gap-0.5">{renderDesignChip('Mockup', mockupState)}</div>
               )}
               {canSeePushStatus && renderPushBadge(order.pushSummary)}
+              {canSeePushStatus && renderS2bBadge(s2bOrders[order._id], t)}
             </div>
             <div className="flex flex-col items-center gap-1">
               <div className="flex items-center gap-1.5">
@@ -1317,6 +1483,13 @@ export default function OrderTable({
                             Merge Labels
                           </Button>
                         )}
+                        {isAdmin && (
+                          <Dropdown menu={{ items: s2bMenuItems }} placement="top">
+                            <Button icon={<Factory size={15} />} loading={s2bLoading}>
+                              {t('orders.s2b.menu')}
+                            </Button>
+                          </Dropdown>
+                        )}
                         {isAdmin && reviewableOrderIds.length > 0 && (
                           <Button
                             type="primary"
@@ -1372,6 +1545,19 @@ export default function OrderTable({
           <p className="mb-4">Are you sure you want to archived these orders?</p>
         </Modal>
       ) : null}
+
+      <Modal
+        title={t(s2bAction === 'cancel' ? 'orders.s2b.cancelConfirmTitle' : 'orders.s2b.payConfirmTitle', {
+          count: orderSelected.length,
+        })}
+        open={!!s2bAction}
+        onOk={handleS2bConfirm}
+        onCancel={() => setS2bAction(null)}
+        okText={s2bAction === 'cancel' ? t('orders.s2b.cancel') : t('orders.s2b.payConfirmOk')}
+        confirmLoading={s2bLoading}
+      >
+        <p>{t(s2bAction === 'cancel' ? 'orders.s2b.cancelConfirmBody' : 'orders.s2b.payConfirmBody')}</p>
+      </Modal>
 
       {isModalCancelOrderOpen ? (
         <Modal

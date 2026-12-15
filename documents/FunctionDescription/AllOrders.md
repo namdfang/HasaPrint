@@ -277,7 +277,7 @@ Cột Recipient riêng đã bỏ (gộp vào dòng "Ship to" của ô Order). `P
 
 Thanh bulk action (bảng AllOrders `index.tsx`) là floating pill **căn giữa** (`fixed bottom-5 left-1/2 -translate-x-1/2`, `max-w-fit`), `rounded-2xl`, nền `surface-raised/95` + backdrop-blur + viền `primary-500/25` + `shadow-pop`. Bố cục **redesign** (khác look plain-text cũ):
 - **Count cluster** (trái): thanh là viên thuốc tối nổi (`bg-[#1D1D1F]/90` kính mờ, chữ trắng); số đếm trong chấm tròn xanh, nhãn "selected" + **tổng tiền** các đơn chọn (`$total`, trắng 60%). Nút **Deselect** là icon `X` bo tròn — **chỉ Admin thấy**.
-- Vạch ngăn dọc, rồi cụm action **icon + label**: Cancel (icon `Ban`, `danger`) · Duplicate (icon `CopyPlus`, **chỉ Admin**) · Make payment (icon `CreditCard`, primary) · Labels (icon `DownloadCloud`, **chỉ Admin**) · More actions (icon-only `EllipsisVertical` mở Dropdown, **chỉ Admin**).
+- Vạch ngăn dọc, rồi cụm action **icon + label**: Cancel (icon `Ban`, `danger`) · Duplicate (icon `CopyPlus`, **chỉ Admin**) · Make payment (icon `CreditCard`, primary) · Labels (icon `DownloadCloud`, **chỉ Admin**) · Merge Labels · **S2B** (icon `Factory`, **chỉ Admin**, menu Đẩy lên S2B / Thanh toán S2B / Cập nhật trạng thái S2B / Hủy đơn trên S2B — xem `S2bIntegration.md`) · Soát đơn · More actions (icon-only `EllipsisVertical` mở Dropdown, **chỉ Admin**).
 - **Nút Edit Order (Match Product) đã ẩn hoàn toàn cho mọi role.** Cụm action ẩn với Accountant/Shipment/Logistics (giữ nguyên).
 
 Các bảng khác (Stock/Dropship/Manager/Tracking/Issues) vẫn dùng pattern floating bar cũ (`fixed bottom-4`, `md:max-w-[900px]`).
@@ -292,6 +292,7 @@ Các bảng khác (Stock/Dropship/Manager/Tracking/Issues) vẫn dùng pattern f
 | Archive Orders | All | Lưu trữ đơn |
 | Update to InProduction | Admin/Manager/Provider/Logistics | Cập nhật trạng thái sản xuất |
 | Duplicate | **Chỉ Admin** (trên bar AllOrders) | Nhân bản đơn hàng |
+| S2B (menu) | **Chỉ Admin** | Đẩy đơn ship-by-label sang nhà máy S2B, thanh toán bằng ví S2B (có hộp xác nhận), cập nhật trạng thái, hủy đơn chưa thanh toán. Chip `S2B · <trạng thái>` hiện dưới ảnh mockup (cột Mockup/Design, chỉ Admin); chi tiết ở `S2bIntegration.md` |
 | ~~Edit (Match Product)~~ | — | **Đã ẩn khỏi bulk bar cho mọi role** (handler `handleMatchProduct` + route `/orders/match-product` vẫn còn, chỉ gỡ nút) |
 
 ### 6.3 Single Order Actions

@@ -14,7 +14,7 @@ Code: BE `apps/api/src/modules/supplier-catalog/` (`s2b.source.ts` = gọi API n
 | `supplierListings` | 1 listing nguồn: `sourceId`, `sourceName` (tên gốc, chỉ nội bộ), `groupKey`, `printSide`, `nameSize`, `title`/`description`/`sizeGuide` (đã dịch + làm sạch), `colors`/`sizes`/`saleable`, `items` (**factory SKU từng tổ hợp** `itemCode`), `priceCny`, `comboPrices` (giá từng màu×size), `rate24h`/`rate48h` (**tỷ lệ 0–1**), `productionDays`, `images`, `printSpecs` (px/DPI từng vùng in), `shipBySellerCny`, `issues`, `status` active/removed. |
 | `supplierGroups` | Nhóm = 1 product tương lai: `title` (+ `titleEdited`), `status` draft/published/ignored, `manual` (đã gộp/tách tay → sync không xếp lại), `categoryId`/`providerId`/`productId`, `skuMap`, `pushedPrices`, `pushedListingIds`, `changes`, `lastPushedAt`. |
 
-**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn.
+**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn. Nút **S2B → Đẩy lên S2B** ở trang Orders dùng bảng này để map item sang phôi S2B (`sourceId` = basic product, `colorId`, `sizeId`) — xem `S2bIntegration.md`.
 
 ## Đồng bộ (`POST /supplier-catalog/sync`, chạy nền)
 
@@ -74,5 +74,4 @@ Thanh đồng bộ (tiến độ / lần cuối / lỗi + nút **Sync now**) · 
 
 ## Chưa làm
 
-- Đi đơn tự động theo `skuMap` (chọn listing/factory SKU khi đẩy đơn sang xưởng) — hiện chỉ lưu sẵn bảng tra.
 - Sync định kỳ (cron) — hiện bấm tay.

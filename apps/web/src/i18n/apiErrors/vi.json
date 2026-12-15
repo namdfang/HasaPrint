@@ -13,7 +13,6 @@
   "You need to change password": "Bạn cần đổi mật khẩu trước khi tiếp tục",
   "error.userNotFound": "Không tìm thấy người dùng",
   "error.fileNotImage": "File không phải là ảnh",
-
   "2FA is already enabled": "Xác thực 2 lớp đã được bật",
   "API key not found": "Không tìm thấy API key",
   "Action code must start with PKD": "Mã hành động phải bắt đầu bằng PKD",
@@ -211,7 +210,6 @@
   "Your Google account email is not verified": "Email tài khoản Google chưa được xác minh",
   "Your account is inactive, please contact support": "Tài khoản đang bị khoá, vui lòng liên hệ hỗ trợ",
   "Your welcome offer has changed, please reload the page and try again": "Ưu đãi chào mừng đã thay đổi, vui lòng tải lại trang rồi thử lại",
-
   "Address line 1 is required for normal shipping.": "Vui lòng nhập địa chỉ (dòng 1) khi ship thường.",
   "All fields are required": "Vui lòng nhập đủ các trường",
   "At least 1 line item required": "Cần ít nhất 1 sản phẩm",
@@ -274,7 +272,6 @@
   "Weight is required": "Vui lòng nhập cân nặng",
   "Weight must be a string": "Cân nặng không hợp lệ",
   "Zip code is required for normal shipping.": "Vui lòng nhập mã bưu chính khi ship thường.",
-
   "Required": "Bắt buộc",
   "Invalid": "Không hợp lệ",
   "Invalid input": "Dữ liệu không hợp lệ",
@@ -295,5 +292,23 @@
   "Number must be less than {{n}}": "Phải nhỏ hơn {{n}}",
   "Array must contain at least {{n}} element(s)": "Cần ít nhất {{n}} mục",
   "Array must contain at most {{n}} element(s)": "Tối đa {{n}} mục",
-  "Invalid enum value. Expected {{options}}, received '{{received}}'": "Giá trị '{{received}}' không hợp lệ, chỉ nhận {{options}}"
+  "Invalid enum value. Expected {{options}}, received '{{received}}'": "Giá trị '{{received}}' không hợp lệ, chỉ nhận {{options}}",
+  "S2B is not configured (S2B_APP_KEY / S2B_APP_SECRET / S2B_LOGISTICS_ID)": "Chưa cấu hình S2B trên server (S2B_APP_KEY / S2B_APP_SECRET / S2B_LOGISTICS_ID)",
+  "S2B account has no store — set S2B_STORE_ID": "Tài khoản S2B chưa có store — cần đặt S2B_STORE_ID",
+  "S2B payment failed: {{reason}}": "Thanh toán S2B thất bại: {{reason}}",
+  "Already pushed to S2B": "Đã đẩy lên S2B rồi",
+  "Not pushed to S2B yet": "Chưa đẩy lên S2B",
+  "Not pushed to S2B": "Chưa đẩy lên S2B",
+  "Already paid": "Đã thanh toán rồi",
+  "Push is still running": "Đang đẩy, chưa xong",
+  "Paid orders must be canceled on S2B": "Đơn đã thanh toán phải hủy trực tiếp trên S2B",
+  "Only ship-by-label orders can be pushed to S2B": "Chỉ đẩy được đơn ship by label",
+  "Order has no shipping label": "Đơn chưa có label",
+  "Order has no tracking number": "Đơn chưa có tracking",
+  "Order has no items": "Đơn không có sản phẩm",
+  "Order is {{status}}": "Đơn đang ở trạng thái {{status}}",
+  "SKU {{sku}} is not an S2B product": "SKU {{sku}} không phải sản phẩm S2B",
+  "SKU {{sku}}: S2B only supports front/back designs (has {{side}})": "SKU {{sku}}: S2B chỉ nhận design mặt trước/sau (đơn có mặt {{side}})",
+  "SKU {{sku}} has no design": "SKU {{sku}} chưa có design",
+  "SKU {{sku}}: product has no {{side}} print area": "SKU {{sku}}: phôi không có vùng in mặt {{side}}"
 }
