@@ -89,12 +89,69 @@ async function exportCatalog() {
   console.log(`File: ${out}`);
 }
 
+const COLLECTIONS = { categories: 'categories', images: 'images', products: 'products', productVariants: 'productVariants', providers: 'providers' };
+const idStr = (v) => (v && v._bsontype === 'ObjectId' ? v.toHexString() : typeof v === 'string' ? v : null);
+
+// Thay mọi giá trị id (chuỗi/ObjectId) có trong idMap, ở bất kỳ độ sâu nào (_id, categoryId, imageIds, parentId, providerId...).
+function replaceIds(node, idMap) {
+  if (Array.isArray(node)) return node.map((v) => replaceIds(v, idMap));
+  const s = idStr(node);
+  if (s !== null) return idMap.has(s) ? idMap.get(s) : node;
+  if (node && typeof node === 'object' && !(node instanceof Date) && !node._bsontype) {
+    for (const k of Object.keys(node)) node[k] = replaceIds(node[k], idMap);
+  }
+  return node;
+}
+
+// Unique index của đích (vd categories.name/code, images.key, products.code, productVariants.code): bản ghi của file trùng
+// giá trị với một bản ghi của đích (kể cả đã xoá) nhưng khác _id → dùng _id của đích, rồi đổi mọi chỗ tham chiếu trong file.
+// Kiểm tra hết TRƯỚC khi ghi để không còn ghi dở dang giữa chừng.
+async function remapUniqueConflicts(db, data) {
+  const idMap = new Map();
+  const remaps = [];
+  for (const [key, name] of Object.entries(COLLECTIONS)) {
+    const docs = data[key] || [];
+    const indexes = await db.collection(name).indexes().catch(() => []); // collection chưa tồn tại ở đích
+    const fields = indexes
+      .filter((ix) => ix.unique && !ix.partialFilterExpression && Object.keys(ix.key).length === 1 && !ix.key._id)
+      .map((ix) => Object.keys(ix.key)[0]);
+    if (!docs.length || !fields.length) continue;
+    const lookups = {};
+    for (const f of fields) {
+      const values = [...new Set(docs.map((d) => d[f]).filter((v) => v !== undefined && v !== null))];
+      const hits = await db.collection(name).find({ [f]: { $in: values } }, { projection: { [f]: 1 } }).toArray();
+      lookups[f] = new Map(hits.map((h) => [h[f], h._id]));
+    }
+    const taken = new Map(docs.map((d) => [idStr(d._id), `_id ${idStr(d._id)} trong file`]));
+    for (const doc of docs) {
+      const id = idStr(doc._id);
+      const targets = new Map();
+      for (const f of fields) {
+        const hit = lookups[f].get(doc[f]);
+        if (hit !== undefined && idStr(hit) !== id) targets.set(idStr(hit), { raw: hit, field: f });
+      }
+      if (!targets.size) continue;
+      const label = doc.name || doc.title || doc.code || doc.key || id;
+      if (targets.size > 1) throw new Error(`${name} "${label}" trùng unique với ${targets.size} bản ghi khác nhau ở đích — sửa tay trước khi import`);
+      const [[toStr, { raw, field }]] = [...targets];
+      if (taken.has(toStr)) throw new Error(`${name}: "${label}" và "${taken.get(toStr)}" cùng trùng bản ghi ${toStr} của đích — sửa tay trước khi import`);
+      taken.set(toStr, label);
+      idMap.set(id, raw);
+      remaps.push({ collection: name, field, label, from: id, to: toStr });
+    }
+  }
+  if (idMap.size) for (const key of Object.keys(COLLECTIONS)) data[key] = replaceIds(data[key] || [], idMap);
+  return remaps;
+}
+
 async function importCatalog(file) {
   if (!file || !fs.existsSync(file)) throw new Error('Thiếu file export: node scripts/sync-catalog.js import <file.json.gz>');
   const data = EJSON.parse(zlib.gunzipSync(fs.readFileSync(file)).toString('utf8'), { relaxed: false });
   const apply = flag('--apply');
   const db = await connect();
   console.log(`File xuất lúc ${new Date(data.exportedAt).toISOString()}: ${data.products.length} sản phẩm, ${data.productVariants.length} biến thể`);
+
+  const remaps = await remapUniqueConflicts(db, data);
 
   const newProductIds = new Set(data.products.map((p) => String(p._id)));
   const newVariantIds = new Set(data.productVariants.map((v) => String(v._id)));
@@ -115,6 +172,13 @@ async function importCatalog(file) {
   if (toRetire.length > 50) console.log(`    · … và ${toRetire.length - 50} sản phẩm khác`);
   console.log(`- Ghi đè/thêm: ${data.products.length} sản phẩm (${overlap} trùng _id với đích), ${data.productVariants.length} biến thể, ${data.images.length} ảnh, ${data.categories.length} category`);
   console.log(`- Provider thêm mới: ${providersToAdd.length ? providersToAdd.map((p) => p.name).join(', ') : 'không'}`);
+  if (remaps.length) {
+    console.log(`- Trùng unique index với đích nhưng khác _id → dùng _id của đích: ${remaps.length}`);
+    const byColl = remaps.reduce((acc, r) => ((acc[r.collection] = (acc[r.collection] || 0) + 1), acc), {});
+    console.log(`    ${Object.entries(byColl).map(([c, n]) => `${c}: ${n}`).join(' · ')}`);
+    remaps.slice(0, 20).forEach((r) => console.log(`    · ${r.collection}.${r.field} ${r.label}: ${r.from} → ${r.to}`));
+    if (remaps.length > 20) console.log(`    · … và ${remaps.length - 20} bản ghi khác`);
+  }
 
   // Những thứ KHÔNG được đổi nhưng còn trỏ tới sản phẩm/biến thể cũ
   const priceItems = await db.collection('price_group_items').countDocuments({ variantId: { $nin: [...newVariantIds] } });

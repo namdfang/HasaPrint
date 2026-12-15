@@ -5,6 +5,7 @@ import { ArrowUpRight, Clock, FilePenLine, Layers, Trash2 } from '@/components/i
 import { Status, type Product } from 'shared';
 import { Tooltip } from '@/components/compat';
 import { CONFIG } from '../../constants';
+import { cn } from '../../utils';
 
 interface ProductGalleryCardProps {
   product: Product;
@@ -41,7 +42,9 @@ export default function ProductGalleryCard({
   const detailPath = `/product/${product._id}/${encodeURIComponent(
     product.title.toLocaleLowerCase().replace(/\s/g, '-'),
   )}`;
-  const primaryImg = product?.images?.[0]?.previewUrl || product?.images?.[0]?.url || product?.images?.[0]?.thumbUrl || CONFIG.DEFAULT_IMAGE;
+  const imageSrc = (i: number) => product?.images?.[i]?.previewUrl || product?.images?.[i]?.url || product?.images?.[i]?.thumbUrl;
+  const primaryImg = imageSrc(0) || CONFIG.DEFAULT_IMAGE;
+  const hoverImg = imageSrc(1);
   const prodTime = product.productionTimeStart || product.productionTimeEnd;
   const prodTimeLabel =
     product.productionTimeEnd === product.productionTimeStart
@@ -68,20 +71,36 @@ export default function ProductGalleryCard({
         <div className="relative">
         <Link
           to={detailPath}
-          state={{ id: product._id }}
+          target="_blank"
+          rel="noopener noreferrer"
           className="relative block aspect-square overflow-hidden border-b border-surface-border bg-surface-subtle"
         >
           <img
             src={primaryImg}
             alt={product.title}
             loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 ease-apple group-hover:scale-[1.04]"
+            className={cn(
+              'h-full w-full object-cover transition-[transform,opacity] duration-700 ease-apple group-hover:scale-[1.04]',
+              hoverImg && 'group-hover:opacity-0',
+            )}
             onError={(e) => {
               const img = e.target as HTMLImageElement;
               img.onerror = null;
               img.src = CONFIG.DEFAULT_IMAGE;
             }}
           />
+          {hoverImg && (
+            <img
+              src={hoverImg}
+              alt=""
+              aria-hidden
+              loading="lazy"
+              className="absolute inset-0 h-full w-full scale-[1.04] object-cover opacity-0 transition-[transform,opacity] duration-700 ease-apple group-hover:scale-100 group-hover:opacity-100"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+              }}
+            />
+          )}
           <div className="absolute left-3 top-3 flex gap-1">
             {product.status !== Status.Active && (
               <span className="rounded-full bg-[#FF3B30]/12 px-2 py-0.5 text-[11px] font-semibold text-[#D70015] dark:text-[#FF6961]">
@@ -148,7 +167,7 @@ export default function ProductGalleryCard({
             </p>
           )}
           <Tooltip title={product.title} placement="top">
-            <Link to={detailPath} state={{ id: product._id }} className="mt-1 min-w-0">
+            <Link to={detailPath} target="_blank" rel="noopener noreferrer" className="mt-1 min-w-0">
               <h3 className="line-clamp-2 min-h-[2.5em] text-[15px] font-semibold leading-snug tracking-[-0.01em] text-ink-primary">
                 {product.title}
               </h3>
