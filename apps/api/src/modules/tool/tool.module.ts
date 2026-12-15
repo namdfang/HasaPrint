@@ -8,7 +8,7 @@ import { OrderEntity, OrderSchema } from '../order/order.entity';
 import { OrderRepository } from '../order/order.repository';
 import { ProductEntity, ProductSchema } from '../product/product.entity';
 import { ProductRepository } from '../product/product.repository';
-import { RiinModule } from '../riin/riin.module';
+import { OrbitModule } from '../orbit/orbit.module';
 import { SystemConfigModule } from '../system-config/system-config.module';
 import { UploadModule } from '../upload/upload.module';
 import { CatalogStudioService } from './catalog-studio.service';
@@ -40,7 +40,7 @@ import { ToolService } from './tool.service';
       },
     ]),
     SystemConfigModule,
-    RiinModule, // switch tài khoản riin active (Tools > Settings)
+    OrbitModule, // switch tài khoản orbit active (Tools > Settings)
   ],
   controllers: [ToolController],
   providers: [ToolService, CatalogStudioService, OrderRepository, ProductRepository, ProductVariantRepository],

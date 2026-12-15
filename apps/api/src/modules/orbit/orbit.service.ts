@@ -11,25 +11,25 @@ import { SystemConfigService } from '../system-config/system-config.service';
 
 type ProxyAgent = ReturnType<typeof createHttpsProxyAgent>;
 
-// Tài khoản riin mặc định (cặp env RIIN_USERNAME/RIIN_PASSWORD gốc). Record riinUploads cũ
+// Tài khoản orbit mặc định (cặp env ORBIT_USERNAME/ORBIT_PASSWORD gốc). Record orbitUploads cũ
 // không có field `account` được tính thuộc tài khoản này.
-export const RIIN_DEFAULT_ACCOUNT = 'main';
+export const ORBIT_DEFAULT_ACCOUNT = 'main';
 
-// Key system-config: tài khoản riin đang ACTIVE — mọi lượt đẩy + trạng thái "đã đẩy" đều tính theo tài khoản này.
+// Key system-config: tài khoản orbit đang ACTIVE — mọi lượt đẩy + trạng thái "đã đẩy" đều tính theo tài khoản này.
 // SuperAdmin switch trong Tools > Settings, hiệu lực ngay (SystemConfigService tự cập nhật cache).
-export const RIIN_ACTIVE_ACCOUNT_KEY = 'riin_active_account';
+export const ORBIT_ACTIVE_ACCOUNT_KEY = 'orbit_active_account';
 
-interface RiinAccount {
+interface OrbitAccount {
   key: string;
   username: string;
   password: string;
 }
 
-// Kết quả upload 1 ảnh lên riin (data trong response).
-export interface RiinUploadedImage {
+// Kết quả upload 1 ảnh lên orbit (data trong response).
+export interface OrbitUploadedImage {
   id: string;
   imageUrl: string;
-  imageName: string; // = filename BỎ đuôi — tên dùng khi lên đơn bên riin
+  imageName: string; // = filename BỎ đuôi — tên dùng khi lên đơn bên orbit
   thumbnailPath?: string;
   imageDpi?: number;
   imageWidthCm?: number;
@@ -43,13 +43,13 @@ export interface RiinUploadedImage {
 }
 
 // Kèm raw response gốc (JSON string) để lưu lại cho admin đối chiếu.
-export interface RiinUploadResult {
-  image: RiinUploadedImage;
+export interface OrbitUploadResult {
+  image: OrbitUploadedImage;
   raw: string;
 }
 
-// Error có đính raw response từ riin (body JSON hoặc message axios) — caller lưu lại để check.
-export class RiinUploadError extends Error {
+// Error có đính raw response từ orbit (body JSON hoặc message axios) — caller lưu lại để check.
+export class OrbitUploadError extends Error {
   constructor(
     message: string,
     public readonly raw: string,
@@ -58,12 +58,12 @@ export class RiinUploadError extends Error {
   }
 }
 
-// Client hệ thống fulfillment ngoài tshirt.riin.com: login lấy token (cache tới gần hết hạn, chỉ login lại khi
+// Client hệ thống fulfillment ngoài (host ở env ORBIT_BASE_URL): login lấy token (cache tới gần hết hạn, chỉ login lại khi
 // hết hạn/bị từ chối) + upload design/mockup. Upload RẤT chậm (443KB ~ 4.7 phút) -> timeout dài, caller phải chạy nền.
-// Multi-account: 'main' từ RIIN_USERNAME/RIIN_PASSWORD + tài khoản thêm từ RIIN_ACCOUNTS; token cache THEO TỪNG
+// Multi-account: 'main' từ ORBIT_USERNAME/ORBIT_PASSWORD + tài khoản thêm từ ORBIT_ACCOUNTS; token cache THEO TỪNG
 // tài khoản. Caller resolve tài khoản active 1 lần cho cả lượt đẩy rồi truyền accountKey vào uploadImage.
 @Injectable()
-export class RiinService {
+export class OrbitService {
   constructor(
     private readonly systemConfigService: SystemConfigService,
     @Inject('winston') private readonly logger: Logger,
@@ -71,35 +71,35 @@ export class RiinService {
 
   private tokens = new Map<string, { value: string; expiresAt: number }>();
 
-  // Proxy Mỹ để upload nhanh hơn (route VN -> riin/Tencent COS rất chậm). Xoay vòng khi proxy hiện tại lỗi.
+  // Proxy Mỹ để upload nhanh hơn (route VN -> orbit/Tencent COS rất chậm). Xoay vòng khi proxy hiện tại lỗi.
   private proxyAgents: ProxyAgent[] | null = null;
 
   private proxyIndex = 0;
 
   private get config() {
     return {
-      baseUrl: process.env.RIIN_BASE_URL || 'https://tshirtus.riin.com',
-      // Danh sách proxy dạng "host:port:user:pass" phân tách bằng dấu phẩy (RIIN_PROXIES). Rỗng = kết nối trực tiếp.
-      proxies: (process.env.RIIN_PROXIES || '')
+      baseUrl: (process.env.ORBIT_BASE_URL || '').replace(/\/+$/, ''),
+      // Danh sách proxy dạng "host:port:user:pass" phân tách bằng dấu phẩy (ORBIT_PROXIES). Rỗng = kết nối trực tiếp.
+      proxies: (process.env.ORBIT_PROXIES || '')
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean),
     };
   }
 
-  // Danh sách tài khoản: 'main' (RIIN_USERNAME/RIIN_PASSWORD) + tài khoản thêm từ env RIIN_ACCOUNTS
+  // Danh sách tài khoản: 'main' (ORBIT_USERNAME/ORBIT_PASSWORD) + tài khoản thêm từ env ORBIT_ACCOUNTS
   // (JSON: [{"key":"acc2","username":"...","password":"..."}]). Key trùng -> giữ tài khoản khai báo trước.
-  private accounts(): RiinAccount[] {
-    const list: RiinAccount[] = [
+  private accounts(): OrbitAccount[] {
+    const list: OrbitAccount[] = [
       {
-        key: RIIN_DEFAULT_ACCOUNT,
-        username: process.env.RIIN_USERNAME || '',
-        password: process.env.RIIN_PASSWORD || '',
+        key: ORBIT_DEFAULT_ACCOUNT,
+        username: process.env.ORBIT_USERNAME || '',
+        password: process.env.ORBIT_PASSWORD || '',
       },
     ];
 
     try {
-      const extras = JSON.parse(process.env.RIIN_ACCOUNTS || '[]') as Array<Partial<RiinAccount>>;
+      const extras = JSON.parse(process.env.ORBIT_ACCOUNTS || '[]') as Array<Partial<OrbitAccount>>;
 
       for (const item of Array.isArray(extras) ? extras : []) {
         if (item?.key && item?.username && item?.password && !list.some((a) => a.key === item.key)) {
@@ -107,7 +107,7 @@ export class RiinService {
         }
       }
     } catch {
-      // RIIN_ACCOUNTS sai định dạng JSON -> chỉ còn tài khoản main
+      // ORBIT_ACCOUNTS sai định dạng JSON -> chỉ còn tài khoản main
     }
 
     return list;
@@ -117,11 +117,11 @@ export class RiinService {
     return this.accounts().map((a) => a.key);
   }
 
-  private accountByKey(key: string): RiinAccount {
+  private accountByKey(key: string): OrbitAccount {
     const account = this.accounts().find((a) => a.key === key);
 
     if (!account) {
-      throw new InternalServerErrorException(`Không có tài khoản riin '${key}' trong cấu hình (env RIIN_ACCOUNTS)`);
+      throw new InternalServerErrorException(`Không có tài khoản orbit '${key}' trong cấu hình (env ORBIT_ACCOUNTS)`);
     }
 
     return account;
@@ -129,27 +129,27 @@ export class RiinService {
 
   // Tài khoản đang active (system-config) — thiếu/không còn trong env thì rơi về 'main'.
   async resolveActiveAccountKey(): Promise<string> {
-    const active = await this.systemConfigService.get<string>(RIIN_ACTIVE_ACCOUNT_KEY, RIIN_DEFAULT_ACCOUNT);
+    const active = await this.systemConfigService.get<string>(ORBIT_ACTIVE_ACCOUNT_KEY, ORBIT_DEFAULT_ACCOUNT);
 
-    return active && this.accountKeys().includes(active) ? active : RIIN_DEFAULT_ACCOUNT;
+    return active && this.accountKeys().includes(active) ? active : ORBIT_DEFAULT_ACCOUNT;
   }
 
   async setActiveAccountKey(key: string): Promise<string> {
     if (!this.accountKeys().includes(key)) {
-      throw new BadRequestException(`Tài khoản riin '${key}' không tồn tại trong cấu hình`);
+      throw new BadRequestException(`Tài khoản orbit '${key}' không tồn tại trong cấu hình`);
     }
 
     await this.systemConfigService.set(
-      RIIN_ACTIVE_ACCOUNT_KEY,
+      ORBIT_ACTIVE_ACCOUNT_KEY,
       key,
-      'Tài khoản riin đang active: mọi lượt đẩy design + trạng thái "đã đẩy" tính theo tài khoản này',
+      'Tài khoản orbit đang active: mọi lượt đẩy design + trạng thái "đã đẩy" tính theo tài khoản này',
     );
 
     return key;
   }
 
   // Agent proxy theo offset (worker song song truyền offset khác nhau -> mỗi luồng 1 proxy, tận dụng tối đa vì
-  // tốc độ riin bị cap THEO TỪNG KẾT NỐI). undefined = không cấu hình proxy -> đi trực tiếp.
+  // tốc độ orbit bị cap THEO TỪNG KẾT NỐI). undefined = không cấu hình proxy -> đi trực tiếp.
   private agentAt(offset: number): ProxyAgent | undefined {
     if (this.proxyAgents === null) {
       this.proxyAgents = this.config.proxies.map((raw) => {
@@ -184,41 +184,40 @@ export class RiinService {
     Accept: 'application/json, text/plain, */*',
     'X-Requested-With': 'XMLHttpRequest',
     'X-Time-Zone': 'UTC+8',
-    Referer: 'https://tshirtus.riin.com/',
     'User-Agent':
       'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.0.0 Safari/537.36',
   };
 
-  // Bật bằng env RIIN_LOG_CURL=true -> mỗi lượt login/upload/saveUpload log ra nguyên lệnh curl (host, headers,
-  // path file tạm) để chạy tay trên VPS, so tốc độ với lượt app gọi (tìm nguyên nhân chậm: network hay server riin).
-  // Token/password riin sẽ lộ trong log winston -> chỉ bật tạm lúc debug rồi tắt lại.
+  // Bật bằng env ORBIT_LOG_CURL=true -> mỗi lượt login/upload/saveUpload log ra nguyên lệnh curl (host, headers,
+  // path file tạm) để chạy tay trên VPS, so tốc độ với lượt app gọi (tìm nguyên nhân chậm: network hay server orbit).
+  // Token/password orbit sẽ lộ trong log winston -> chỉ bật tạm lúc debug rồi tắt lại.
   private get debugCurlEnabled(): boolean {
-    return process.env.RIIN_LOG_CURL === 'true';
+    return process.env.ORBIT_LOG_CURL === 'true';
   }
 
   private static shQuote(value: string): string {
     return `'${value.replace(/'/g, `'\\''`)}'`;
   }
 
-  private logLoginCurl(url: string, account: RiinAccount): void {
+  private logLoginCurl(url: string, account: OrbitAccount): void {
     if (!this.debugCurlEnabled) {
       return;
     }
 
     const curl = [
       'curl -X POST',
-      RiinService.shQuote(url),
+      OrbitService.shQuote(url),
       '-H',
-      RiinService.shQuote('Content-Type: application/json'),
+      OrbitService.shQuote('Content-Type: application/json'),
       '-d',
-      RiinService.shQuote(JSON.stringify({ username: account.username, password: account.password, clientId: 'WEB' })),
+      OrbitService.shQuote(JSON.stringify({ username: account.username, password: account.password, clientId: 'WEB' })),
     ].join(' ');
 
-    this.logger.info({ message: 'RIIN_DEBUG_CURL login', curl });
+    this.logger.info({ message: 'ORBIT_DEBUG_CURL login', curl });
   }
 
-  // Dọn rác lazy (gọi mỗi lần ghi file debug mới, không cần timer) — tránh quên tắt RIIN_LOG_CURL làm
-  // /tmp/riin-debug phình vô hạn (mỗi lượt đẩy ghi 1 ảnh gốc ~50-65MB, đã từng gây đầy đĩa VPS 25GB).
+  // Dọn rác lazy (gọi mỗi lần ghi file debug mới, không cần timer) — tránh quên tắt ORBIT_LOG_CURL làm
+  // /tmp/orbit-debug phình vô hạn (mỗi lượt đẩy ghi 1 ảnh gốc ~50-65MB, đã từng gây đầy đĩa VPS 25GB).
   private async cleanupDebugCurlTemp(dir: string): Promise<void> {
     try {
       const entries = await fs.readdir(dir);
@@ -229,7 +228,7 @@ export class RiinService {
           const filePath = path.join(dir, name);
           const stat = await fs.stat(filePath).catch(() => null);
 
-          if (stat && now - stat.mtimeMs > RiinService.DEBUG_CURL_TEMP_TTL_MS) {
+          if (stat && now - stat.mtimeMs > OrbitService.DEBUG_CURL_TEMP_TTL_MS) {
             await fs.unlink(filePath).catch(() => void 0);
           }
         }),
@@ -246,7 +245,7 @@ export class RiinService {
     }
 
     try {
-      const dir = path.join(os.tmpdir(), 'riin-debug');
+      const dir = path.join(os.tmpdir(), 'orbit-debug');
       await fs.mkdir(dir, { recursive: true });
       await this.cleanupDebugCurlTemp(dir);
       const filePath = path.join(dir, `${Date.now()}-${fileName}`);
@@ -254,20 +253,20 @@ export class RiinService {
 
       const curl = [
         'curl -X POST',
-        RiinService.shQuote(url),
+        OrbitService.shQuote(url),
         '-H',
-        RiinService.shQuote(`Authorization: ${token}`),
+        OrbitService.shQuote(`Authorization: ${token}`),
         '-H',
-        RiinService.shQuote('X-Requested-With: XMLHttpRequest'),
+        OrbitService.shQuote('X-Requested-With: XMLHttpRequest'),
         '-H',
-        RiinService.shQuote('Accept: application/json, text/plain, */*'),
+        OrbitService.shQuote('Accept: application/json, text/plain, */*'),
         '-F',
-        RiinService.shQuote(`file=@${filePath};type=image/png`),
+        OrbitService.shQuote(`file=@${filePath};type=image/png`),
       ].join(' ');
 
-      this.logger.info({ message: 'RIIN_DEBUG_CURL upload', curl, filePath, fileSize: buffer.length });
+      this.logger.info({ message: 'ORBIT_DEBUG_CURL upload', curl, filePath, fileSize: buffer.length });
     } catch (error) {
-      this.logger.info({ message: 'RIIN_DEBUG_CURL upload log thất bại', error: (error as Error).message });
+      this.logger.info({ message: 'ORBIT_DEBUG_CURL upload log thất bại', error: (error as Error).message });
     }
   }
 
@@ -278,23 +277,27 @@ export class RiinService {
 
     const curl = [
       'curl -X POST',
-      RiinService.shQuote(url),
+      OrbitService.shQuote(url),
       '-H',
-      RiinService.shQuote(`Authorization: ${token}`),
+      OrbitService.shQuote(`Authorization: ${token}`),
       '-H',
-      RiinService.shQuote('Content-Type: application/json'),
+      OrbitService.shQuote('Content-Type: application/json'),
       '-d',
-      RiinService.shQuote(JSON.stringify(body)),
+      OrbitService.shQuote(JSON.stringify(body)),
     ].join(' ');
 
-    this.logger.info({ message: 'RIIN_DEBUG_CURL saveUpload', curl });
+    this.logger.info({ message: 'ORBIT_DEBUG_CURL saveUpload', curl });
   }
 
-  private async login(account: RiinAccount): Promise<string> {
+  private async login(account: OrbitAccount): Promise<string> {
     const { baseUrl } = this.config;
 
+    if (!baseUrl) {
+      throw new InternalServerErrorException('ORBIT_BASE_URL is not configured');
+    }
+
     if (!account.username || !account.password) {
-      throw new InternalServerErrorException(`Chưa cấu hình username/password cho tài khoản riin '${account.key}'`);
+      throw new InternalServerErrorException(`Chưa cấu hình username/password cho tài khoản orbit '${account.key}'`);
     }
 
     this.logLoginCurl(`${baseUrl}/auth/api/auth/login`, account);
@@ -303,14 +306,14 @@ export class RiinService {
       `${baseUrl}/auth/api/auth/login`,
       { username: account.username, password: account.password, clientId: 'WEB' },
       {
-        headers: { ...RiinService.COMMON_HEADERS, 'Content-Type': 'application/json', Origin: baseUrl },
+        headers: { ...OrbitService.COMMON_HEADERS, 'Content-Type': 'application/json', Origin: baseUrl, Referer: `${baseUrl}/` },
         timeout: 30_000,
         ...this.networkOptions(),
       },
     );
 
     if (!data?.successful || !data?.data?.token) {
-      throw new InternalServerErrorException(`Riin login thất bại (${account.key}): ${data?.message || 'unknown'}`);
+      throw new InternalServerErrorException(`Orbit login thất bại (${account.key}): ${data?.message || 'unknown'}`);
     }
 
     // Trừ 60s an toàn để không dùng token sát giờ hết hạn.
@@ -320,7 +323,7 @@ export class RiinService {
     return token.value;
   }
 
-  private async getToken(account: RiinAccount): Promise<string> {
+  private async getToken(account: OrbitAccount): Promise<string> {
     const token = this.tokens.get(account.key);
 
     if (token && Date.now() < token.expiresAt) {
@@ -330,17 +333,17 @@ export class RiinService {
     return await this.login(account);
   }
 
-  // Host API funds (trade/orderFunds) — tách riêng với host upload (RIIN_BASE_URL) vì khác subdomain.
+  // Host API funds (trade/orderFunds) — tách riêng với host upload (ORBIT_BASE_URL) vì khác subdomain.
   private get fundsBaseUrl(): string {
-    return process.env.RIIN_FUNDS_BASE_URL || 'https://tshirtus.riin.com';
+    return (process.env.ORBIT_FUNDS_BASE_URL || this.config.baseUrl).replace(/\/+$/, '');
   }
 
-  // Date -> 'YYYY-MM-DD HH:mm:ss' theo wall-clock UTC+8 (riin dùng X-Time-Zone: UTC+8).
-  private static fmtRiinTime(date: Date): string {
+  // Date -> 'YYYY-MM-DD HH:mm:ss' theo wall-clock UTC+8 (orbit dùng X-Time-Zone: UTC+8).
+  private static fmtOrbitTime(date: Date): string {
     return new Date(date.getTime() + 8 * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
   }
 
-  // Lấy base cost (realTotalAmount) nhiều đơn riin theo platformOid (= externalId đơn HasaPrint) trong khoảng
+  // Lấy base cost (realTotalAmount) nhiều đơn orbit theo platformOid (= externalId đơn HasaPrint) trong khoảng
   // [from, to]. Dùng lại token login hiện có (getToken), gọi sang host funds. Trả Map platformOid -> realTotalAmount.
   // platformOidList nhận tối đa ~100 id/lần (pageSize 100) nên caller nên chunk ≤ 100.
   async fetchOrderFundsByPlatformOids(
@@ -358,10 +361,10 @@ export class RiinService {
 
     const token = await this.getToken(this.accountByKey(accountKey));
     const url = `${this.fundsBaseUrl}/trade/orderFunds/funds/pageList`;
-    const startTime = RiinService.fmtRiinTime(from);
-    const endTime = RiinService.fmtRiinTime(to);
+    const startTime = OrbitService.fmtOrbitTime(from);
+    const endTime = OrbitService.fmtOrbitTime(to);
     const headers = {
-      ...RiinService.COMMON_HEADERS,
+      ...OrbitService.COMMON_HEADERS,
       'Content-Type': 'application/json',
       Authorization: token,
       Origin: this.fundsBaseUrl,
@@ -387,7 +390,7 @@ export class RiinService {
 
       if (!data?.successful) {
         throw new InternalServerErrorException(
-          `Riin funds pageList lỗi (${accountKey}): ${data?.message || 'unknown'}`,
+          `Orbit funds pageList lỗi (${accountKey}): ${data?.message || 'unknown'}`,
         );
       }
 
@@ -411,7 +414,7 @@ export class RiinService {
 
   // Raw body từ 1 lỗi bất kỳ (response HTTP lỗi của axios, hoặc message mạng/timeout).
   private static rawFromError(error: unknown): string {
-    if (error instanceof RiinUploadError) {
+    if (error instanceof OrbitUploadError) {
       return error.raw;
     }
 
@@ -434,7 +437,7 @@ export class RiinService {
     token: string,
     proxyOffset = 0,
     signal?: AbortSignal,
-  ): Promise<RiinUploadResult> {
+  ): Promise<OrbitUploadResult> {
     const form = new FormData();
     form.append('file', buffer, { filename: fileName, contentType: 'image/png' });
 
@@ -443,8 +446,13 @@ export class RiinService {
     await this.logUploadCurl(uploadUrl, token, buffer, fileName);
 
     const { data } = await axios.post(uploadUrl, form, {
-      headers: { ...RiinService.COMMON_HEADERS, ...form.getHeaders(), Authorization: token },
-      timeout: 30 * 60_000, // 30 phút — upload sang riin cực chậm
+      headers: {
+        ...OrbitService.COMMON_HEADERS,
+        ...form.getHeaders(),
+        Authorization: token,
+        Referer: `${this.config.baseUrl}/`,
+      },
+      timeout: 30 * 60_000, // 30 phút — upload sang orbit cực chậm
       maxBodyLength: Number.POSITIVE_INFINITY,
       maxContentLength: Number.POSITIVE_INFINITY,
       signal, // hủy đẩy -> abort ngay request đang chạy
@@ -454,19 +462,19 @@ export class RiinService {
     const raw = JSON.stringify(data ?? null);
 
     if (!data?.successful || !data?.data?.successFlag || !data?.data?.imageUrl) {
-      throw new RiinUploadError(
-        `Riin upload thất bại (${fileName}): ${data?.data?.errorMsg || data?.message || 'unknown'}`,
+      throw new OrbitUploadError(
+        `Orbit upload thất bại (${fileName}): ${data?.data?.errorMsg || data?.message || 'unknown'}`,
         raw,
       );
     }
 
-    return { image: data.data as RiinUploadedImage, raw };
+    return { image: data.data as OrbitUploadedImage, raw };
   }
 
   // saveUpload: bước BẮT BUỘC sau upload — upload chỉ đưa file vào vùng tạm COS (manufacture/), phải save thì
-  // ảnh mới thực sự có trong thư viện riin (search/lên đơn được). Body = mảng field lấy nguyên từ response upload.
+  // ảnh mới thực sự có trong thư viện orbit (search/lên đơn được). Body = mảng field lấy nguyên từ response upload.
   private async doSaveUpload(
-    image: RiinUploadedImage,
+    image: OrbitUploadedImage,
     token: string,
     proxyOffset = 0,
     signal?: AbortSignal,
@@ -495,10 +503,11 @@ export class RiinService {
 
     const { data } = await axios.post(saveUrl, saveBody, {
       headers: {
-        ...RiinService.COMMON_HEADERS,
+        ...OrbitService.COMMON_HEADERS,
         'Content-Type': 'application/json',
         Authorization: token,
         Origin: this.config.baseUrl,
+        Referer: `${this.config.baseUrl}/`,
       },
       timeout: 60_000,
       signal,
@@ -508,8 +517,8 @@ export class RiinService {
     const raw = JSON.stringify(data ?? null);
 
     if (!data?.successful) {
-      throw new RiinUploadError(
-        `Riin saveUpload thất bại (${image.imageName}): ${data?.message || data?.errorCode || 'unknown'}`,
+      throw new OrbitUploadError(
+        `Orbit saveUpload thất bại (${image.imageName}): ${data?.message || data?.errorCode || 'unknown'}`,
         raw,
       );
     }
@@ -527,16 +536,16 @@ export class RiinService {
 
   // Gộp raw response của 2 bước upload + save vào 1 JSON để admin đối chiếu cả hai.
   private static combineRaw(uploadRaw: string, saveRaw: string): string {
-    return JSON.stringify({ upload: RiinService.safeParse(uploadRaw), save: RiinService.safeParse(saveRaw) });
+    return JSON.stringify({ upload: OrbitService.safeParse(uploadRaw), save: OrbitService.safeParse(saveRaw) });
   }
 
   private async uploadWithRetry(
-    account: RiinAccount,
+    account: OrbitAccount,
     buffer: Buffer,
     fileName: string,
     proxyOffset = 0,
     signal?: AbortSignal,
-  ): Promise<RiinUploadResult> {
+  ): Promise<OrbitUploadResult> {
     const token = await this.getToken(account);
 
     try {
@@ -552,20 +561,20 @@ export class RiinService {
 
         return await this.doUpload(buffer, fileName, freshToken, proxyOffset, signal);
       } catch (error) {
-        throw error instanceof RiinUploadError
+        throw error instanceof OrbitUploadError
           ? error
-          : new RiinUploadError(
-              `Riin upload thất bại (${fileName}): ${(error as Error).message}`,
-              RiinService.rawFromError(error),
+          : new OrbitUploadError(
+              `Orbit upload thất bại (${fileName}): ${(error as Error).message}`,
+              OrbitService.rawFromError(error),
             );
       }
     }
   }
 
-  // Đẩy 1 ảnh lên riin trọn vẹn = upload (retry 1 lần, xoay proxy + login lại) + saveUpload (retry 1 lần).
-  // CHỈ khi cả hai bước thành công mới trả về — saveUpload fail thì coi như CHƯA có trên hệ thống riin.
-  // accountKey: tài khoản riin đích (caller resolve tài khoản active 1 lần cho cả lượt đẩy rồi truyền vào).
-  // proxyOffset: worker song song truyền index để mỗi luồng đi 1 proxy khác nhau. Lỗi cuối luôn là RiinUploadError kèm raw.
+  // Đẩy 1 ảnh lên orbit trọn vẹn = upload (retry 1 lần, xoay proxy + login lại) + saveUpload (retry 1 lần).
+  // CHỈ khi cả hai bước thành công mới trả về — saveUpload fail thì coi như CHƯA có trên hệ thống orbit.
+  // accountKey: tài khoản orbit đích (caller resolve tài khoản active 1 lần cho cả lượt đẩy rồi truyền vào).
+  // proxyOffset: worker song song truyền index để mỗi luồng đi 1 proxy khác nhau. Lỗi cuối luôn là OrbitUploadError kèm raw.
   // signal: abort -> hủy ngay request đang chạy (nút "Hủy đẩy").
   async uploadImage(
     accountKey: string,
@@ -573,7 +582,7 @@ export class RiinService {
     fileName: string,
     proxyOffset = 0,
     signal?: AbortSignal,
-  ): Promise<RiinUploadResult> {
+  ): Promise<OrbitUploadResult> {
     const account = this.accountByKey(accountKey);
     const uploaded = await this.uploadWithRetry(account, buffer, fileName, proxyOffset, signal);
 
@@ -590,15 +599,15 @@ export class RiinService {
         this.rotateProxy();
         saveRaw = await this.doSaveUpload(uploaded.image, await this.login(account), proxyOffset, signal);
       } catch (error) {
-        throw new RiinUploadError(
-          error instanceof RiinUploadError
+        throw new OrbitUploadError(
+          error instanceof OrbitUploadError
             ? error.message
-            : `Riin saveUpload thất bại (${fileName}): ${(error as Error).message}`,
-          RiinService.combineRaw(uploaded.raw, RiinService.rawFromError(error)),
+            : `Orbit saveUpload thất bại (${fileName}): ${(error as Error).message}`,
+          OrbitService.combineRaw(uploaded.raw, OrbitService.rawFromError(error)),
         );
       }
     }
 
-    return { image: uploaded.image, raw: RiinService.combineRaw(uploaded.raw, saveRaw) };
+    return { image: uploaded.image, raw: OrbitService.combineRaw(uploaded.raw, saveRaw) };
   }
 }

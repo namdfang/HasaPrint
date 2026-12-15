@@ -27,7 +27,7 @@ import {
 } from './supplier-catalog.repository';
 import { SupplierCatalogService } from './supplier-catalog.service';
 
-// Kho nguồn (Supplier Catalog, chỉ SuperAdmin): đồng bộ listing nhà cung cấp (s2b kho Mỹ) về collection riêng,
+// Kho nguồn (Supplier Catalog, chỉ SuperAdmin): đồng bộ listing nhà cung cấp (nexus kho Mỹ) về collection riêng,
 // gộp nhóm, đẩy lên catalog chính qua ProductService.
 @Module({
   imports: [

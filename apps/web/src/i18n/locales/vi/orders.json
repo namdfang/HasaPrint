@@ -111,23 +111,23 @@
     "label": "Label",
     "history": "Lịch sử"
   },
-  "s2b": {
-    "menu": "S2B",
-    "push": "Đẩy lên S2B",
-    "pay": "Thanh toán S2B",
-    "sync": "Cập nhật trạng thái S2B",
-    "cancel": "Hủy đơn trên S2B",
-    "payConfirmTitle": "Thanh toán {{count}} đơn trên S2B?",
-    "payConfirmBody": "Tiền trừ vào số dư ví S2B. Thanh toán xong, label và mã tracking tự tải lên S2B.",
+  "nexus": {
+    "menu": "Nexus",
+    "push": "Đẩy lên Nexus",
+    "pay": "Thanh toán Nexus",
+    "sync": "Cập nhật trạng thái Nexus",
+    "cancel": "Hủy đơn trên Nexus",
+    "payConfirmTitle": "Thanh toán {{count}} đơn trên Nexus?",
+    "payConfirmBody": "Tiền trừ vào số dư ví Nexus. Thanh toán xong, label và mã tracking tự tải lên Nexus.",
     "payConfirmOk": "Thanh toán",
-    "cancelConfirmTitle": "Hủy {{count}} đơn trên S2B?",
-    "cancelConfirmBody": "Chỉ hủy được đơn S2B chưa thanh toán. Hủy xong có thể đẩy lại.",
-    "pushQueued": "Đang đẩy {{count}} đơn lên S2B (chạy nền)",
-    "paid": "Đã thanh toán {{count}} đơn trên S2B: ¥{{amount}}",
-    "paidBalance": "Số dư S2B còn: ¥{{balance}}",
+    "cancelConfirmTitle": "Hủy {{count}} đơn trên Nexus?",
+    "cancelConfirmBody": "Chỉ hủy được đơn Nexus chưa thanh toán. Hủy xong có thể đẩy lại.",
+    "pushQueued": "Đang đẩy {{count}} đơn lên Nexus (chạy nền)",
+    "paid": "Đã thanh toán {{count}} đơn trên Nexus: ¥{{amount}}",
+    "paidBalance": "Số dư Nexus còn: ¥{{balance}}",
     "labelRetry": "Đang tải lại label cho các đơn đã thanh toán",
-    "canceled": "Đã hủy {{count}} đơn trên S2B",
-    "synced": "Đã cập nhật trạng thái S2B",
+    "canceled": "Đã hủy {{count}} đơn trên Nexus",
+    "synced": "Đã cập nhật trạng thái Nexus",
     "skipped": "Bỏ qua {{count}} đơn",
     "status": {
       "pushing": "Đang đẩy",
@@ -141,7 +141,7 @@
       "canceled": "Đã hủy"
     },
     "tip": {
-      "order": "Đơn S2B",
+      "order": "Đơn Nexus",
       "amount": "Số tiền",
       "error": "Lỗi"
     }

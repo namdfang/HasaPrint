@@ -7,7 +7,7 @@ import {
   type Category,
   type Provider,
   type ResImage,
-  type ToolS2bProductResult,
+  type ToolNexusProductResult,
 } from 'shared';
 
 import { Check, CloudDownload, ExternalLink, Plus, Search } from '@/components/icons';
@@ -103,10 +103,10 @@ interface CategorySuggestion {
   score: number;
 }
 
-// So khớp từ khoá: tên sản phẩm (trọng số 3) + category s2b (2) với tên category HS; trùng ở category cha (1)
-const suggestCategories = (data: ToolS2bProductResult, options: CategoryOption[]): CategorySuggestion[] => {
+// So khớp từ khoá: tên sản phẩm (trọng số 3) + category nexus (2) với tên category HS; trùng ở category cha (1)
+const suggestCategories = (data: ToolNexusProductResult, options: CategoryOption[]): CategorySuggestion[] => {
   const titleTokens = new Set(tokenize(data.title));
-  const s2bTokens = new Set(data.categoryPath.flatMap((category) => tokenize(category.enName)));
+  const nexusTokens = new Set(data.categoryPath.flatMap((category) => tokenize(category.enName)));
 
   return options
     .map((option) => {
@@ -114,8 +114,8 @@ const suggestCategories = (data: ToolS2bProductResult, options: CategoryOption[]
       const own = tokenize(segments[segments.length - 1]);
       const ancestors = segments.slice(0, -1).flatMap(tokenize);
       const score =
-        own.reduce((sum, word) => sum + (titleTokens.has(word) ? 3 : 0) + (s2bTokens.has(word) ? 2 : 0), 0) +
-        ancestors.reduce((sum, word) => sum + (titleTokens.has(word) || s2bTokens.has(word) ? 1 : 0), 0);
+        own.reduce((sum, word) => sum + (titleTokens.has(word) ? 3 : 0) + (nexusTokens.has(word) ? 2 : 0), 0) +
+        ancestors.reduce((sum, word) => sum + (titleTokens.has(word) || nexusTokens.has(word) ? 1 : 0), 0);
 
       return { option, score };
     })
@@ -124,9 +124,9 @@ const suggestCategories = (data: ToolS2bProductResult, options: CategoryOption[]
     .slice(0, 5);
 };
 
-// Gợi ý category mới khi HS chưa có: tên category lá của s2b (nếu có tên tiếng Anh) hoặc tên sản phẩm bỏ phần
-// trong ngoặc; cha = category HS khớp nhất với các category cha bên s2b
-const suggestNewCategory = (data: ToolS2bProductResult, options: CategoryOption[]) => {
+// Gợi ý category mới khi HS chưa có: tên category lá của nexus (nếu có tên tiếng Anh) hoặc tên sản phẩm bỏ phần
+// trong ngoặc; cha = category HS khớp nhất với các category cha bên nexus
+const suggestNewCategory = (data: ToolNexusProductResult, options: CategoryOption[]) => {
   const leaf = data.categoryPath[data.categoryPath.length - 1];
   const name = leaf && isLatin(leaf.enName) ? leaf.enName : data.title.replace(/[（(].*?[）)]/g, '').trim();
   const ancestorTokens = new Set(data.categoryPath.slice(0, -1).flatMap((category) => tokenize(category.enName)));
@@ -144,10 +144,10 @@ const suggestNewCategory = (data: ToolS2bProductResult, options: CategoryOption[
   return { name: titleCase(name), parentId: parent?.option.value ?? '' };
 };
 
-export default function S2bCloneTool() {
+export default function NexusCloneTool() {
   const navigate = useNavigate();
   const [url, setUrl] = React.useState('');
-  const [data, setData] = React.useState<ToolS2bProductResult | null>(null);
+  const [data, setData] = React.useState<ToolNexusProductResult | null>(null);
   const [selectedImages, setSelectedImages] = React.useState<Set<string>>(new Set());
   const [sections, setSections] = React.useState<Record<SectionKey, boolean>>({
     description: true,
@@ -193,14 +193,14 @@ export default function S2bCloneTool() {
 
   const handleFetch = async () => {
     if (!url.trim()) {
-      toast.error('Dán link sản phẩm s2bdiy.com vào trước');
+      toast.error('Dán link sản phẩm nguồn vào trước');
 
       return;
     }
     try {
       setFetching(true);
-      const resp = await RepositoryRemote.tool.s2bProduct(url.trim());
-      const product: ToolS2bProductResult = resp?.data?.data;
+      const resp = await RepositoryRemote.tool.nexusProduct(url.trim());
+      const product: ToolNexusProductResult = resp?.data?.data;
       const options = buildCategoryOptions(categories);
       const top = suggestCategories(product, options)[0];
       const newCategory = suggestNewCategory(product, options);
@@ -279,7 +279,7 @@ export default function S2bCloneTool() {
 
     try {
       setImporting(true);
-      const resp = await RepositoryRemote.tool.s2bImportImages(picked.map((image) => image.url));
+      const resp = await RepositoryRemote.tool.nexusImportImages(picked.map((image) => image.url));
       const results: { url: string; image: ResImage | null; error: string | null }[] = resp?.data?.data ?? [];
       const colorByUrl = new Map(picked.map((image) => [image.url, image.color]));
       const okImages = results
@@ -359,7 +359,7 @@ export default function S2bCloneTool() {
   return (
     <div className="flex flex-col gap-4 pt-4">
       <p className="text-sm text-ink-secondary">
-        Dán link sản phẩm <b>s2bdiy.com</b> (vd <i>https://s2bdiy.com/productDesignDetail/6404</i>) hoặc id → tool lấy
+        Dán link sản phẩm nguồn (dạng <i>…/productDesignDetail/6404</i>) hoặc id → tool lấy
         tên, mô tả, ảnh theo màu, bảng Color × Size kèm giá (CNY quy ra USD theo tỷ giá {data?.cnyPerUsd ?? 6.7}), size,
         material for sale, kho gửi hàng và phí ship. Chọn Category + Provider rồi bấm Clone — ảnh được tải về CDN
         HasaPrint và mở form <b>Create Product</b> đã điền sẵn để bạn xem lại và tạo.
@@ -369,7 +369,7 @@ export default function S2bCloneTool() {
         <Input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://s2bdiy.com/productDesignDetail/..."
+          placeholder="…/productDesignDetail/..."
           className="max-w-[560px]"
           onKeyDown={(e) => e.key === 'Enter' && handleFetch()}
         />
@@ -383,15 +383,17 @@ export default function S2bCloneTool() {
           <div className="rounded-lg border border-border p-4 flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <p className="text-[15px] font-bold text-ink-primary">{data.title}</p>
-              <a
-                href={`https://s2bdiy.com/productDesignDetail/${data.id}`}
-                aria-label="Mở trang sản phẩm trên s2bdiy.com"
-                target="_blank"
-                rel="noreferrer"
-                className="text-ink-tertiary hover:text-ink-primary"
-              >
-                <ExternalLink size={14} />
-              </a>
+              {data.sourceUrl && (
+                <a
+                  href={data.sourceUrl}
+                  aria-label="Mở trang sản phẩm nguồn"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-ink-tertiary hover:text-ink-primary"
+                >
+                  <ExternalLink size={14} />
+                </a>
+              )}
             </div>
             <p className="text-xs text-ink-secondary">
               {data.titleCn} · Code: {data.code || '—'} · Sản xuất: {data.produceCountry || '—'} · Material:{' '}
@@ -435,9 +437,9 @@ export default function S2bCloneTool() {
                   <tr className="text-left text-ink-secondary">
                     <th className="px-3 py-1.5">Color</th>
                     <th className="px-3 py-1.5">Size</th>
-                    <th className="px-3 py-1.5">Giá s2b (¥)</th>
+                    <th className="px-3 py-1.5">Giá nexus (¥)</th>
                     <th className="px-3 py-1.5">Giá HS ($)</th>
-                    <th className="px-3 py-1.5">Trạng thái s2b</th>
+                    <th className="px-3 py-1.5">Trạng thái nexus</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -475,8 +477,8 @@ export default function S2bCloneTool() {
             </div>
             <p className="text-xs text-ink-secondary">
               {data.shipping.sellerRoute
-                ? `Ship By Seller lấy tuyến rẻ nhất đi US của s2b: ${data.shipping.sellerRoute}.`
-                : 'S2b không có tuyến tự gửi đi US cho sản phẩm này (chỉ có tuyến dùng label của seller) — nhập phí Ship By Seller tay, để trống thì không bật Ship By Seller.'}{' '}
+                ? `Ship By Seller lấy tuyến rẻ nhất đi US của nexus: ${data.shipping.sellerRoute}.`
+                : 'Nexus không có tuyến tự gửi đi US cho sản phẩm này (chỉ có tuyến dùng label của seller) — nhập phí Ship By Seller tay, để trống thì không bật Ship By Seller.'}{' '}
               Thời gian ship: {data.shipping.shippingTime ? `${data.shipping.shippingTime.join('-')} ngày` : '—'}.
             </p>
           </div>
@@ -508,7 +510,7 @@ export default function S2bCloneTool() {
                       <HtmlBlock html={html} />
                     </div>
                   ) : (
-                    <p className="pl-6 text-xs text-ink-tertiary">S2b không có dữ liệu.</p>
+                    <p className="pl-6 text-xs text-ink-tertiary">Nexus không có dữ liệu.</p>
                   )}
                 </div>
               );
@@ -519,7 +521,7 @@ export default function S2bCloneTool() {
             <p className="text-[13px] font-semibold text-ink-primary">
               Category{' '}
               <span className="font-normal text-ink-tertiary">
-                (s2b: {data.categoryPath.map((c) => (isLatin(c.enName) ? c.enName : c.name)).join(' › ') || '—'})
+                (nexus: {data.categoryPath.map((c) => (isLatin(c.enName) ? c.enName : c.name)).join(' › ') || '—'})
               </span>
             </p>
 

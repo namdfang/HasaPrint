@@ -36,9 +36,9 @@ export default function ToolSettings() {
   const [products, setProducts] = React.useState<any[]>([]);
   const [mapSaving, setMapSaving] = React.useState(false);
 
-  const [riinAccounts, setRiinAccounts] = React.useState<string[]>([]);
-  const [riinActive, setRiinActive] = React.useState<string>('');
-  const [riinSaving, setRiinSaving] = React.useState(false);
+  const [orbitAccounts, setOrbitAccounts] = React.useState<string[]>([]);
+  const [orbitActive, setOrbitActive] = React.useState<string>('');
+  const [orbitSaving, setOrbitSaving] = React.useState(false);
 
   const [paidNotifyProductIds, setPaidNotifyProductIds] = React.useState<string[]>([]);
   const [paidNotifySaving, setPaidNotifySaving] = React.useState(false);
@@ -46,20 +46,20 @@ export default function ToolSettings() {
   React.useEffect(() => {
     const fetchData = async () => {
       try {
-        const [visibilityResp, usersResp, mapResp, productsResp, riinResp, paidNotifyResp] = await Promise.all([
+        const [visibilityResp, usersResp, mapResp, productsResp, orbitResp, paidNotifyResp] = await Promise.all([
           RepositoryRemote.tool.getToolVisibility(),
           RepositoryRemote.users.getUsers('?page=1&limit=500&order=desc'),
           RepositoryRemote.tool.getPeToHsMap(),
           RepositoryRemote.product.getAllProducts('?page=1&limit=500&order=desc'),
-          RepositoryRemote.tool.getRiinAccount(),
+          RepositoryRemote.tool.getOrbitAccount(),
           RepositoryRemote.systemConfig.getPaidNotifyProducts(),
         ]);
         setVisibility(visibilityResp?.data?.data?.visibility ?? {});
         setUsers(usersResp?.data?.data ?? []);
         setMapItems(mapResp?.data?.data?.items ?? []);
         setProducts(productsResp?.data?.data ?? []);
-        setRiinAccounts(riinResp?.data?.data?.accounts ?? []);
-        setRiinActive(riinResp?.data?.data?.active ?? '');
+        setOrbitAccounts(orbitResp?.data?.data?.accounts ?? []);
+        setOrbitActive(orbitResp?.data?.data?.active ?? '');
         setPaidNotifyProductIds(paidNotifyResp?.data?.data?.productIds ?? []);
       } catch (error) {
         handleAxiosError(error);
@@ -68,17 +68,17 @@ export default function ToolSettings() {
     fetchData();
   }, []);
 
-  const handleSaveRiinAccount = async () => {
+  const handleSaveOrbitAccount = async () => {
     try {
-      setRiinSaving(true);
-      const resp = await RepositoryRemote.tool.updateRiinAccount(riinActive);
-      setRiinAccounts(resp?.data?.data?.accounts ?? []);
-      setRiinActive(resp?.data?.data?.active ?? '');
-      toast.success(`Đã chuyển tài khoản riin active sang "${resp?.data?.data?.active}"`);
+      setOrbitSaving(true);
+      const resp = await RepositoryRemote.tool.updateOrbitAccount(orbitActive);
+      setOrbitAccounts(resp?.data?.data?.accounts ?? []);
+      setOrbitActive(resp?.data?.data?.active ?? '');
+      toast.success(`Đã chuyển tài khoản orbit active sang "${resp?.data?.data?.active}"`);
     } catch (error) {
       handleAxiosError(error);
     } finally {
-      setRiinSaving(false);
+      setOrbitSaving(false);
     }
   };
 
@@ -164,22 +164,22 @@ export default function ToolSettings() {
       </div>
 
       <div className="border-t border-border pt-5 flex flex-col gap-3">
-        <p className="text-sm font-semibold">Tài khoản hệ thống mới (Riin) — đẩy design</p>
+        <p className="text-sm font-semibold">Tài khoản hệ thống mới (Orbit) — đẩy design</p>
         <p className="text-sm text-ink-secondary">
           Mọi lượt đẩy design/mockup + trạng thái <b>đã đẩy</b> (badge từng mặt, trạng thái đơn, dedupe) đều tính theo
           tài khoản đang active. Switch sang tài khoản khác thì file đã đẩy bằng tài khoản cũ hiển thị <b>chưa đẩy</b>{' '}
           và phải đẩy lại; switch ngược lại thì trạng thái cũ hiện lại như trước, không phải đẩy lại gì. Thêm tài khoản
-          mới: khai báo trong env <code>RIIN_ACCOUNTS</code> của API rồi restart.
+          mới: khai báo trong env <code>ORBIT_ACCOUNTS</code> của API rồi restart.
         </p>
         <div className="flex items-center gap-2 max-w-md">
           <Select
-            options={riinAccounts.map((key) => ({ value: key, label: key }))}
-            value={riinActive || undefined}
-            onChange={(v: string) => setRiinActive(v)}
+            options={orbitAccounts.map((key) => ({ value: key, label: key }))}
+            value={orbitActive || undefined}
+            onChange={(v: string) => setOrbitActive(v)}
             className="flex-1"
-            placeholder="Chọn tài khoản riin"
+            placeholder="Chọn tài khoản orbit"
           />
-          <Button type="primary" loading={riinSaving} disabled={!riinActive} onClick={handleSaveRiinAccount}>
+          <Button type="primary" loading={orbitSaving} disabled={!orbitActive} onClick={handleSaveOrbitAccount}>
             Switch
           </Button>
         </div>

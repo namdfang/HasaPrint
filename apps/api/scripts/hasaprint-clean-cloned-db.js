@@ -135,7 +135,7 @@ if (existing.has('system_configs')) {
 if (opt.deleteOrders) {
   [
     // Đơn POD + dữ liệu đi kèm
-    'orders', 'lineItems', 'providerOrders', 'trackings', 'imports', 'issues', 'riinUploads', 'labelMerges', 'exports',
+    'orders', 'lineItems', 'providerOrders', 'trackings', 'imports', 'issues', 'orbitUploads', 'labelMerges', 'exports',
     // Đơn Dropship / Stock (chỉ xoá dữ liệu)
     'dropShipOrders', 'dropshipOrderItems', 'stockOrders', 'stockOrderItems',
     // Giao dịch + lịch sử gắn với đơn

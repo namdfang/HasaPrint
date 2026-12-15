@@ -122,7 +122,7 @@ Khác với infra (Telegram/SMTP có thể tự tạo bot/account mới trong v�
 
 - [ ] Xác nhận brand mới có **tài khoản riêng** ở từng provider muốn dùng (không phải chỉ đổi API key trong cùng 1 account — SKU/stock/quota của account cũ sẽ bị dùng chung nếu lỡ tái dùng account).
 - [ ] Nếu brand mới **không có đủ account riêng cho mọi provider** → quyết định: provider nào tạm disable ở instance mới (Products/variants gắn provider đó sẽ không gửi được đơn), hoặc tạm dùng chung có kiểm soát (rủi ro, không khuyến nghị theo quyết định ở mục 1).
-- [ ] RIIN (nếu dùng) hỗ trợ multi-account qua `RIIN_ACCOUNTS` + switch `riin_active_account` (xem memory `riin-fulfillment-api.md`) — có thể thêm account brand mới vào cùng config thay vì tách instance, tùy mô hình vận hành.
+- [ ] ORBIT (nếu dùng) hỗ trợ multi-account qua `ORBIT_ACCOUNTS` + switch `orbit_active_account` (xem memory `orbit-fulfillment-api.md`) — có thể thêm account brand mới vào cùng config thay vì tách instance, tùy mô hình vận hành.
 
 ---
 
@@ -158,4 +158,4 @@ Khác với infra (Telegram/SMTP có thể tự tạo bot/account mới trong v�
 
 - [deployment-ubuntu-vps.md](./deployment-ubuntu-vps.md) — base setup VPS, chi tiết từng bước
 - [Infrastructure.md](../Architecture/Infrastructure.md) — env vars đầy đủ
-- Memory `riin-fulfillment-api.md` — multi-account pattern cho RIIN nếu không muốn tách instance cho provider này
+- Memory `orbit-fulfillment-api.md` — multi-account pattern cho ORBIT nếu không muốn tách instance cho provider này

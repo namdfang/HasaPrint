@@ -34,7 +34,7 @@ import { ExportModule } from './modules/export/export.module';
 import { FolderModule } from './modules/folder-image/folder.module';
 import { LabelMergeModule } from './modules/label-merge/label-merge.module';
 import { SupplierCatalogModule } from './modules/supplier-catalog/supplier-catalog.module';
-import { S2bModule } from './modules/s2b/s2b.module';
+import { NexusModule } from './modules/nexus/nexus.module';
 import { ApiKeyModule } from './modules/api-key/api-key.module';
 import { PartnerApiModule } from './modules/partner-api/partner-api.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
@@ -96,7 +96,7 @@ import { FastifyThrottlerGuard } from './guards/fastify-throttler.guard';
     ExportModule,
     LabelMergeModule,
     SupplierCatalogModule,
-    S2bModule,
+    NexusModule,
     NotificationModule,
     ContentModule,
     ActionModule,

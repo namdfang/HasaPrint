@@ -30,7 +30,7 @@ import { apiKey } from './apiKey';
 import { labelMerge } from './labelMerge';
 import { tool } from './tool';
 import { supplierCatalog } from './supplierCatalog';
-import { s2b } from './s2b';
+import { nexus } from './nexus';
 
 export const RepositoryRemote = {
   supplierCatalog,
@@ -65,5 +65,5 @@ export const RepositoryRemote = {
   apiKey,
   labelMerge,
   tool,
-  s2b,
+  nexus,
 };

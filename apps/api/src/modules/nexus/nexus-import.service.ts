@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { csvFormat, csvParse } from 'd3-dsv';
-import { type ExcelImportOrder, ORDER_IMPORT_HEADERS, type S2bImportIssue, type S2bImportRow } from 'shared';
+import { type ExcelImportOrder, ORDER_IMPORT_HEADERS, type NexusImportIssue, type NexusImportRow } from 'shared';
 import { Logger } from 'winston';
 
 import { OrderRepository } from '@/modules/order/order.repository';
@@ -8,14 +8,17 @@ import { OrderService } from '@/modules/order/order.service';
 import { SupplierGroupRepository } from '@/modules/supplier-catalog/supplier-catalog.repository';
 import type { UserDocument } from '@/modules/user/user.entity';
 
-import { type IS2bBasicProduct, S2bApiService } from './s2b-api.service';
+import { type INexusBasicProduct, NexusApiService } from './nexus-api.service';
+import { NexusProductCodeRepository } from './nexus-product-code.repository';
 
 const MAX_ROWS = 200;
+// Mã phôi đã tra được lưu ở nexusProductCodes; quá số ngày này thì hỏi lại Nexus (phôi có thể bị gỡ / đổi item).
+const CODE_CACHE_DAYS = Number(process.env.NEXUS_CODE_CACHE_DAYS) || 365;
 const MIN_COLUMNS = 10;
 
 // Chưa đọc được địa chỉ từ label (label TikTok là ảnh) — dòng không có cột địa chỉ dùng địa chỉ giữ chỗ;
 // hàng vẫn đi theo label đã mua. Bổ sung cột 11–18 để dùng địa chỉ thật.
-const PLACEHOLDER_ADDRESS: S2bImportRow['address'] = {
+const PLACEHOLDER_ADDRESS: NexusImportRow['address'] = {
   firstName: 'TikTok',
   lastName: 'Customer',
   addressLine1: 'Ship by label',
@@ -29,11 +32,11 @@ const numbersOf = (value: string) => (value.match(/\d+(?:\.\d+)?/g) ?? []).map(N
 const isAnyColor = (value: string) => !value || /^all( colou?rs?)?$/i.test(value.trim());
 const nameOf = (option?: { name?: string; en_name?: string }) => option?.en_name || option?.name || '';
 
-// Size dán vào ("40*30 IN") khớp size S2B ("30x40 Inch") khi cùng bộ số, không tính thứ tự.
-// Size S2B không có số ("One Size" — vd cốc 40oz) khớp mọi size.
-function sizeMatches(input: string, s2bSize: string): boolean {
+// Size dán vào ("40*30 IN") khớp size Nexus ("30x40 Inch") khi cùng bộ số, không tính thứ tự.
+// Size Nexus không có số ("One Size" — vd cốc 40oz) khớp mọi size.
+function sizeMatches(input: string, nexusSize: string): boolean {
   const a = numbersOf(input);
-  const b = numbersOf(s2bSize);
+  const b = numbersOf(nexusSize);
 
   if (b.length === 0) {
     return true;
@@ -42,23 +45,24 @@ function sizeMatches(input: string, s2bSize: string): boolean {
   return a.length > 0 && a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
-function colorMatches(input: string, s2bColor: string): boolean {
-  return isAnyColor(input) || s2bColor.toLowerCase() === input.trim().toLowerCase();
+function colorMatches(input: string, nexusColor: string): boolean {
+  return isAnyColor(input) || nexusColor.toLowerCase() === input.trim().toLowerCase();
 }
 
-// Import đơn ship-by-label dán từ bảng tính (chỉ SuperAdmin): mã phôi S2B → SKU HasaPrint qua skuMap của
+// Import đơn ship-by-label dán từ bảng tính (chỉ SuperAdmin): mã phôi Nexus → SKU HasaPrint qua skuMap của
 // Supplier Catalog, rồi tạo đơn bằng luồng import thường (tải design/mockup/label như import CSV).
 @Injectable()
-export class S2bImportService {
+export class NexusImportService {
   constructor(
-    private readonly s2bApiService: S2bApiService,
+    private readonly nexusApiService: NexusApiService,
     private readonly orderService: OrderService,
     private readonly orderRepository: OrderRepository,
     private readonly supplierGroupRepository: SupplierGroupRepository,
+    private readonly nexusProductCodeRepository: NexusProductCodeRepository,
     @Inject('winston') private readonly logger: Logger,
   ) {}
 
-  async check(text: string, user: UserDocument): Promise<S2bImportRow[]> {
+  async check(text: string, user: UserDocument): Promise<NexusImportRow[]> {
     const rows = this.parse(text);
 
     await this.resolveProducts(rows);
@@ -68,7 +72,7 @@ export class S2bImportService {
     return rows;
   }
 
-  async import(text: string, user: UserDocument): Promise<{ rows: S2bImportRow[]; imported: number }> {
+  async import(text: string, user: UserDocument): Promise<{ rows: NexusImportRow[]; imported: number }> {
     const rows = await this.check(text, user);
     const failedIds = new Set(rows.filter((row) => row.errors.length > 0).map((row) => row.externalId));
     const ready = rows.filter((row) => !failedIds.has(row.externalId));
@@ -112,13 +116,13 @@ export class S2bImportService {
     }
 
     this.logger.info({
-      message: JSON.stringify({ action: 's2bImport', userId: user._id, rows: rows.length, imported: createdIds.size }),
+      message: JSON.stringify({ action: 'nexusImport', userId: user._id, rows: rows.length, imported: createdIds.size }),
     });
 
     return { rows, imported: createdIds.size };
   }
 
-  private parse(text: string): S2bImportRow[] {
+  private parse(text: string): NexusImportRow[] {
     const lines = text
       .split(/\r?\n/)
       .map((line, index) => ({ line: index + 1, cells: line.split('\t').map((cell) => cell.trim()) }))
@@ -136,17 +140,17 @@ export class S2bImportService {
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
-  private parseRow(line: number, cells: string[]): S2bImportRow {
+  private parseRow(line: number, cells: string[]): NexusImportRow {
     const cell = (index: number) => cells[index] ?? '';
-    const errors: S2bImportIssue[] = [];
-    const warnings: S2bImportIssue[] = [];
+    const errors: NexusImportIssue[] = [];
+    const warnings: NexusImportIssue[] = [];
     const column7 = cell(6);
     const quantity = Number(cell(2));
 
-    const row: S2bImportRow = {
+    const row: NexusImportRow = {
       line,
       externalId: cell(0),
-      s2bCode: cell(1).toUpperCase(),
+      nexusCode: cell(1).toUpperCase(),
       quantity: Number.isInteger(quantity) ? quantity : 0,
       size: cell(3),
       color: cell(4),
@@ -170,7 +174,7 @@ export class S2bImportService {
       errors.push({ code: 'externalId' });
     }
 
-    if (!/^[\dA-Z]{4,10}$/.test(row.s2bCode)) {
+    if (!/^[\dA-Z]{4,10}$/.test(row.nexusCode)) {
       errors.push({ code: 'codeInvalid' });
     }
 
@@ -222,17 +226,13 @@ export class S2bImportService {
     return row;
   }
 
-  private async resolveProducts(rows: S2bImportRow[]): Promise<void> {
-    const codes = [...new Set(rows.filter((row) => row.errors.length === 0).map((row) => row.s2bCode))];
-    const products = new Map<string, IS2bBasicProduct | null>();
+  private async resolveProducts(rows: NexusImportRow[]): Promise<void> {
+    const codes = [...new Set(rows.filter((row) => row.errors.length === 0).map((row) => row.nexusCode))];
+    const products = new Map<string, INexusBasicProduct | null>();
 
     for (const code of codes) {
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        products.set(code, await this.s2bApiService.findBasicProductByCode(code));
-      } catch (error) {
-        throw new BadRequestException(`S2B lookup failed: ${(error as Error).message}`);
-      }
+      // eslint-disable-next-line no-await-in-loop
+      products.set(code, await this.lookupCode(code));
     }
 
     const sourceIds = [...products.values()].filter(Boolean).map((product) => product!.id);
@@ -243,7 +243,7 @@ export class S2bImportService {
     const entries = groups.flatMap((group) => group.skuMap ?? []);
 
     for (const row of rows) {
-      const product = products.get(row.s2bCode);
+      const product = products.get(row.nexusCode);
 
       if (row.errors.length > 0 || product === undefined) {
         continue;
@@ -252,15 +252,66 @@ export class S2bImportService {
       if (product) {
         this.resolveRow(row, product, entries);
       } else {
-        row.errors.push({ code: 'codeNotFound', params: { code: row.s2bCode } });
+        row.errors.push({ code: 'codeNotFound', params: { code: row.nexusCode } });
       }
     }
   }
 
+  // Mã phôi → chi tiết phôi: đọc bản đã lưu, chỉ gọi Open API khi chưa có / quá hạn. Nexus lỗi mà còn bản cũ thì dùng bản cũ;
+  // Nexus báo không còn phôi thì xoá bản lưu.
+  private async lookupCode(code: string): Promise<INexusBasicProduct | null> {
+    const saved = await this.nexusProductCodeRepository.findOne({ code });
+
+    if (saved && Date.now() - new Date(saved.checkedAt).getTime() < CODE_CACHE_DAYS * 86_400_000) {
+      return saved.product;
+    }
+
+    let product: INexusBasicProduct | null;
+
+    try {
+      product = await this.nexusApiService.findBasicProductByCode(code);
+    } catch (error) {
+      if (saved) {
+        return saved.product;
+      }
+
+      throw new BadRequestException(`Nexus lookup failed: ${(error as Error).message}`);
+    }
+
+    if (!product) {
+      if (saved) {
+        await this.nexusProductCodeRepository.permanentlyDeleteMany({ code });
+      }
+
+      return null;
+    }
+
+    const data = {
+      basicProductId: product.id,
+      product: {
+        id: product.id,
+        code: product.code,
+        name: product.name,
+        en_name: product.en_name,
+        views: product.views,
+        colors: product.colors,
+        sizes: product.sizes,
+        items: product.items,
+      },
+      checkedAt: new Date(),
+    };
+
+    await (saved
+      ? this.nexusProductCodeRepository.findOneAndUpdate({ code }, { $set: data })
+      : this.nexusProductCodeRepository.create({ code, ...data }));
+
+    return product;
+  }
+
   // eslint-disable-next-line sonarjs/cognitive-complexity
   private resolveRow(
-    row: S2bImportRow,
-    product: IS2bBasicProduct,
+    row: NexusImportRow,
+    product: INexusBasicProduct,
     entries: Array<{ sku: string; sourceId: number; colorId: number; sizeId: number }>,
   ): void {
     const items = product.items ?? [];
@@ -271,7 +322,7 @@ export class S2bImportService {
     row.basicProductId = product.id;
     row.productName = product.en_name || product.name;
 
-    // Mã item S2B ở cuối SKU người bán (vd 8QKNMD-JEHKW7) xác định đúng màu + size; không có thì dò theo size/màu.
+    // Mã item Nexus ở cuối SKU người bán (vd 8QKNMD-JEHKW7) xác định đúng màu + size; không có thì dò theo size/màu.
     let item = referenceCode ? items.find((candidate) => candidate.code?.toUpperCase() === referenceCode) : undefined;
 
     if (!item) {
@@ -295,11 +346,11 @@ export class S2bImportService {
     }
 
     row.itemCode = item.code;
-    row.s2bSize = sizeName(item.size_id);
-    row.s2bColor = colorName(item.color_id);
+    row.nexusSize = sizeName(item.size_id);
+    row.nexusColor = colorName(item.color_id);
 
-    if (row.size !== '' && !sizeMatches(row.size, row.s2bSize)) {
-      row.warnings.push({ code: 'sizeMismatch', params: { size: row.size, s2bSize: row.s2bSize } });
+    if (row.size !== '' && !sizeMatches(row.size, row.nexusSize)) {
+      row.warnings.push({ code: 'sizeMismatch', params: { size: row.size, nexusSize: row.nexusSize } });
     }
 
     if (row.backUrl && !(product.views ?? []).some((view) => view.id === 2)) {
@@ -314,11 +365,11 @@ export class S2bImportService {
     if (entry) {
       row.sku = entry.sku;
     } else {
-      row.errors.push({ code: 'notInCatalog', params: { code: row.s2bCode } });
+      row.errors.push({ code: 'notInCatalog', params: { code: row.nexusCode } });
     }
   }
 
-  private async checkDuplicates(rows: S2bImportRow[], user: UserDocument): Promise<void> {
+  private async checkDuplicates(rows: NexusImportRow[], user: UserDocument): Promise<void> {
     const externalIds = [...new Set(rows.map((row) => row.externalId).filter(Boolean))];
 
     if (externalIds.length === 0) {
@@ -341,8 +392,8 @@ export class S2bImportService {
   }
 
   // Nhiều dòng cùng Order ID = 1 đơn nhiều sản phẩm → phải cùng label + tracking.
-  private checkOrderConsistency(rows: S2bImportRow[]): void {
-    const first = new Map<string, S2bImportRow>();
+  private checkOrderConsistency(rows: NexusImportRow[]): void {
+    const first = new Map<string, NexusImportRow>();
 
     for (const row of rows) {
       const head = first.get(row.externalId);
@@ -355,7 +406,7 @@ export class S2bImportService {
     }
   }
 
-  private toImportRecord(row: S2bImportRow): Record<string, string> {
+  private toImportRecord(row: NexusImportRow): Record<string, string> {
     const record: Partial<Record<keyof ExcelImportOrder, string>> = {
       externalId: row.externalId,
       sku: row.sku,

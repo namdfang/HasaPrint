@@ -85,13 +85,13 @@
     "results": "Kết quả import",
     "result": "Kết quả"
   },
-  "s2b": {
-    "cardTitle": "Dán đơn S2B",
-    "cardSub": "Mã phôi S2B → SKU HasaPrint, đơn vào tài khoản của bạn",
+  "nexus": {
+    "cardTitle": "Dán đơn Nexus",
+    "cardSub": "Mã phôi Nexus → SKU HasaPrint, đơn vào tài khoản của bạn",
     "cardFrom": "Dán dòng từ bảng tính",
     "cardFromSub": "Chỉ đơn ship by label · không dán dòng tiêu đề",
-    "title": "Dán đơn S2B",
-    "sub": "Đơn tạo trong tài khoản của bạn; đẩy sang S2B ở bảng Orders (menu S2B)",
+    "title": "Dán đơn Nexus",
+    "sub": "Đơn tạo trong tài khoản của bạn; đẩy sang Nexus ở bảng Orders (menu Nexus)",
     "detected": "Nhận {{n}} dòng · tối đa 200",
     "check": "Kiểm tra",
     "back": "Sửa lại",
@@ -103,14 +103,14 @@
     "summary": "{{ready}} đơn sẵn sàng · {{errors}} dòng lỗi (bỏ qua) · {{warnings}} dòng cảnh báo",
     "resultSummary": "Đã tạo {{count}} đơn",
     "placeholderAddress": "Địa chỉ giữ chỗ",
-    "tip": "Các cột cách nhau bằng Tab (copy thẳng từ bảng tính). Cột 7 nhận link design mặt sau hoặc SKU người bán có mã item S2B ở cuối (vd 8QKNMD-JEHKW7). Không có cột 11–18 thì dùng địa chỉ giữ chỗ — hàng vẫn đi theo label.",
+    "tip": "Các cột cách nhau bằng Tab (copy thẳng từ bảng tính). Cột 7 nhận link design mặt sau hoặc SKU người bán có mã item Nexus ở cuối (vd 8QKNMD-JEHKW7). Không có cột 11–18 thì dùng địa chỉ giữ chỗ — hàng vẫn đi theo label.",
     "toast": {
       "imported": "Đã tạo {{count}} đơn",
       "none": "Không tạo được đơn nào"
     },
     "col": {
       "orderId": "Order ID",
-      "code": "SKU (mã phôi S2B)",
+      "code": "SKU (mã phôi Nexus)",
       "quantity": "Số lượng",
       "size": "Size",
       "color": "Màu",
@@ -130,7 +130,7 @@
     },
     "th": {
       "order": "Đơn / tracking",
-      "product": "Phôi S2B",
+      "product": "Phôi Nexus",
       "sku": "SKU HasaPrint",
       "qty": "SL",
       "shipTo": "Giao tới",
@@ -139,7 +139,7 @@
     "issue": {
       "columns": "Chỉ có {{count}} cột, cần ít nhất {{min}}",
       "externalId": "Order ID không hợp lệ",
-      "codeInvalid": "Mã phôi S2B không hợp lệ",
+      "codeInvalid": "Mã phôi Nexus không hợp lệ",
       "quantity": "Số lượng phải từ 1–100",
       "designMissing": "Thiếu link design",
       "urlInvalid": "Link không hợp lệ: {{url}}",
@@ -147,10 +147,10 @@
       "trackingMissing": "Thiếu tracking",
       "addressIncomplete": "Cột địa chỉ chưa đủ (cần tên, địa chỉ 1, thành phố, bang, ZIP)",
       "addressPlaceholder": "Chưa có địa chỉ — dùng địa chỉ giữ chỗ",
-      "codeNotFound": "Không tìm thấy phôi S2B {{code}} hoặc phôi đã bị gỡ",
+      "codeNotFound": "Không tìm thấy phôi Nexus {{code}} hoặc phôi đã bị gỡ",
       "variantAmbiguous": "Không xác định được biến thể từ size \"{{size}}\" / màu \"{{color}}\"",
-      "sizeMismatch": "Size \"{{size}}\" khác size của item S2B ({{s2bSize}})",
-      "noBackView": "Phôi S2B này không in được mặt sau",
+      "sizeMismatch": "Size \"{{size}}\" khác size của item Nexus ({{nexusSize}})",
+      "noBackView": "Phôi Nexus này không in được mặt sau",
       "notInCatalog": "{{code}} chưa có trong catalog HasaPrint — đẩy từ Supplier Catalog trước",
       "duplicate": "Đã import rồi: {{orderCode}}",
       "mixedLabel": "Trùng Order ID với dòng {{line}} nhưng khác label/tracking",

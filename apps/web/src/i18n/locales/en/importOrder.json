@@ -85,13 +85,13 @@
     "results": "Import results",
     "result": "Result"
   },
-  "s2b": {
-    "cardTitle": "Paste S2B orders",
-    "cardSub": "S2B product code → HasaPrint SKU, into your account",
+  "nexus": {
+    "cardTitle": "Paste Nexus orders",
+    "cardSub": "Nexus product code → HasaPrint SKU, into your account",
     "cardFrom": "Paste rows from a sheet",
     "cardFromSub": "Ship-by-label only · no header row",
-    "title": "Paste S2B orders",
-    "sub": "Orders are created in your account; push them to S2B from the Orders table (S2B menu)",
+    "title": "Paste Nexus orders",
+    "sub": "Orders are created in your account; push them to Nexus from the Orders table (Nexus menu)",
     "detected": "{{n}} row(s) detected · max 200",
     "check": "Check",
     "back": "Edit rows",
@@ -103,14 +103,14 @@
     "summary": "{{ready}} order(s) ready · {{errors}} row(s) with errors (skipped) · {{warnings}} with warnings",
     "resultSummary": "{{count}} order(s) created",
     "placeholderAddress": "Placeholder address",
-    "tip": "Columns separated by Tab (copy straight from the sheet). Column 7 takes a back design link or the seller SKU ending with the S2B item code (e.g. 8QKNMD-JEHKW7). Without columns 11–18 a placeholder address is used — the parcel still ships with the label.",
+    "tip": "Columns separated by Tab (copy straight from the sheet). Column 7 takes a back design link or the seller SKU ending with the Nexus item code (e.g. 8QKNMD-JEHKW7). Without columns 11–18 a placeholder address is used — the parcel still ships with the label.",
     "toast": {
       "imported": "Created {{count}} order(s)",
       "none": "No order was created"
     },
     "col": {
       "orderId": "Order ID",
-      "code": "SKU (S2B product code)",
+      "code": "SKU (Nexus product code)",
       "quantity": "Quantity",
       "size": "Size",
       "color": "Color",
@@ -130,7 +130,7 @@
     },
     "th": {
       "order": "Order / tracking",
-      "product": "S2B product",
+      "product": "Nexus product",
       "sku": "HasaPrint SKU",
       "qty": "Qty",
       "shipTo": "Ship to",
@@ -139,7 +139,7 @@
     "issue": {
       "columns": "Only {{count}} column(s), need at least {{min}}",
       "externalId": "Invalid Order ID",
-      "codeInvalid": "Invalid S2B product code",
+      "codeInvalid": "Invalid Nexus product code",
       "quantity": "Quantity must be 1–100",
       "designMissing": "Missing design link",
       "urlInvalid": "Invalid link: {{url}}",
@@ -147,10 +147,10 @@
       "trackingMissing": "Missing tracking number",
       "addressIncomplete": "Address columns incomplete (need first name, address 1, city, state, ZIP)",
       "addressPlaceholder": "No address — placeholder used",
-      "codeNotFound": "S2B product {{code}} not found or removed from sale",
+      "codeNotFound": "Nexus product {{code}} not found or removed from sale",
       "variantAmbiguous": "Cannot tell the variant from size \"{{size}}\" / color \"{{color}}\"",
-      "sizeMismatch": "Size \"{{size}}\" differs from the S2B item ({{s2bSize}})",
-      "noBackView": "This S2B product has no back print area",
+      "sizeMismatch": "Size \"{{size}}\" differs from the Nexus item ({{nexusSize}})",
+      "noBackView": "This Nexus product has no back print area",
       "notInCatalog": "{{code}} is not in the HasaPrint catalog — push it from Supplier Catalog first",
       "duplicate": "Already imported as {{orderCode}}",
       "mixedLabel": "Same Order ID as row {{line}} but a different label/tracking",

@@ -268,16 +268,16 @@ Cronjobs được quản lý qua REST API (`/cronjobs`), chỉ Admin và Develop
 | `TEST-CRON` | `0 0 5 31 2 *` (never runs) | Test job | Active in code |
 | `TELEGRAM-NOTIFICATIONS` | `0 0 5 31 2 *` (never runs) | Daily order summary via Telegram | **Commented out** in module |
 | `LABEL-MERGE-CLEANUP` | `0 30 2 * * *` | Xoá file PDF gộp label R2 hết hạn | Active |
-| `RIIN-BASE-COST-SYNC` | `EVERY_HOUR` | Lấy baseCost (riin funds `realTotalAmount`) cho đơn InProduction chưa có baseCost | Active |
+| `ORBIT-BASE-COST-SYNC` | `EVERY_HOUR` | Lấy baseCost (orbit funds `realTotalAmount`) cho đơn InProduction chưa có baseCost | Active |
 
 > Hầu hết scheduled jobs thực tế chạy qua **BullMQ**, không qua CronjobModule. CronjobModule thiên về dynamic jobs có thể CRUD từ admin UI.
 
-### 4.5 RIIN-BASE-COST-SYNC (job class `RiinBaseCostSyncJob`)
+### 4.5 ORBIT-BASE-COST-SYNC (job class `OrbitBaseCostSyncJob`)
 
-`apps/api/src/modules/cronjob/jobs/riin-base-cost-sync.job.ts` — chạy mỗi giờ:
+`apps/api/src/modules/cronjob/jobs/orbit-base-cost-sync.job.ts` — chạy mỗi giờ:
 
 1. Tìm đơn `status = InProduction` & `baseCost = null` (chưa có) & có `externalId`. Đơn đã có baseCost → bỏ qua (không gọi lại) nên tải giảm dần.
-2. Chunk `externalId` (= `platformOid` bên riin) thành lô ≤ 100, gọi `RiinService.fetchOrderFundsByPlatformOids(account, platformOids, from, to)` → `POST {RIIN_FUNDS_BASE_URL}/trade/orderFunds/funds/pageList` (dùng lại token `getToken` của account riin active, host funds = `tshirtus.riin.com`). 1 request lấy tối đa 100 đơn (pageSize 100, `platformOidList` là array) → nhẹ.
+2. Chunk `externalId` (= `platformOid` bên orbit) thành lô ≤ 100, gọi `OrbitService.fetchOrderFundsByPlatformOids(account, platformOids, from, to)` → `POST {ORBIT_FUNDS_BASE_URL}/trade/orderFunds/funds/pageList` (dùng lại token `getToken` của account orbit active). 1 request lấy tối đa 100 đơn (pageSize 100, `platformOidList` là array) → nhẹ.
 3. Map `platformOid → realTotalAmount`, `bulkWrite` `$set baseCost` cho các đơn còn `baseCost: null` (guard tránh đè import thủ công).
 
 `baseCost` chỉ trả về FE cho **Admin/SuperAdmin** (projection `getOrders`/`getOrdersWithLabelInfo` gate bằng `isAdminRole(user)`), và modal Thống kê sản phẩm cũng chỉ admin — xem `FunctionDescription/AllOrders.md`.

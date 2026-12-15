@@ -81,7 +81,7 @@ export const OrderLogZod = z.object({
 export type OrderLog = z.infer<typeof OrderLogZod>;
 
 // Tổng hợp trạng thái đẩy design/mockup lên hệ thống ngoài của 1 đơn — đếm theo FILE duy nhất
-// (mọi mặt design + mockup đầu mỗi item, dedupe ảnh trùng), trạng thái theo tài khoản riin active.
+// (mọi mặt design + mockup đầu mỗi item, dedupe ảnh trùng), trạng thái theo tài khoản orbit active.
 export const PushSummaryZod = z.object({
   total: z.number(),
   pushed: z.number(),
@@ -116,7 +116,7 @@ export const OrderZod = BaseEntityZod.extend({
   subTotal: z.number(),
   total: z.number(),
   providerTotal: z.number().optional(),
-  // baseCost: giá gốc nhà máy (riin realTotalAmount / import China) — BE chỉ trả cho Admin/SuperAdmin.
+  // baseCost: giá gốc nhà máy (orbit realTotalAmount / import China) — BE chỉ trả cho Admin/SuperAdmin.
   baseCost: z.number().optional(),
   providerBaseCost: z.number().optional(),
   labelFee: z.number().optional(),
@@ -162,7 +162,7 @@ export const OrderZod = BaseEntityZod.extend({
   partnerEnv: z.enum(['test', 'live']).optional(),
   partnerExternalRef: z.string().optional(),
 
-  // Tổng hợp trạng thái đẩy hệ thống ngoài (riin) tính LIVE từ record từng file trên tài khoản active —
+  // Tổng hợp trạng thái đẩy hệ thống ngoài (orbit) tính LIVE từ record từng file trên tài khoản active —
   // dedupe theo ảnh (trùng design giữa các item tính 1 file). notPushed = total - pushed - uploading - failed.
   pushSummary: PushSummaryZod.optional(),
 });
@@ -199,10 +199,10 @@ export const ReviewImageZod = z.object({
       fileName: z.string().optional(),
       remoteName: z.string(), // tên chuẩn đẩy hệ thống ngoài: CHỈ chữ+số viết liền, không đuôi — <barcode chữ+số>FRONT/BACK/LEFT/RIGHT/COLLAR (mockup: MU)
       pushed: z.boolean(), // đã đẩy lên hệ thống ngoài chưa (dựa remoteUrl/remotePushedAt)
-      pushing: z.boolean().optional(), // file này ĐANG đẩy (record riinUploads đang Uploading) -> banner "Đang đẩy"
+      pushing: z.boolean().optional(), // file này ĐANG đẩy (record orbitUploads đang Uploading) -> banner "Đang đẩy"
       pushFailed: z.boolean().optional(), // lần đẩy gần nhất của file này LỖI (record Failed) -> banner đỏ nhạt
-      remoteUrl: z.string().optional(), // imageUrl từ response riin sau khi đẩy Success
-      remoteThumbnailUrl: z.string().optional(), // thumbnailPath từ response riin — FE dùng hiển thị nhanh
+      remoteUrl: z.string().optional(), // imageUrl từ response orbit sau khi đẩy Success
+      remoteThumbnailUrl: z.string().optional(), // thumbnailPath từ response orbit — FE dùng hiển thị nhanh
     })
     .optional(),
 });
@@ -243,7 +243,7 @@ export const OrderReviewViewZod = z.object({
   designPushStatus: z.string().optional(), // đẩy design lên hệ thống ngoài: 'Uploading' | 'Done' | 'Error'
   designPushError: z.string().optional(),
   designPushProgress: z.string().optional(),
-  pushSummary: PushSummaryZod.optional(), // tổng hợp live theo file trên tài khoản riin active
+  pushSummary: PushSummaryZod.optional(), // tổng hợp live theo file trên tài khoản orbit active
   lineItems: ReviewLineItemViewZod.array(),
 });
 export type OrderReviewView = z.infer<typeof OrderReviewViewZod>;
@@ -269,16 +269,16 @@ export const ReviewLineItemResZod = ResZod.extend({
 });
 export class ReviewLineItemResDto extends createZodDto(extendApi(ReviewLineItemResZod)) {}
 
-// Chi tiết đẩy design/mockup của 1 đơn lên hệ thống ngoài (riin) — kèm RAW response gốc để admin đối chiếu.
+// Chi tiết đẩy design/mockup của 1 đơn lên hệ thống ngoài (orbit) — kèm RAW response gốc để admin đối chiếu.
 export const DesignPushFileZod = z.object({
-  name: z.string(), // tên trên riin (điền khi lên đơn)
+  name: z.string(), // tên trên orbit (điền khi lên đơn)
   kind: z.string(), // 'design' | 'mockup'
   status: z.string(), // 'Uploading' | 'Success' | 'Failed' | 'NotPushed'
   usedPrintReady: z.boolean().optional(), // true = up từ bản in print-ready; false = file gốc khách/mockup
   remoteUrl: z.string().optional(),
   thumbnailUrl: z.string().optional(),
   errorMessage: z.string().optional(),
-  rawResponse: z.string().optional(), // JSON string response gốc từ riin (cắt 20KB)
+  rawResponse: z.string().optional(), // JSON string response gốc từ orbit (cắt 20KB)
   attempts: z.number().optional(),
   durationSeconds: z.number().optional(), // tổng thời gian đẩy file ở lượt gần nhất (gồm tải nguồn + retry)
   pushedAt: z.union([z.string(), z.date()]).optional(),
@@ -287,7 +287,7 @@ export type DesignPushFile = z.infer<typeof DesignPushFileZod>;
 
 export const GetDesignPushesResZod = ResZod.extend({
   data: z.object({
-    account: z.string().optional(), // tài khoản riin ACTIVE — mọi trạng thái trong response tính theo tài khoản này
+    account: z.string().optional(), // tài khoản orbit ACTIVE — mọi trạng thái trong response tính theo tài khoản này
     designPushStatus: z.string().optional(),
     designPushError: z.string().optional(),
     designPushProgress: z.string().optional(), // vd "2/6 xong — đang up ABC123FRONT"
@@ -625,11 +625,11 @@ export type ProductStatistics = z.infer<typeof ProductStatisticsZod>;
 export const GetProductStatisticsResZod = ResZod.extend({ data: ProductStatisticsZod });
 export class GetProductStatisticsResDto extends createZodDto(extendApi(GetProductStatisticsResZod)) {}
 
-// Trigger thủ công đồng bộ baseCost từ riin funds (Admin/SuperAdmin) — cùng logic cron RIIN-BASE-COST-SYNC.
-export const SyncRiinBaseCostResZod = ResZod.extend({
+// Trigger thủ công đồng bộ baseCost từ orbit funds (Admin/SuperAdmin) — cùng logic cron ORBIT-BASE-COST-SYNC.
+export const SyncOrbitBaseCostResZod = ResZod.extend({
   data: z.object({ scanned: z.number(), updated: z.number() }),
 });
-export class SyncRiinBaseCostResDto extends createZodDto(extendApi(SyncRiinBaseCostResZod)) {}
+export class SyncOrbitBaseCostResDto extends createZodDto(extendApi(SyncOrbitBaseCostResZod)) {}
 
 //
 export const UpdateNoteZod = z.object({

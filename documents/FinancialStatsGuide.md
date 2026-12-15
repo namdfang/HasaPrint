@@ -21,7 +21,7 @@ Mục tiêu chung: nhìn được **đủ** chi phí nhà máy (basecost) của 
 
 ## 1. Đồng bộ dữ liệu nền (basecost · tracking · carrier)
 
-Ba job này tự động điền các trường mà hệ thống không nhận được ngay lúc tạo đơn, lấy từ nhà máy (riin). Cả nút bấm tay ("Sync base cost" / "Sync tracking" / "Sync carrier") và cron chạy mỗi giờ đều dùng chung logic dưới đây.
+Ba job này tự động điền các trường mà hệ thống không nhận được ngay lúc tạo đơn, lấy từ nhà máy (orbit). Cả nút bấm tay ("Sync base cost" / "Sync tracking" / "Sync carrier") và cron chạy mỗi giờ đều dùng chung logic dưới đây.
 
 ### 1.1 Fallback mã đơn hậu tố "-1"
 
@@ -33,11 +33,11 @@ Trước đây basecost chỉ được dò khi đơn còn đúng `InProduction` 
 
 | Job | Mục đích | Trạng thái được quét |
 |---|---|---|
-| `RiinBaseCostSyncJob` | Điền `order.baseCost` từ riin funds | `InProduction · InTransit · Delivered · Canceled · Refunded` |
+| `OrbitBaseCostSyncJob` | Điền `order.baseCost` từ orbit funds | `InProduction · InTransit · Delivered · Canceled · Refunded` |
 
 Danh sách trạng thái dùng chung qua hằng số `IN_PRODUCTION_ONWARD_STATUSES` (`packages/shared/constants/order.ts`) — cũng chính là tiêu chí xác định "đơn thiếu basecost" ở mục 3.5.
 
-> **Chưa triển khai**: `RiinTrackingSyncJob` và `RiinCarrierSyncJob` (điền `tracking.trackingNumber`/`carrierCode` tự động từ riin). Lý do: `riin.service.ts` hiện chỉ có API tra **funds** (`fetchOrderFundsByPlatformOids`) cho basecost, chưa có API tra tracking number/carrier — cần spec API riin thực tế (endpoint, request/response) trước khi code. Khi có spec, implement theo đúng mẫu `riin-base-cost-sync.job.ts`.
+> **Chưa triển khai**: `OrbitTrackingSyncJob` và `OrbitCarrierSyncJob` (điền `tracking.trackingNumber`/`carrierCode` tự động từ orbit). Lý do: `orbit.service.ts` hiện chỉ có API tra **funds** (`fetchOrderFundsByPlatformOids`) cho basecost, chưa có API tra tracking number/carrier — cần spec API orbit thực tế (endpoint, request/response) trước khi code. Khi có spec, implement theo đúng mẫu `orbit-base-cost-sync.job.ts`.
 
 ---
 
@@ -134,7 +134,7 @@ Tính là "thiếu" khi đơn đã ở trạng thái **đáng lẽ phải có ba
 
 ## Tham chiếu code (cho dev)
 
-- `apps/api/src/modules/cronjob/jobs/riin-base-cost-sync.job.ts` (`riin-tracking-sync.job.ts`/`riin-carrier-sync.job.ts` — chưa triển khai, xem §1.2)
+- `apps/api/src/modules/cronjob/jobs/orbit-base-cost-sync.job.ts` (`orbit-tracking-sync.job.ts`/`orbit-carrier-sync.job.ts` — chưa triển khai, xem §1.2)
 - `apps/api/src/modules/order/order.service.ts` — `getProductStatistics` (pipeline `financialAggPipeline`, `missingBaseCostAggPipeline`, `costByProviderAggPipeline`), `getOrders` (filter `missingBaseCost`)
 - `apps/api/src/modules/export/export.consumer.ts` — cột `subTotalOrder` / `factoryPrice`
 - `packages/shared/constants/order.ts` — `IN_PRODUCTION_ONWARD_STATUSES`

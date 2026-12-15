@@ -13,8 +13,8 @@ export class PrintReadyCleanupJob {
   ) {}
 
   // Dọn file print-ready local theo TUỔI (createdAt) quá PRINT_READY_RETENTION_DAYS ngày (mặc định 1) —
-  // KHÔNG quan tâm đã đẩy riin thành công hay chưa, vì check "đã có design" chỉ dựa vào URL trong `riinUploads`
-  // (xem OrderService.pushOneImageToRiin), không phụ thuộc file local. PRINT_READY_DIR trước đây không có cơ
+  // KHÔNG quan tâm đã đẩy orbit thành công hay chưa, vì check "đã có design" chỉ dựa vào URL trong `orbitUploads`
+  // (xem OrderService.pushOneImageToOrbit), không phụ thuộc file local. PRINT_READY_DIR trước đây không có cơ
   // chế dọn nào, file tích tụ vô hạn theo số đơn gây đầy đĩa VPS.
   // Đã test thành công 2026-10-14 (810 ảnh cleared) — xem log ở /var/log hoặc query trực tiếp DB vì logger
   // level 'activity' ở production đang bị cấu hình sai, chặn hết info/error log ra console (bug pre-existing,

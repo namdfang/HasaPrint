@@ -82,9 +82,9 @@ Cách 1: "By Order Selected"  (định dạng FACTORY — mỗi dòng = 1 line i
 
   → Yêu cầu BE: getOrders projection user thêm `sellerRemark/shopName`, lineItems thêm `providerSku/printSide/printType`
     (variantCode đã có). `attachPushStatuses` gắn thêm `pushNames: {Front|Back|...|Mockup: remoteName}` (chỉ record
-    riinUploads Success CỦA TÀI KHOẢN RIIN ACTIVE, khớp theo url gốc — nên xuyên đơn) để export lấy id trên hệ thống
-    mới; đồng thời ẨN `designPushStatus/Error/Progress` cấp đơn nếu lượt đẩy gần nhất thuộc tài khoản riin khác
-    (`order.designPushAccount`, xem OrderReview.md mục Multi-account riin).
+    orbitUploads Success CỦA TÀI KHOẢN ORBIT ACTIVE, khớp theo url gốc — nên xuyên đơn) để export lấy id trên hệ thống
+    mới; đồng thời ẨN `designPushStatus/Error/Progress` cấp đơn nếu lượt đẩy gần nhất thuộc tài khoản orbit khác
+    (`order.designPushAccount`, xem OrderReview.md mục Multi-account orbit).
     exportRow (`ExportableOrder`) mở rộng thêm frontPushedName/backPushedName/mockupPushedName.
 
 Cách 2: "By Time Selected"  (mỗi dòng = 1 line item, xử lý bất đồng bộ ở BE)
@@ -162,7 +162,7 @@ Desktop: filter bar là **1 hàng pill đồng bộ** (bỏ label phía trên) �
 | Archived | Tab "Archived" | `archived` | Đơn đã lưu trữ |
 | ~~Provider / Shipping Type / Tracking Status / Country~~ | — | `providerId`/`shippingType`/`trackingStatus`/`country` | **Đã ẩn khỏi UI** (param vẫn đọc được nếu có sẵn trong URL) |
 | Thiếu basecost | Không có UI trực tiếp — chỉ bật qua modal "Xem thống kê" → tab Tài chính → bấm số "Đơn thiếu basecost" | `missingBaseCost=true` | Override `status` thành `IN_PRODUCTION_ONWARD_STATUSES` + `baseCost: null`; hiện chip "Basecost: Thiếu" ở hàng appliedFilters để xoá. **Chỉ gửi key này lên BE khi `true`** — tuyệt đối không gửi `missingBaseCost=false` vì `toQueryString` + `z.coerce.boolean()` ở BE coerce CHUỖI `"false"` thành `true` (`Boolean("false") === true`), xem `getQuery()` trong `index.tsx`. |
-| Chưa đầy đủ design (7 ngày) | Checkbox cạnh nút "Sync tracking" trong filter bar, **chỉ Admin/SuperAdmin** | `designIncomplete7d=true` | Override `createdAt` thành 7 ngày gần nhất (bỏ qua `from`/`to` đang chọn) + `_id: {$in: [...]}` theo danh sách đơn tính được từ `OrderService.findDesignIncompleteOrderIds` (BE). Tiêu chí: trong các file diện đẩy Riin của đơn (artwork 5 mặt + mockup đầu tiên, dedupe theo artworkId — cùng cách tính `pushSummary` ở `attachPushStatuses`), phải `pushed === total` và không có file `Failed` mới coi là "đủ"; đơn không có file nào thuộc diện đẩy (`total = 0`) được coi là đủ. Hiện chip "Design: Chưa đủ (7 ngày)" ở hàng appliedFilters để xoá; cũng chỉ gửi key này lên BE khi `true`, cùng lý do coerce boolean như `missingBaseCost`. |
+| Chưa đầy đủ design (7 ngày) | Checkbox cạnh nút "Sync tracking" trong filter bar, **chỉ Admin/SuperAdmin** | `designIncomplete7d=true` | Override `createdAt` thành 7 ngày gần nhất (bỏ qua `from`/`to` đang chọn) + `_id: {$in: [...]}` theo danh sách đơn tính được từ `OrderService.findDesignIncompleteOrderIds` (BE). Tiêu chí: trong các file diện đẩy Orbit của đơn (artwork 5 mặt + mockup đầu tiên, dedupe theo artworkId — cùng cách tính `pushSummary` ở `attachPushStatuses`), phải `pushed === total` và không có file `Failed` mới coi là "đủ"; đơn không có file nào thuộc diện đẩy (`total = 0`) được coi là đủ. Hiện chip "Design: Chưa đủ (7 ngày)" ở hàng appliedFilters để xoá; cũng chỉ gửi key này lên BE khi `true`, cùng lý do coerce boolean như `missingBaseCost`. |
 
 ---
 
@@ -184,15 +184,15 @@ Backend (`OrderService.getProductStatistics`) dựng lại cùng bộ `filterQue
 - **Tiền tính theo line item**: `totalCost = Σ item.total`, `baseCost = Σ item.basePrice × quantity`. Nếu không có `basePrice` thì cột base hiện `—` và `hasBaseCost=false`.
 - Endpoint chỉ Admin/SuperAdmin gọi được (`@Auth([RoleType.Admin])`, guard tự cho SuperAdmin qua).
 
-> **Base cost** = `order.baseCost` (giá gốc nhà máy, lấy tự động từ riin funds qua cron hàng giờ — xem `Architecture/Event_Driven.md` §4.5). Là số **mức đơn** (order-level), BE chỉ trả cho **Admin/SuperAdmin** (projection `getOrders`/`getOrdersWithLabelInfo` gate bằng `isAdminRole`). Vì là order-level nên modal thống kê **không chia base về từng sản phẩm**: chỉ hiện ở KPI tổng + mỗi user (cộng `baseCost` các đơn distinct của user đó); bảng theo sản phẩm **không có cột base**.
+> **Base cost** = `order.baseCost` (giá gốc nhà máy, lấy tự động từ orbit funds qua cron hàng giờ — xem `Architecture/Event_Driven.md` §4.5). Là số **mức đơn** (order-level), BE chỉ trả cho **Admin/SuperAdmin** (projection `getOrders`/`getOrdersWithLabelInfo` gate bằng `isAdminRole`). Vì là order-level nên modal thống kê **không chia base về từng sản phẩm**: chỉ hiện ở KPI tổng + mỗi user (cộng `baseCost` các đơn distinct của user đó); bảng theo sản phẩm **không có cột base**.
 >
-> Nút **"Sync base cost"** (icon `RefreshCcw`, cạnh "Xem thống kê", chỉ Admin/SuperAdmin) gọi `POST orders/sync-riin-base-cost` chạy NGAY logic sync (giống cron), trả `{ scanned, updated }` → toast "quét N đơn, cập nhật M đơn"; có cập nhật thì reload bảng. Dùng để test/chạy tay không cần đợi cron.
+> Nút **"Sync base cost"** (icon `RefreshCcw`, cạnh "Xem thống kê", chỉ Admin/SuperAdmin) gọi `POST orders/sync-orbit-base-cost` chạy NGAY logic sync (giống cron), trả `{ scanned, updated }` → toast "quét N đơn, cập nhật M đơn"; có cập nhật thì reload bảng. Dùng để test/chạy tay không cần đợi cron.
 >
-> Đơn không tra được funds bằng `externalId` gốc (combo/multi-item có thể lưu dưới platformOid dạng `"{externalId}-1"` trên riin) được **thử lại đúng 1 lần** với `externalId + "-1"` ngay trong cùng lượt chạy (cron hoặc nút bấm) trước khi bỏ qua đợi lượt sau — xem `riin-base-cost-sync.job.ts`.
+> Đơn không tra được funds bằng `externalId` gốc (combo/multi-item có thể lưu dưới platformOid dạng `"{externalId}-1"` trên orbit) được **thử lại đúng 1 lần** với `externalId + "-1"` ngay trong cùng lượt chạy (cron hoặc nút bấm) trước khi bỏ qua đợi lượt sau — xem `orbit-base-cost-sync.job.ts`.
 >
-> Nút **"Sync tracking"** (icon `RefreshCcw`, cạnh "Sync base cost", chỉ Admin/SuperAdmin) gọi `POST orders/refetch-trackings` — quét đơn `Pending/Processing/InProduction` có sẵn `tracking.trackingNumber` và gọi API kiểm tra trạng thái tracking (không phải vendor Riin); toast "Sync tracking successfully!", có cập nhật thì reload bảng + thống kê. Trước đây hàm đã có trong code nhưng chưa gắn nút nào trên trang này (chỉ có ở trang DropShip/Stock) — đã bổ sung nút 11/2026. Chi tiết logic xem `documents/ShipBySeller.md` §4.4.
+> Nút **"Sync tracking"** (icon `RefreshCcw`, cạnh "Sync base cost", chỉ Admin/SuperAdmin) gọi `POST orders/refetch-trackings` — quét đơn `Pending/Processing/InProduction` có sẵn `tracking.trackingNumber` và gọi API kiểm tra trạng thái tracking (không phải vendor Orbit); toast "Sync tracking successfully!", có cập nhật thì reload bảng + thống kê. Trước đây hàm đã có trong code nhưng chưa gắn nút nào trên trang này (chỉ có ở trang DropShip/Stock) — đã bổ sung nút 11/2026. Chi tiết logic xem `documents/ShipBySeller.md` §4.4.
 >
-> Job quét theo `IN_PRODUCTION_ONWARD_STATUSES` (`InProduction · InTransit · Delivered · Canceled · Refunded`) — KHÔNG chỉ `InProduction` như trước. Trước đây đơn trôi qua trạng thái khác (vd `InProduction` → `InTransit`) trước khi riin trả funds sẽ bị kẹt `baseCost: null` vĩnh viễn vì cron chỉ quét đúng `InProduction`; giờ quét tiếp ở các trạng thái sau đó nên không còn bị kẹt. Hằng số dùng chung cho cả tiêu chí "đơn thiếu basecost" ở tab Tài chính (§4.2).
+> Job quét theo `IN_PRODUCTION_ONWARD_STATUSES` (`InProduction · InTransit · Delivered · Canceled · Refunded`) — KHÔNG chỉ `InProduction` như trước. Trước đây đơn trôi qua trạng thái khác (vd `InProduction` → `InTransit`) trước khi orbit trả funds sẽ bị kẹt `baseCost: null` vĩnh viễn vì cron chỉ quét đúng `InProduction`; giờ quét tiếp ở các trạng thái sau đó nên không còn bị kẹt. Hằng số dùng chung cho cả tiêu chí "đơn thiếu basecost" ở tab Tài chính (§4.2).
 
 Modal gồm:
 - **6 KPI**: Đơn (distinct), Loại SP (distinct `productCode`), Người dùng (distinct), Tổng SL, Total cost, Base cost (order-level). KPI + bảng phản ánh trạng thái đang lọc (nếu có).
@@ -277,7 +277,7 @@ Cột Recipient riêng đã bỏ (gộp vào dòng "Ship to" của ô Order). `P
 
 Thanh bulk action (bảng AllOrders `index.tsx`) là floating pill **căn giữa** (`fixed bottom-5 left-1/2 -translate-x-1/2`, `max-w-fit`), `rounded-2xl`, nền `surface-raised/95` + backdrop-blur + viền `primary-500/25` + `shadow-pop`. Bố cục **redesign** (khác look plain-text cũ):
 - **Count cluster** (trái): thanh là viên thuốc tối nổi (`bg-[#1D1D1F]/90` kính mờ, chữ trắng); số đếm trong chấm tròn xanh, nhãn "selected" + **tổng tiền** các đơn chọn (`$total`, trắng 60%). Nút **Deselect** là icon `X` bo tròn — **chỉ Admin thấy**.
-- Vạch ngăn dọc, rồi cụm action **icon + label**: Cancel (icon `Ban`, `danger`) · Duplicate (icon `CopyPlus`, **chỉ Admin**) · Make payment (icon `CreditCard`, primary) · Labels (icon `DownloadCloud`, **chỉ Admin**) · Merge Labels · **S2B** (icon `Factory`, **chỉ SuperAdmin**, menu Đẩy lên S2B / Thanh toán S2B / Cập nhật trạng thái S2B / Hủy đơn trên S2B — xem `S2bIntegration.md`) · Soát đơn · More actions (icon-only `EllipsisVertical` mở Dropdown, **chỉ Admin**).
+- Vạch ngăn dọc, rồi cụm action **icon + label**: Cancel (icon `Ban`, `danger`) · Duplicate (icon `CopyPlus`, **chỉ Admin**) · Make payment (icon `CreditCard`, primary) · Labels (icon `DownloadCloud`, **chỉ Admin**) · Merge Labels · **Nexus** (icon `Factory`, **chỉ SuperAdmin**, menu Đẩy lên Nexus / Thanh toán Nexus / Cập nhật trạng thái Nexus / Hủy đơn trên Nexus — xem `NexusIntegration.md`) · Soát đơn · More actions (icon-only `EllipsisVertical` mở Dropdown, **chỉ Admin**).
 - **Nút Edit Order (Match Product) đã ẩn hoàn toàn cho mọi role.** Cụm action ẩn với Accountant/Shipment/Logistics (giữ nguyên).
 
 Các bảng khác (Stock/Dropship/Manager/Tracking/Issues) vẫn dùng pattern floating bar cũ (`fixed bottom-4`, `md:max-w-[900px]`).
@@ -292,7 +292,7 @@ Các bảng khác (Stock/Dropship/Manager/Tracking/Issues) vẫn dùng pattern f
 | Archive Orders | All | Lưu trữ đơn |
 | Update to InProduction | Admin/Manager/Provider/Logistics | Cập nhật trạng thái sản xuất |
 | Duplicate | **Chỉ Admin** (trên bar AllOrders) | Nhân bản đơn hàng |
-| S2B (menu) | **Chỉ SuperAdmin** | Đẩy đơn ship-by-label sang nhà máy S2B, thanh toán bằng ví S2B (có hộp xác nhận), cập nhật trạng thái, hủy đơn chưa thanh toán. Chip `S2B · <trạng thái>` hiện dưới ảnh mockup (cột Mockup/Design, chỉ SuperAdmin); chi tiết ở `S2bIntegration.md` |
+| Nexus (menu) | **Chỉ SuperAdmin** | Đẩy đơn ship-by-label sang nhà máy Nexus, thanh toán bằng ví Nexus (có hộp xác nhận), cập nhật trạng thái, hủy đơn chưa thanh toán. Chip `Nexus · <trạng thái>` hiện dưới ảnh mockup (cột Mockup/Design, chỉ SuperAdmin); chi tiết ở `NexusIntegration.md` |
 | ~~Edit (Match Product)~~ | — | **Đã ẩn khỏi bulk bar cho mọi role** (handler `handleMatchProduct` + route `/orders/match-product` vẫn còn, chỉ gỡ nút) |
 
 ### 6.3 Single Order Actions
@@ -359,7 +359,7 @@ Drawer bố trí lại hoàn toàn theo design token (khác hẳn look cũ `bg-w
 | GET | `orders` | Lấy danh sách đơn hàng (có pagination & filter, gồm quick-filter `missingBaseCost`, `designIncomplete7d`) |
 | GET | `orders/statistic` | Lấy thống kê đơn hàng |
 | GET | `orders/statistic-by-product` | Thống kê theo sản phẩm + theo user (Admin/SuperAdmin) — modal "Xem thống kê" |
-| POST | `orders/sync-riin-base-cost` | Trigger thủ công đồng bộ baseCost từ riin funds (Admin/SuperAdmin) — nút "Sync base cost", cùng logic cron `RIIN-BASE-COST-SYNC` |
+| POST | `orders/sync-orbit-base-cost` | Trigger thủ công đồng bộ baseCost từ orbit funds (Admin/SuperAdmin) — nút "Sync base cost", cùng logic cron `ORBIT-BASE-COST-SYNC` |
 | GET | `providers` | Lấy danh sách nhà cung cấp |
 | GET | `users` | Lấy danh sách users (Admin only) |
 | POST | `exports/orders` | Gửi yêu cầu export đơn theo thời gian |
@@ -376,7 +376,7 @@ Drawer bố trí lại hoàn toàn theo design token (khác hẳn look cũ `bg-w
 | Import "hộ" cho user khác + chọn ngày | SuperAdmin only |
 | Export order | Admin |
 | Xem thống kê sản phẩm (modal, gồm tab Tài chính) | Admin, SuperAdmin |
-| Sync base cost (nút trigger riin funds) | Admin, SuperAdmin |
+| Sync base cost (nút trigger orbit funds) | Admin, SuperAdmin |
 | Sync tracking (nút trigger refetch-trackings) | Admin, SuperAdmin |
 | Quick-filter "Thiếu basecost" (param `missingBaseCost`) | Admin, SuperAdmin |
 | Quick-filter "Chưa đầy đủ design (7 ngày)" (param `designIncomplete7d`) | Admin, SuperAdmin |
@@ -406,7 +406,7 @@ Trang sử dụng **local state + URL params** (không dùng Zustand store riên
 
 **File:** `pages/orders/importOrder/` (`index.tsx`, `PreviewOrders.tsx`).
 
-- **Giao diện (R9 kiểu apple.com, 18/11/2026):** link quay lại «‹ All orders» + tiêu đề lớn «Import Orders» 40px + mô tả 17px; bên phải là 3 bước dạng hàng gọn (Chọn cách nhập → Kiểm tra & sửa → Import) — bước 1 sáng khi chưa có data, bước 1–2 sáng khi đã nạp data. Các khối là ô trắng bo 22px không viền (`shadow-card`), số thứ tự cách nhập là chấm tròn xanh. Khi **chưa có data**: thẻ «1. Tải file CSV» (`Upload.Dragger` kéo-thả); thẻ «2. Dán trực tiếp» (mở modal paste) và thẻ «3. Dán đơn S2B» (dán dòng theo mã phôi S2B → tạo đơn ship by label trong tài khoản đang đăng nhập, chi tiết ở `S2bIntegration.md`) **chỉ SuperAdmin thấy** (3 thẻ cạnh nhau) — seller/staff khác chỉ có upload CSV; dưới là panel «File mẫu & hướng dẫn» (nút Tải template CSV `onDownloadTemplate`, tooltip thứ tự cột; không còn nút xem mẫu online). Khi **đã có data** (`productList.length>0`): summary bar (số dòng, nguồn qua state `importSource: 'file'|'paste'`, nút Đổi file / Dán lại (chỉ SuperAdmin) / Template / Clear All) + bảng `PreviewOrders`. Toàn bộ dùng token surface/ink, dark-mode aware.
+- **Giao diện (R9 kiểu apple.com, 18/11/2026):** link quay lại «‹ All orders» + tiêu đề lớn «Import Orders» 40px + mô tả 17px; bên phải là 3 bước dạng hàng gọn (Chọn cách nhập → Kiểm tra & sửa → Import) — bước 1 sáng khi chưa có data, bước 1–2 sáng khi đã nạp data. Các khối là ô trắng bo 22px không viền (`shadow-card`), số thứ tự cách nhập là chấm tròn xanh. Khi **chưa có data**: thẻ «1. Tải file CSV» (`Upload.Dragger` kéo-thả); thẻ «2. Dán trực tiếp» (mở modal paste) và thẻ «3. Dán đơn Nexus» (dán dòng theo mã phôi Nexus → tạo đơn ship by label trong tài khoản đang đăng nhập, chi tiết ở `NexusIntegration.md`) **chỉ SuperAdmin thấy** (3 thẻ cạnh nhau) — seller/staff khác chỉ có upload CSV; dưới là panel «File mẫu & hướng dẫn» (nút Tải template CSV `onDownloadTemplate`, tooltip thứ tự cột; không còn nút xem mẫu online). Khi **đã có data** (`productList.length>0`): summary bar (số dòng, nguồn qua state `importSource: 'file'|'paste'`, nút Đổi file / Dán lại (chỉ SuperAdmin) / Template / Clear All) + bảng `PreviewOrders`. Toàn bộ dùng token surface/ink, dark-mode aware.
 - **Modal Paste (redesign):** custom `title` (icon tròn xanh + tiêu đề «Dán đơn hàng» 21px) + `footer` riêng (đếm dòng phát hiện, nút Import disabled khi rỗng, hiện số đơn). Body 2 cột: panel «editor» nền tối `#1D1D1F` (tên `orders.tsv` + badge đếm dòng; không dùng chấm đèn kiểu cửa sổ macOS) chứa `<textarea>` mono, và panel phải liệt kê **thứ tự 23 cột** (`PASTE_COLUMN_HEADERS`) + tip. `pasteRowCount` = số dòng non-empty của `pasteText`.
 - **`PreviewOrders.tsx` (redesign — vẫn là bảng, khớp cột Excel):** giữ dạng **bảng** (dễ đối chiếu với file seller paste) nhưng khác bản cũ:
   - Toolbar: «Xem trước & kiểm tra» + **pill trạng thái** (xanh «Sẵn sàng» / đỏ «N dòng lỗi») + nút **Import N dòng** (thay nút Submit cũ; disabled khi còn lỗi/rỗng) + **4 stat card** (Orders/Items/Quantity/Invalid) + **filter chip** «Tất cả»/«Chỉ lỗi».

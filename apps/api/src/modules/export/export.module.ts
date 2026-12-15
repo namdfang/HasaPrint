@@ -50,7 +50,7 @@ import { UserLogRepository } from '../user/user-log.repository';
 import { PricingModule } from '../pricing/pricing.module';
 import { ExportConsumer } from './export.consumer';
 import { ExportController } from './export.controller';
-import { RiinModule } from '../riin/riin.module';
+import { OrbitModule } from '../orbit/orbit.module';
 import { SystemConfigModule } from '../system-config/system-config.module';
 import { ExportEntity, ExportSchema } from './export.entity';
 import { ExportRepository } from './export.repository';
@@ -59,7 +59,7 @@ import { StockOrderModule } from '../stock-order/stock-order.module';
 
 @Module({
   imports: [
-    RiinModule, // OrderService (provide trực tiếp ở module này) cần RiinService/RiinUploadRepository
+    OrbitModule, // OrderService (provide trực tiếp ở module này) cần OrbitService/OrbitUploadRepository
     SystemConfigModule, // OrderService cần SystemConfigService (filter sản phẩm thông báo Telegram khi Paid)
     MongooseModule.forFeature([
       {

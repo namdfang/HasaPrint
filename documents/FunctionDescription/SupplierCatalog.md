@@ -1,10 +1,12 @@
 # Supplier Catalog (kho sản phẩm nhà cung cấp → catalog chính)
 
-Tab **Tools → Supplier Catalog** (`ToolType.SupplierCatalog`, chỉ SuperAdmin, nằm trong `SUPER_ADMIN_ONLY_TOOLS`). Kéo toàn bộ sản phẩm kho Mỹ của nhà cung cấp s2bdiy.com về **kho riêng** (3 collection, tách khỏi `products`), gộp listing thành nhóm, cho xem trước rồi **đẩy lên catalog chính** thành 1 product HasaPrint.
+Tab **Tools → Supplier Catalog** (`ToolType.SupplierCatalog`, chỉ SuperAdmin, nằm trong `SUPER_ADMIN_ONLY_TOOLS`). Kéo toàn bộ sản phẩm kho Mỹ của nhà cung cấp Nexus về **kho riêng** (3 collection, tách khỏi `products`), gộp listing thành nhóm, cho xem trước rồi **đẩy lên catalog chính** thành 1 product HasaPrint.
 
 > **Không lộ nguồn.** Mọi thứ lên catalog đều là tiếng Anh, không có tên/mã/URL/tên file/tên xưởng/địa chỉ của nguồn. Xưởng chỉ hiện bằng mã HasaPrint `F<n> (<bang>)`. Tên gốc tiếng Trung (`sourceName`) và URL ảnh nguồn chỉ nằm trong kho riêng, chỉ SuperAdmin thấy ở tab này.
 
-Code: BE `apps/api/src/modules/supplier-catalog/` (`s2b.source.ts` = gọi API nguồn + tách tên + dịch; `supplier-catalog.service.ts` = sync/nhóm/dựng product/đẩy), DTO `packages/shared/dtos/supplier-catalog.dto.ts`, FE `apps/web/src/pages/tools/SupplierCatalogTool.tsx` + `services/supplierCatalog.ts`, i18n `locales/{en,vi}/supplierCatalog.json`.
+Host nguồn chỉ nằm trong env server: `NEXUS_WEB_URL` (API public) và `NEXUS_IMAGE_HOSTS` (host ảnh được tải về CDN) — thiếu `NEXUS_WEB_URL` thì sync báo lỗi.
+
+Code: BE `apps/api/src/modules/supplier-catalog/` (`nexus.source.ts` = gọi API nguồn + tách tên + dịch; `supplier-catalog.service.ts` = sync/nhóm/dựng product/đẩy), DTO `packages/shared/dtos/supplier-catalog.dto.ts`, FE `apps/web/src/pages/tools/SupplierCatalogTool.tsx` + `services/supplierCatalog.ts`, i18n `locales/{en,vi}/supplierCatalog.json`.
 
 ## Dữ liệu
 
@@ -14,7 +16,7 @@ Code: BE `apps/api/src/modules/supplier-catalog/` (`s2b.source.ts` = gọi API n
 | `supplierListings` | 1 listing nguồn: `sourceId`, `sourceName` (tên gốc, chỉ nội bộ), `groupKey`, `printSide`, `nameSize`, `title`/`description`/`sizeGuide` (đã dịch + làm sạch), `colors`/`sizes`/`saleable`, `items` (**factory SKU từng tổ hợp** `itemCode`), `priceCny`, `comboPrices` (giá từng màu×size), `rate24h`/`rate48h` (**tỷ lệ 0–1**), `productionDays`, `images`, `printSpecs` (px/DPI từng vùng in), `shipBySellerCny`, `issues`, `status` active/removed. |
 | `supplierGroups` | Nhóm = 1 product tương lai: `title` (+ `titleEdited`), `status` draft/published/ignored, `manual` (đã gộp/tách tay → sync không xếp lại), `categoryId`/`providerId`/`productId`, `skuMap`, `pushedPrices`, `pushedListingIds`, `changes`, `lastPushedAt`. |
 
-**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn. Nút **S2B → Đẩy lên S2B** ở trang Orders dùng bảng này để map item sang phôi S2B (`sourceId` = basic product, `colorId`, `sizeId`) — xem `S2bIntegration.md`.
+**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn. Nút **Nexus → Đẩy lên Nexus** ở trang Orders dùng bảng này để map item sang phôi Nexus (`sourceId` = basic product, `colorId`, `sizeId`) — xem `NexusIntegration.md`.
 
 ## Đồng bộ (`POST /supplier-catalog/sync`, chạy nền)
 

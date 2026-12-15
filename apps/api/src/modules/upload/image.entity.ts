@@ -138,11 +138,11 @@ export class ImageEntity extends DatabaseEntityAbstract {
   @Prop()
   remoteName?: string;
 
-  // Link file sau khi đã đẩy (imageUrl từ response riin). Có giá trị = đã đẩy, người soát thấy cờ và không đẩy lại.
+  // Link file sau khi đã đẩy (imageUrl từ response orbit). Có giá trị = đã đẩy, người soát thấy cờ và không đẩy lại.
   @Prop()
   remoteUrl?: string;
 
-  // thumbnailPath từ response riin — bản nhỏ để FE hiển thị nhanh ảnh "như hệ thống ngoài thấy".
+  // thumbnailPath từ response orbit — bản nhỏ để FE hiển thị nhanh ảnh "như hệ thống ngoài thấy".
   @Prop()
   remoteThumbnailUrl?: string;
 

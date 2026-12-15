@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
-import type { S2bImportIssue, S2bImportRow } from 'shared';
+import type { NexusImportIssue, NexusImportRow } from 'shared';
 
 import {
   AlertTriangle,
@@ -22,7 +22,7 @@ import { RepositoryRemote } from '@/services';
 
 import { handleAxiosError } from '@/utils';
 
-interface S2bPasteImportProps {
+interface NexusPasteImportProps {
   open: boolean;
   onClose: () => void;
 }
@@ -52,12 +52,12 @@ const REQUIRED_COLUMNS = 10;
 
 type Step = 'input' | 'preview' | 'result';
 
-// Import đơn dán từ bảng tính bằng mã phôi S2B (chỉ SuperAdmin) — đơn vào tài khoản đang đăng nhập,
-// chưa đẩy S2B (đẩy bằng menu S2B ở bảng Orders).
-export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
+// Import đơn dán từ bảng tính bằng mã phôi Nexus (chỉ SuperAdmin) — đơn vào tài khoản đang đăng nhập,
+// chưa đẩy Nexus (đẩy bằng menu Nexus ở bảng Orders).
+export default function NexusPasteImport({ open, onClose }: NexusPasteImportProps) {
   const { t } = useTranslation();
   const [text, setText] = useState('');
-  const [rows, setRows] = useState<S2bImportRow[]>([]);
+  const [rows, setRows] = useState<NexusImportRow[]>([]);
   const [step, setStep] = useState<Step>('input');
   const [loading, setLoading] = useState(false);
   const [imported, setImported] = useState(0);
@@ -88,7 +88,7 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
   const handleCheck = async () => {
     setLoading(true);
     try {
-      const resp = await RepositoryRemote.s2b.checkS2bImport(text);
+      const resp = await RepositoryRemote.nexus.checkNexusImport(text);
       setRows(resp?.data?.data?.rows ?? []);
       setStep('preview');
     } catch (error) {
@@ -101,13 +101,13 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
   const handleImport = async () => {
     setLoading(true);
     try {
-      const resp = await RepositoryRemote.s2b.importS2bOrders(text);
+      const resp = await RepositoryRemote.nexus.importNexusOrders(text);
       const data = resp?.data?.data;
       setRows(data?.rows ?? []);
       setImported(data?.imported ?? 0);
       setStep('result');
-      if (data?.imported) toast.success(t('importOrder.s2b.toast.imported', { count: data.imported }));
-      else toast.error(t('importOrder.s2b.toast.none'));
+      if (data?.imported) toast.success(t('importOrder.nexus.toast.imported', { count: data.imported }));
+      else toast.error(t('importOrder.nexus.toast.none'));
     } catch (error) {
       handleAxiosError(error);
     } finally {
@@ -115,9 +115,9 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
     }
   };
 
-  const issueText = (issue: S2bImportIssue) => t(`importOrder.s2b.issue.${issue.code}`, { ...issue.params });
+  const issueText = (issue: NexusImportIssue) => t(`importOrder.nexus.issue.${issue.code}`, { ...issue.params });
 
-  const renderStatus = (row: S2bImportRow) => {
+  const renderStatus = (row: NexusImportRow) => {
     if (step === 'result' && row.imported) {
       return (
         <span className="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158]">
@@ -141,7 +141,7 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
         ))}
         {!errors.length && !row.warnings.length && (
           <span className="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158]">
-            <CheckCircle2 size={14} /> {t('importOrder.s2b.ok')}
+            <CheckCircle2 size={14} /> {t('importOrder.nexus.ok')}
           </span>
         )}
       </div>
@@ -151,10 +151,10 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
   const footer = (
     <div className="flex w-full items-center justify-between gap-3">
       <span className="text-xs text-ink-tertiary">
-        {step === 'input' && t('importOrder.s2b.detected', { n: rowCount })}
+        {step === 'input' && t('importOrder.nexus.detected', { n: rowCount })}
         {step === 'preview' &&
-          t('importOrder.s2b.summary', { ready: readyOrderCount, errors: errorRowCount, warnings: warningRowCount })}
-        {step === 'result' && t('importOrder.s2b.resultSummary', { count: imported })}
+          t('importOrder.nexus.summary', { ready: readyOrderCount, errors: errorRowCount, warnings: warningRowCount })}
+        {step === 'result' && t('importOrder.nexus.resultSummary', { count: imported })}
       </span>
       <div className="flex items-center gap-2">
         {step === 'input' && (
@@ -167,25 +167,25 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
               loading={loading}
               onClick={handleCheck}
             >
-              {t('importOrder.s2b.check')}
+              {t('importOrder.nexus.check')}
             </Button>
           </>
         )}
         {step === 'preview' && (
           <>
             <Button icon={<ArrowLeft size={16} />} disabled={loading} onClick={() => setStep('input')}>
-              {t('importOrder.s2b.back')}
+              {t('importOrder.nexus.back')}
             </Button>
             <Button type="primary" disabled={!readyOrderCount} loading={loading} onClick={handleImport}>
-              {t('importOrder.s2b.importN', { count: readyOrderCount })}
+              {t('importOrder.nexus.importN', { count: readyOrderCount })}
             </Button>
           </>
         )}
         {step === 'result' && (
           <>
-            <Button onClick={reset}>{t('importOrder.s2b.again')}</Button>
+            <Button onClick={reset}>{t('importOrder.nexus.again')}</Button>
             <Link to={PATHS.ALL_ORDER}>
-              <Button type="primary">{t('importOrder.s2b.viewOrders')}</Button>
+              <Button type="primary">{t('importOrder.nexus.viewOrders')}</Button>
             </Link>
           </>
         )}
@@ -207,9 +207,9 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
           </span>
           <div className="leading-tight">
             <p className="text-[21px] font-semibold tracking-[-0.01em] text-ink-primary">
-              {t('importOrder.s2b.title')}
+              {t('importOrder.nexus.title')}
             </p>
-            <p className="text-xs font-normal text-ink-tertiary">{t('importOrder.s2b.sub')}</p>
+            <p className="text-xs font-normal text-ink-tertiary">{t('importOrder.nexus.sub')}</p>
           </div>
         </div>
       }
@@ -219,7 +219,7 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
         <div className="grid gap-4 md:grid-cols-[1fr_232px]">
           <div className="overflow-hidden rounded-xl bg-[#1D1D1F]">
             <div className="flex items-center justify-between border-b border-white/10 bg-black/25 px-3.5 py-2">
-              <span className="font-mono text-micro text-white/45">s2b-orders.tsv</span>
+              <span className="font-mono text-micro text-white/45">nexus-orders.tsv</span>
               <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-micro text-white/70">
                 {t('importOrder.modal.rows', { n: rowCount })}
               </span>
@@ -244,15 +244,15 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
                   <span
                     className={index < REQUIRED_COLUMNS ? 'truncate text-ink-secondary' : 'truncate text-ink-tertiary'}
                   >
-                    {t(`importOrder.s2b.col.${key}`)}
-                    {index >= REQUIRED_COLUMNS && ` (${t('importOrder.s2b.optional')})`}
+                    {t(`importOrder.nexus.col.${key}`)}
+                    {index >= REQUIRED_COLUMNS && ` (${t('importOrder.nexus.optional')})`}
                   </span>
                 </li>
               ))}
             </ol>
             <div className="mt-2 flex items-start gap-1.5 border-t border-surface-border pt-2 text-micro text-ink-tertiary">
               <Info size={12} className="mt-0.5 shrink-0 text-primary-500" />
-              <span>{t('importOrder.s2b.tip')}</span>
+              <span>{t('importOrder.nexus.tip')}</span>
             </div>
           </aside>
         </div>
@@ -262,12 +262,12 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
             <thead className="sticky top-0 bg-surface-subtle text-[11px] uppercase tracking-wide text-ink-tertiary">
               <tr>
                 <th className="px-3 py-2">#</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.order')}</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.product')}</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.sku')}</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.qty')}</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.shipTo')}</th>
-                <th className="px-3 py-2">{t('importOrder.s2b.th.status')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.order')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.product')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.sku')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.qty')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.shipTo')}</th>
+                <th className="px-3 py-2">{t('importOrder.nexus.th.status')}</th>
               </tr>
             </thead>
             <tbody>
@@ -280,19 +280,19 @@ export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
                   </td>
                   <td className="px-3 py-2">
                     <div className="font-medium text-ink-primary">
-                      {row.s2bCode}
+                      {row.nexusCode}
                       {row.basicProductId ? <span className="text-ink-tertiary"> · #{row.basicProductId}</span> : null}
                     </div>
                     {row.productName && <div className="text-ink-secondary">{row.productName}</div>}
                     <div className="text-[11px] text-ink-tertiary">
-                      {[row.s2bColor || row.color, row.s2bSize || row.size, row.itemCode].filter(Boolean).join(' · ')}
+                      {[row.nexusColor || row.color, row.nexusSize || row.size, row.itemCode].filter(Boolean).join(' · ')}
                     </div>
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px] text-ink-secondary">{row.sku ?? '—'}</td>
                   <td className="px-3 py-2 text-ink-primary">{row.quantity}</td>
                   <td className="px-3 py-2 text-[11px] text-ink-secondary">
                     {row.addressPlaceholder ? (
-                      <span className="text-ink-tertiary">{t('importOrder.s2b.placeholderAddress')}</span>
+                      <span className="text-ink-tertiary">{t('importOrder.nexus.placeholderAddress')}</span>
                     ) : (
                       <>
                         <div className="text-ink-primary">

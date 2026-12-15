@@ -9,37 +9,41 @@ import { LineItemRepository } from '../order-item/order-item.repository';
 import { SupplierGroupEntity, SupplierGroupSchema } from '../supplier-catalog/supplier-catalog.entity';
 import { SupplierGroupRepository } from '../supplier-catalog/supplier-catalog.repository';
 import { UploadModule } from '../upload/upload.module';
-import { S2bController } from './s2b.controller';
-import { S2bService } from './s2b.service';
-import { S2bApiService } from './s2b-api.service';
-import { S2bImportService } from './s2b-import.service';
-import { S2bOrderEntity, S2bOrderSchema } from './s2b-order.entity';
-import { S2bOrderRepository } from './s2b-order.repository';
-import { S2bOrderSyncJob } from './s2b-order-sync.job';
+import { NexusController } from './nexus.controller';
+import { NexusService } from './nexus.service';
+import { NexusApiService } from './nexus-api.service';
+import { NexusImportService } from './nexus-import.service';
+import { NexusOrderEntity, NexusOrderSchema } from './nexus-order.entity';
+import { NexusOrderRepository } from './nexus-order.repository';
+import { NexusOrderSyncJob } from './nexus-order-sync.job';
+import { NexusProductCodeEntity, NexusProductCodeSchema } from './nexus-product-code.entity';
+import { NexusProductCodeRepository } from './nexus-product-code.repository';
 
-// Đẩy đơn ship-by-label sang nhà máy S2B qua Open API + import đơn dán từ bảng tính (chỉ SuperAdmin).
+// Đẩy đơn ship-by-label sang nhà máy Nexus qua Open API + import đơn dán từ bảng tính (chỉ SuperAdmin).
 // Map SKU qua skuMap của Supplier Catalog.
 @Module({
   imports: [
     UploadModule,
     OrderModule,
     MongooseModule.forFeature([
-      { name: S2bOrderEntity.name, schema: S2bOrderSchema },
+      { name: NexusOrderEntity.name, schema: NexusOrderSchema },
+      { name: NexusProductCodeEntity.name, schema: NexusProductCodeSchema },
       { name: OrderEntity.name, schema: OrderSchema },
       { name: LineItemEntity.name, schema: LineItemSchema },
       { name: SupplierGroupEntity.name, schema: SupplierGroupSchema },
     ]),
   ],
-  controllers: [S2bController],
+  controllers: [NexusController],
   providers: [
-    S2bApiService,
-    S2bService,
-    S2bImportService,
-    S2bOrderRepository,
-    S2bOrderSyncJob,
+    NexusApiService,
+    NexusService,
+    NexusImportService,
+    NexusOrderRepository,
+    NexusProductCodeRepository,
+    NexusOrderSyncJob,
     OrderRepository,
     LineItemRepository,
     SupplierGroupRepository,
   ],
 })
-export class S2bModule {}
+export class NexusModule {}

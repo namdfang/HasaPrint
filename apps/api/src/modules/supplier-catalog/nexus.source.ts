@@ -6,17 +6,34 @@ import type {
   SupplierPrintSpec,
 } from './supplier-catalog.entity';
 
-// s2b (s2bdiy.com): API public của SPA, không cần đăng nhập (giá giống hệt API distribution có token).
-export const S2B_SOURCE = 's2b';
-export const S2B_API = 'https://s2bdiy.com/req/frontend/basicProduct';
-export const S2B_IMAGE_HOSTS = ['https://image.s2bdiy.com/', 'https://cdn.s2bdiy.com/'];
-const S2B_USER_AGENT =
+// nexus: API public của SPA, không cần đăng nhập (giá giống hệt API distribution có token).
+// Host nằm ở env (NEXUS_WEB_URL, NEXUS_IMAGE_HOSTS) — không ghi tên miền nguồn trong code.
+export const NEXUS_SOURCE = 'nexus';
+
+export const nexusWebUrl = (): string => (process.env.NEXUS_WEB_URL || '').replace(/\/+$/, '');
+
+export const nexusImageHosts = (): string[] =>
+  (process.env.NEXUS_IMAGE_HOSTS || '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+
+export const isNexusImage = (url: string): boolean => nexusImageHosts().some((host) => url.startsWith(host));
+
+const nexusApiUrl = (): string => {
+  const base = nexusWebUrl();
+
+  if (!base) throw new Error('NEXUS_WEB_URL is not configured');
+
+  return `${base}/req/frontend/basicProduct`;
+};
+const NEXUS_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
 
 // ---------- Dịch tiếng Trung ----------
 
 // Cụm dài đặt trước cụm ngắn chứa nó.
-const S2B_TERMS: Array<[string, string]> = [
+const NEXUS_TERMS: Array<[string, string]> = [
   ['胸围1/2', 'Half chest'],
   ['腰围1/2', 'Half waist'],
   ['臀围1/2', 'Half hip'],
@@ -100,7 +117,7 @@ const S2B_TERMS: Array<[string, string]> = [
   ['透明', 'Clear'],
 ];
 
-const S2B_PUNCTUATION: Record<string, string> = {
+const NEXUS_PUNCTUATION: Record<string, string> = {
   '（': ' (',
   '）': ')',
   '：': ': ',
@@ -117,16 +134,16 @@ const CJK_GLOBAL_RE = /[⺀-鿿豈-﫿　-〿]+/g;
 
 export const hasCjk = (text: string): boolean => CJK_RE.test(text);
 
-// Dịch theo bảng thuật ngữ; phần không dịch được giữ nguyên (tool S2b Clone cho người dùng sửa ở form)
-export const translateS2b = (text: string): string =>
-  S2B_TERMS.reduce((acc, [cn, en]) => acc.split(cn).join(en), text)
-    .replace(/[（）：，；。、【】]/g, (char) => S2B_PUNCTUATION[char] ?? char)
+// Dịch theo bảng thuật ngữ; phần không dịch được giữ nguyên (tool Nexus Clone cho người dùng sửa ở form)
+export const translateNexus = (text: string): string =>
+  NEXUS_TERMS.reduce((acc, [cn, en]) => acc.split(cn).join(en), text)
+    .replace(/[（）：，；。、【】]/g, (char) => NEXUS_PUNCTUATION[char] ?? char)
     .replace(/[ \t]{2,}/g, ' ')
     .trim();
 
 // Bản dùng cho catalog: dịch rồi XOÁ mọi ký tự CJK còn sót (không bao giờ để tiếng Trung lên catalog)
 export const toEnglish = (text: string): { text: string; stripped: boolean } => {
-  const translated = translateS2b(text);
+  const translated = translateNexus(text);
   const stripped = hasCjk(translated);
 
   return {
@@ -313,17 +330,17 @@ export function cleanTitle(enName: string): string {
 
 // ---------- HTTP ----------
 
-export async function s2bGet<T>(path: string, params?: Record<string, string | number>): Promise<T | null> {
-  const resp = await axios.get(`${S2B_API}${path}`, {
+export async function nexusGet<T>(path: string, params?: Record<string, string | number>): Promise<T | null> {
+  const resp = await axios.get(`${nexusApiUrl()}${path}`, {
     params,
     timeout: 30_000,
-    headers: { 'User-Agent': S2B_USER_AGENT, accept: 'application/json, text/plain, */*' },
+    headers: { 'User-Agent': NEXUS_USER_AGENT, accept: 'application/json, text/plain, */*' },
   });
 
   return resp.data?.status_code === 200 ? (resp.data.data as T) : null;
 }
 
-export interface S2bListItem {
+export interface NexusListItem {
   id: number;
   name: string;
   purchase_price: string | number;
@@ -337,8 +354,8 @@ export interface S2bListItem {
 }
 
 // Toàn bộ listing kho Mỹ trong 1 request (per_page lớn — chia trang bị trùng/sót vì sort không ổn định)
-export async function s2bFetchUsList(): Promise<S2bListItem[]> {
-  const data = await s2bGet<{ data: S2bListItem[]; total: number }>('', {
+export async function nexusFetchUsList(): Promise<NexusListItem[]> {
+  const data = await nexusGet<{ data: NexusListItem[]; total: number }>('', {
     zone: 'oversea',
     produce_area: 2,
     per_page: 2000,
@@ -347,7 +364,7 @@ export async function s2bFetchUsList(): Promise<S2bListItem[]> {
     search_source: 1,
   });
 
-  if (!data) throw new Error('S2b list API failed');
+  if (!data) throw new Error('Nexus list API failed');
 
   return data.data;
 }
@@ -375,7 +392,7 @@ const imageOriginal = (url: string): string => url.split('?')[0];
 
 const VIEW_NAMES: Record<string, string> = { A: 'Front', B: 'Back', C: 'Left sleeve', D: 'Right sleeve' };
 
-export interface S2bDetailParsed {
+export interface NexusDetailParsed {
   title: string;
   description: string;
   material: string;
@@ -400,7 +417,7 @@ export interface S2bDetailParsed {
   issues: string[];
 }
 
-interface S2bAttrValue {
+interface NexusAttrValue {
   size_id: number;
   attr_value?: Array<{ attr_name: string; attr_value: string; sort?: number }>;
 }
@@ -434,7 +451,7 @@ function cleanDescription(html: string): { html: string; stripped: boolean } {
 
 function sizeGuideHtml(data: Record<string, any>, sizes: SupplierNamedValue[]): string {
   const nameOf = (sizeId: number) => sizes.find((size) => size.id === sizeId)?.name ?? '';
-  const rows = ((data.attr_values ?? []) as S2bAttrValue[])
+  const rows = ((data.attr_values ?? []) as NexusAttrValue[])
     .map((row) => {
       const values = [...(row.attr_value ?? [])]
         .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
@@ -506,7 +523,7 @@ function printSpecs(data: Record<string, any>): SupplierPrintSpec[] {
     .filter((spec): spec is SupplierPrintSpec => spec !== null);
 }
 
-export function parseS2bDetail(data: Record<string, any>): S2bDetailParsed {
+export function parseNexusDetail(data: Record<string, any>): NexusDetailParsed {
   const issues: string[] = [];
   const englishName = (value: { name?: string; en_name?: string }, kind: string) => {
     const raw = String(value.en_name || value.name || '').trim();
@@ -609,7 +626,7 @@ export function parseS2bDetail(data: Record<string, any>): S2bDetailParsed {
   };
 }
 
-interface S2bLogistic {
+interface NexusLogistic {
   name: string;
   category?: number; // 3 = nội địa TQ
   type?: number; // 101 = hàng lô FBA
@@ -619,12 +636,12 @@ interface S2bLogistic {
 }
 
 // Ship By Seller = tuyến rẻ nhất xưởng tự mua label (bỏ tuyến label của seller: 面单 / 在线, tự lấy, FBA, nội địa TQ)
-export async function s2bShipping(
+export async function nexusShipping(
   sourceId: number,
   colorId: number,
   sizeId: number,
 ): Promise<{ sellerCny: number | null; days?: [number, number] }> {
-  const data = await s2bGet<{ logistics?: S2bLogistic[] }>(`/logistics/${sourceId}`, {
+  const data = await nexusGet<{ logistics?: NexusLogistic[] }>(`/logistics/${sourceId}`, {
     color_id: colorId,
     size_id: sizeId,
     country: 'US',
@@ -632,8 +649,8 @@ export async function s2bShipping(
   const routes = (data?.logistics ?? []).filter(
     (route) => route.category !== 3 && route.type !== 101 && !/自提|空派|红单/.test(route.name),
   );
-  const cheapest = (list: S2bLogistic[]) =>
-    [...list].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0))[0] as S2bLogistic | undefined;
+  const cheapest = (list: NexusLogistic[]) =>
+    [...list].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0))[0] as NexusLogistic | undefined;
   const seller = cheapest(routes.filter((route) => !/面单|在线/.test(route.name)));
   const timeRoute = seller ?? cheapest(routes);
 
@@ -643,8 +660,8 @@ export async function s2bShipping(
   };
 }
 
-export async function s2bComboPrice(sourceId: number, colorId: number, sizeId: number): Promise<number | null> {
-  const data = await s2bGet<{ unit_price?: number }>(`/getPurchasePrice/${sourceId}`, {
+export async function nexusComboPrice(sourceId: number, colorId: number, sizeId: number): Promise<number | null> {
+  const data = await nexusGet<{ unit_price?: number }>(`/getPurchasePrice/${sourceId}`, {
     color_id: colorId,
     size_id: sizeId,
   });

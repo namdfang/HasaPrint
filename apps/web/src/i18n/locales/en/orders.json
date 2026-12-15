@@ -111,23 +111,23 @@
     "label": "Label",
     "history": "History"
   },
-  "s2b": {
-    "menu": "S2B",
-    "push": "Push to S2B",
-    "pay": "Pay on S2B",
-    "sync": "Sync S2B status",
-    "cancel": "Cancel on S2B",
-    "payConfirmTitle": "Pay {{count}} order(s) on S2B?",
-    "payConfirmBody": "The amount is deducted from the S2B wallet balance. After payment, the label and tracking number are uploaded to S2B automatically.",
+  "nexus": {
+    "menu": "Nexus",
+    "push": "Push to Nexus",
+    "pay": "Pay on Nexus",
+    "sync": "Sync Nexus status",
+    "cancel": "Cancel on Nexus",
+    "payConfirmTitle": "Pay {{count}} order(s) on Nexus?",
+    "payConfirmBody": "The amount is deducted from the Nexus wallet balance. After payment, the label and tracking number are uploaded to Nexus automatically.",
     "payConfirmOk": "Pay now",
-    "cancelConfirmTitle": "Cancel {{count}} order(s) on S2B?",
-    "cancelConfirmBody": "Only unpaid S2B orders are canceled. You can push them again afterwards.",
-    "pushQueued": "Pushing {{count}} order(s) to S2B in the background",
-    "paid": "Paid {{count}} order(s) on S2B: ¥{{amount}}",
-    "paidBalance": "S2B balance left: ¥{{balance}}",
+    "cancelConfirmTitle": "Cancel {{count}} order(s) on Nexus?",
+    "cancelConfirmBody": "Only unpaid Nexus orders are canceled. You can push them again afterwards.",
+    "pushQueued": "Pushing {{count}} order(s) to Nexus in the background",
+    "paid": "Paid {{count}} order(s) on Nexus: ¥{{amount}}",
+    "paidBalance": "Nexus balance left: ¥{{balance}}",
     "labelRetry": "Uploading labels again for paid orders",
-    "canceled": "Canceled {{count}} order(s) on S2B",
-    "synced": "S2B status updated",
+    "canceled": "Canceled {{count}} order(s) on Nexus",
+    "synced": "Nexus status updated",
     "skipped": "{{count}} order(s) skipped",
     "status": {
       "pushing": "Pushing",
@@ -141,7 +141,7 @@
       "canceled": "Canceled"
     },
     "tip": {
-      "order": "S2B order",
+      "order": "Nexus order",
       "amount": "Amount",
       "error": "Error"
     }

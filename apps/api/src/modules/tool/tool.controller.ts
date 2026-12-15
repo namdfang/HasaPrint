@@ -5,7 +5,7 @@ import { AuthUser } from 'core';
 import {
   GetMyToolsResDto,
   GetPeToHsMapResDto,
-  GetRiinAccountResDto,
+  GetOrbitAccountResDto,
   GetStudioMetaResDto,
   GetToolVisibilityResDto,
   RoleType,
@@ -27,12 +27,12 @@ import {
   ToolPriceCheckResDto,
   ToolPvToHsDto,
   ToolPvToHsResDto,
-  ToolS2bImportImagesDto,
-  ToolS2bImportImagesResDto,
-  ToolS2bProductDto,
-  ToolS2bProductResDto,
+  ToolNexusImportImagesDto,
+  ToolNexusImportImagesResDto,
+  ToolNexusProductDto,
+  ToolNexusProductResDto,
   UpdatePeToHsMapDto,
-  UpdateRiinAccountDto,
+  UpdateOrbitAccountDto,
   UpdateToolVisibilityDto,
 } from 'shared';
 import { Logger } from 'winston';
@@ -111,31 +111,31 @@ export class ToolController {
     return { success: true, data: { items: await this.toolService.setPeToHsMap(dto.items) } };
   }
 
-  @Get('riin-account')
+  @Get('orbit-account')
   @Auth([RoleType.SuperAdmin])
-  @ApiOperation({ summary: 'Get riin accounts + active account for design push (SuperAdmin only)' })
+  @ApiOperation({ summary: 'Get orbit accounts + active account for design push (SuperAdmin only)' })
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: GetRiinAccountResDto })
-  async getRiinAccount(@AuthUser() user: UserDocument): Promise<GetRiinAccountResDto> {
-    this.logger.info({ message: JSON.stringify({ method: 'GET', url: '/tools/riin-account', userId: user._id }) });
+  @ApiOkResponse({ type: GetOrbitAccountResDto })
+  async getOrbitAccount(@AuthUser() user: UserDocument): Promise<GetOrbitAccountResDto> {
+    this.logger.info({ message: JSON.stringify({ method: 'GET', url: '/tools/orbit-account', userId: user._id }) });
 
-    return { success: true, data: await this.toolService.getRiinAccount() };
+    return { success: true, data: await this.toolService.getOrbitAccount() };
   }
 
-  @Patch('riin-account')
+  @Patch('orbit-account')
   @Auth([RoleType.SuperAdmin])
-  @ApiOperation({ summary: 'Switch active riin account for design push (SuperAdmin only)' })
+  @ApiOperation({ summary: 'Switch active orbit account for design push (SuperAdmin only)' })
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: GetRiinAccountResDto })
-  async updateRiinAccount(
-    @Body() dto: UpdateRiinAccountDto,
+  @ApiOkResponse({ type: GetOrbitAccountResDto })
+  async updateOrbitAccount(
+    @Body() dto: UpdateOrbitAccountDto,
     @AuthUser() user: UserDocument,
-  ): Promise<GetRiinAccountResDto> {
+  ): Promise<GetOrbitAccountResDto> {
     this.logger.info({
-      message: JSON.stringify({ method: 'PATCH', url: '/tools/riin-account', userId: user._id, active: dto.active }),
+      message: JSON.stringify({ method: 'PATCH', url: '/tools/orbit-account', userId: user._id, active: dto.active }),
     });
 
-    return { success: true, data: await this.toolService.setRiinAccount(dto.active) };
+    return { success: true, data: await this.toolService.setOrbitAccount(dto.active) };
   }
 
   @Post('pe-to-hs')
@@ -224,38 +224,38 @@ export class ToolController {
     return { success: true, data: await this.toolService.hapixImportImages(user, dto) };
   }
 
-  @Post('s2b-product')
+  @Post('nexus-product')
   @Auth([RoleType.SuperAdmin])
-  @ApiOperation({ summary: 'Fetch s2bdiy.com product data by url/id (S2b Clone tool, SuperAdmin only)' })
+  @ApiOperation({ summary: 'Fetch Nexus product data by url/id (Nexus Clone tool, SuperAdmin only)' })
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: ToolS2bProductResDto })
-  async s2bProduct(@Body() dto: ToolS2bProductDto, @AuthUser() user: UserDocument): Promise<ToolS2bProductResDto> {
+  @ApiOkResponse({ type: ToolNexusProductResDto })
+  async nexusProduct(@Body() dto: ToolNexusProductDto, @AuthUser() user: UserDocument): Promise<ToolNexusProductResDto> {
     this.logger.info({
-      message: JSON.stringify({ method: 'POST', url: '/tools/s2b-product', userId: user._id, s2bUrl: dto.url }),
+      message: JSON.stringify({ method: 'POST', url: '/tools/nexus-product', userId: user._id, nexusUrl: dto.url }),
     });
 
-    return { success: true, data: await this.toolService.s2bProduct(user, dto) };
+    return { success: true, data: await this.toolService.nexusProduct(user, dto) };
   }
 
-  @Post('s2b-import-images')
+  @Post('nexus-import-images')
   @Auth([RoleType.SuperAdmin])
-  @ApiOperation({ summary: 'Download s2b images, normalize and upload as ProductImage (S2b Clone tool)' })
+  @ApiOperation({ summary: 'Download nexus images, normalize and upload as ProductImage (Nexus Clone tool)' })
   @HttpCode(HttpStatus.OK)
-  @ApiOkResponse({ type: ToolS2bImportImagesResDto })
-  async s2bImportImages(
-    @Body() dto: ToolS2bImportImagesDto,
+  @ApiOkResponse({ type: ToolNexusImportImagesResDto })
+  async nexusImportImages(
+    @Body() dto: ToolNexusImportImagesDto,
     @AuthUser() user: UserDocument,
-  ): Promise<ToolS2bImportImagesResDto> {
+  ): Promise<ToolNexusImportImagesResDto> {
     this.logger.info({
       message: JSON.stringify({
         method: 'POST',
-        url: '/tools/s2b-import-images',
+        url: '/tools/nexus-import-images',
         userId: user._id,
         count: dto.urls.length,
       }),
     });
 
-    return { success: true, data: await this.toolService.s2bImportImages(user, dto) };
+    return { success: true, data: await this.toolService.nexusImportImages(user, dto) };
   }
 
   @Post('price-check')

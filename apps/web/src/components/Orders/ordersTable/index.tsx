@@ -13,9 +13,9 @@ import {
   OrderStatus,
   ProviderIcon,
   RoleType,
-  S2bLabelStatus,
-  S2bPushStatus,
-  type S2bOrder,
+  NexusLabelStatus,
+  NexusPushStatus,
+  type NexusOrder,
   type LineItem,
   type Order,
   type Provider,
@@ -65,7 +65,7 @@ const REVIEW_BADGE: Record<string, { label: string; className: string }> = {
   [OrderReviewStatus.Partial]: { label: 'Đang soát', className: 'bg-sky-500/12 text-sky-600' },
 };
 
-// Tổng hợp trạng thái đẩy hệ thống ngoài cấp ĐƠN — BE tính live từ record từng file trên tài khoản riin
+// Tổng hợp trạng thái đẩy hệ thống ngoài cấp ĐƠN — BE tính live từ record từng file trên tài khoản orbit
 // active (dedupe ảnh trùng giữa item), thay cho snapshot designPushStatus vốn có thể lệch với thực tế.
 interface PushSummary {
   total: number;
@@ -74,14 +74,14 @@ interface PushSummary {
   failed: number;
 }
 
-// Trạng thái gộp resize + đẩy riin của 1 mặt, tính qua các line item của đơn.
+// Trạng thái gộp resize + đẩy orbit của 1 mặt, tính qua các line item của đơn.
 interface SideChipState {
   short: string;
   present: number;
   resized: number;
-  pushed: number; // record riin Success
-  uploading: number; // record riin đang Uploading
-  failed: number; // record riin Failed
+  pushed: number; // record orbit Success
+  uploading: number; // record orbit đang Uploading
+  failed: number; // record orbit Failed
 }
 
 // Chip rút gọn trạng thái TỪNG design/mockup (F/B/L/R/C/MU) — 1 dòng cho gọn. Ưu tiên màu:
@@ -147,7 +147,7 @@ function renderPushBadge(summary?: PushSummary) {
 }
 
 // Hàng mở rộng chi tiết đẩy TỪNG ITEM (bấm mũi tên đầu dòng đơn): mỗi item 1 dòng, mỗi file (mặt design +
-// mockup đầu) 1 pill màu theo trạng thái đẩy trên tài khoản riin active.
+// mockup đầu) 1 pill màu theo trạng thái đẩy trên tài khoản orbit active.
 const ITEM_FILE_STATE = {
   Success: { text: 'Đã đẩy', cls: 'bg-emerald-500/12 text-emerald-600 ring-emerald-500/30' },
   Uploading: { text: 'Đang đẩy…', cls: 'animate-pulse bg-amber-500/12 text-amber-600 ring-amber-500/30' },
@@ -264,30 +264,30 @@ function renderReviewBadge(reviewStatus?: string) {
   );
 }
 
-// Trạng thái đẩy nhà máy S2B (bảng s2bOrders) — chip nhỏ dưới cột Mockup, chỉ SuperAdmin.
-const S2B_STATUS_SHIPPED = 6;
+// Trạng thái đẩy nhà máy Nexus (bảng nexusOrders) — chip nhỏ dưới cột Mockup, chỉ SuperAdmin.
+const NEXUS_STATUS_SHIPPED = 6;
 
-function s2bBadgeMeta(record: S2bOrder): { key: string; className: string } {
-  if (record.pushStatus === S2bPushStatus.Canceled) return { key: 'canceled', className: 'bg-surface-subtle text-ink-tertiary' };
-  if (record.pushStatus === S2bPushStatus.Pushing) return { key: 'pushing', className: 'animate-pulse bg-sky-500/12 text-sky-600' };
-  if (record.pushStatus === S2bPushStatus.Failed) return { key: 'failed', className: 'bg-rose-500/12 text-rose-600' };
+function nexusBadgeMeta(record: NexusOrder): { key: string; className: string } {
+  if (record.pushStatus === NexusPushStatus.Canceled) return { key: 'canceled', className: 'bg-surface-subtle text-ink-tertiary' };
+  if (record.pushStatus === NexusPushStatus.Pushing) return { key: 'pushing', className: 'animate-pulse bg-sky-500/12 text-sky-600' };
+  if (record.pushStatus === NexusPushStatus.Failed) return { key: 'failed', className: 'bg-rose-500/12 text-rose-600' };
   if (!record.isPaid) return { key: 'unpaid', className: 'bg-amber-500/12 text-amber-600' };
-  if (record.labelStatus === S2bLabelStatus.Uploading) {
+  if (record.labelStatus === NexusLabelStatus.Uploading) {
     return { key: 'labelUploading', className: 'animate-pulse bg-sky-500/12 text-sky-600' };
   }
-  if (record.labelStatus === S2bLabelStatus.Failed) return { key: 'labelFailed', className: 'bg-rose-500/12 text-rose-600' };
-  if (record.s2bStatus === S2B_STATUS_SHIPPED) return { key: 'shipped', className: 'bg-emerald-500/12 text-emerald-600' };
+  if (record.labelStatus === NexusLabelStatus.Failed) return { key: 'labelFailed', className: 'bg-rose-500/12 text-rose-600' };
+  if (record.nexusStatus === NEXUS_STATUS_SHIPPED) return { key: 'shipped', className: 'bg-emerald-500/12 text-emerald-600' };
   return { key: 'paid', className: 'bg-emerald-500/12 text-emerald-600' };
 }
 
-function renderS2bBadge(record: S2bOrder | undefined, t: TFunction) {
+function renderNexusBadge(record: NexusOrder | undefined, t: TFunction) {
   if (!record) return null;
-  const meta = s2bBadgeMeta(record);
+  const meta = nexusBadgeMeta(record);
   const tip = [
-    record.s2bOrderId ? `${t('orders.s2b.tip.order')}: ${record.s2bOrderId}` : '',
-    record.totalAmount !== undefined ? `${t('orders.s2b.tip.amount')}: ¥${record.totalAmount}` : '',
-    record.s2bStatusText ? `S2B: ${record.s2bStatusText}` : '',
-    record.error ? `${t('orders.s2b.tip.error')}: ${record.error}` : '',
+    record.nexusOrderId ? `${t('orders.nexus.tip.order')}: ${record.nexusOrderId}` : '',
+    record.totalAmount !== undefined ? `${t('orders.nexus.tip.amount')}: ¥${record.totalAmount}` : '',
+    record.nexusStatusText ? `Nexus: ${record.nexusStatusText}` : '',
+    record.error ? `${t('orders.nexus.tip.error')}: ${record.error}` : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -297,13 +297,13 @@ function renderS2bBadge(record: S2bOrder | undefined, t: TFunction) {
       title={tip || undefined}
       className={`inline-flex w-fit items-center whitespace-nowrap rounded-md px-1.5 py-0.5 text-[9px] font-bold ${meta.className}`}
     >
-      S2B · {t(`orders.s2b.status.${meta.key}`)}
+      Nexus · {t(`orders.nexus.status.${meta.key}`)}
     </span>
   );
 }
 
-const isS2bBusy = (record: S2bOrder) =>
-  record.pushStatus === S2bPushStatus.Pushing || record.labelStatus === S2bLabelStatus.Uploading;
+const isNexusBusy = (record: NexusOrder) =>
+  record.pushStatus === NexusPushStatus.Pushing || record.labelStatus === NexusLabelStatus.Uploading;
 
 interface SelectedItemProps {
   _id: string;
@@ -359,9 +359,9 @@ export default function OrderTable({
   const [openReviewModal, setOpenReviewModal] = useState<boolean>(false);
   // Soát nhanh 1 đơn từ nút trên từng hàng (không cần select).
   const [singleReviewId, setSingleReviewId] = useState<string | null>(null);
-  const [s2bOrders, setS2bOrders] = useState<Record<string, S2bOrder>>({});
-  const [s2bAction, setS2bAction] = useState<'pay' | 'cancel' | null>(null);
-  const [s2bLoading, setS2bLoading] = useState(false);
+  const [nexusOrders, setNexusOrders] = useState<Record<string, NexusOrder>>({});
+  const [nexusAction, setNexusAction] = useState<'pay' | 'cancel' | null>(null);
+  const [nexusLoading, setNexusLoading] = useState(false);
 
   // Soát được ở MỌI status đơn (chỉ cần quyền admin/superadmin — đã chặn ở chỗ render nút).
   const reviewableOrderIds = useMemo(() => cancelOrderSelected.map((o) => o._id), [cancelOrderSelected]);
@@ -375,15 +375,15 @@ export default function OrderTable({
   }, []);
   // Trạng thái đẩy hệ thống ngoài là công cụ nội bộ — hàng mở rộng chi tiết item chỉ Admin/SuperAdmin thấy.
   const canSeePushDetail = [RoleType.Admin, RoleType.SuperAdmin].includes(profile?.role?.name);
-  // Mọi chức năng S2B (chip, menu đẩy/thanh toán/huỷ) chỉ SuperAdmin — API cũng chặn tương tự.
-  const canUseS2b = profile?.role?.name === RoleType.SuperAdmin;
+  // Mọi chức năng Nexus (chip, menu đẩy/thanh toán/huỷ) chỉ SuperAdmin — API cũng chặn tương tự.
+  const canUseNexus = profile?.role?.name === RoleType.SuperAdmin;
 
-  const fetchS2bOrders = async (orderIds: string[]) => {
+  const fetchNexusOrders = async (orderIds: string[]) => {
     if (!orderIds.length) return;
     try {
-      const resp = await RepositoryRemote.s2b.getS2bOrders(orderIds);
-      const list: S2bOrder[] = resp?.data?.data ?? [];
-      setS2bOrders((prev) => {
+      const resp = await RepositoryRemote.nexus.getNexusOrders(orderIds);
+      const list: NexusOrder[] = resp?.data?.data ?? [];
+      setNexusOrders((prev) => {
         const next = { ...prev };
         orderIds.forEach((id) => delete next[id]);
         list.forEach((record) => {
@@ -397,99 +397,99 @@ export default function OrderTable({
   };
 
   useEffect(() => {
-    if (canUseS2b) fetchS2bOrders(orders.map((order) => order._id));
+    if (canUseNexus) fetchNexusOrders(orders.map((order) => order._id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders]);
 
   // Đơn đang đẩy / đang tải label chạy nền ở server -> hỏi lại mỗi 5 giây tới khi xong.
-  const busyS2bIds = useMemo(
-    () => Object.values(s2bOrders).filter(isS2bBusy).map((record) => record.orderId),
-    [s2bOrders],
+  const busyNexusIds = useMemo(
+    () => Object.values(nexusOrders).filter(isNexusBusy).map((record) => record.orderId),
+    [nexusOrders],
   );
   useEffect(() => {
-    if (!busyS2bIds.length) return undefined;
-    const timer = setTimeout(() => fetchS2bOrders(busyS2bIds), 5000);
+    if (!busyNexusIds.length) return undefined;
+    const timer = setTimeout(() => fetchNexusOrders(busyNexusIds), 5000);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busyS2bIds]);
+  }, [busyNexusIds]);
 
-  const showS2bSkipped = (skipped: Array<{ code: string; reason: string }>) => {
+  const showNexusSkipped = (skipped: Array<{ code: string; reason: string }>) => {
     if (!skipped.length) return;
     const preview = skipped
       .slice(0, 5)
       .map((item) => `${item.code || '?'}: ${translateApiError(item.reason)}`)
       .join('\n');
-    toast.warning(t('orders.s2b.skipped', { count: skipped.length }), {
+    toast.warning(t('orders.nexus.skipped', { count: skipped.length }), {
       description: `${preview}${skipped.length > 5 ? '\n…' : ''}`,
     });
   };
 
-  const handleS2bPush = async () => {
+  const handleNexusPush = async () => {
     const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
-    setS2bLoading(true);
+    setNexusLoading(true);
     try {
-      const resp = await RepositoryRemote.s2b.pushS2bOrders(orderIds);
+      const resp = await RepositoryRemote.nexus.pushNexusOrders(orderIds);
       const { queued, skipped } = resp.data.data;
-      if (queued > 0) toast.success(t('orders.s2b.pushQueued', { count: queued }));
-      showS2bSkipped(skipped);
-      await fetchS2bOrders(orderIds);
+      if (queued > 0) toast.success(t('orders.nexus.pushQueued', { count: queued }));
+      showNexusSkipped(skipped);
+      await fetchNexusOrders(orderIds);
     } catch (error) {
       handleAxiosError(error);
     }
-    setS2bLoading(false);
+    setNexusLoading(false);
   };
 
-  const handleS2bSync = async () => {
+  const handleNexusSync = async () => {
     const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
-    setS2bLoading(true);
+    setNexusLoading(true);
     try {
-      await RepositoryRemote.s2b.syncS2bOrders(orderIds);
-      await fetchS2bOrders(orderIds);
-      toast.success(t('orders.s2b.synced'));
+      await RepositoryRemote.nexus.syncNexusOrders(orderIds);
+      await fetchNexusOrders(orderIds);
+      toast.success(t('orders.nexus.synced'));
     } catch (error) {
       handleAxiosError(error);
     }
-    setS2bLoading(false);
+    setNexusLoading(false);
   };
 
-  const handleS2bConfirm = async () => {
+  const handleNexusConfirm = async () => {
     const orderIds = orderSelected.map((item: SelectedItemProps) => item._id);
-    setS2bLoading(true);
+    setNexusLoading(true);
     try {
-      if (s2bAction === 'pay') {
-        const resp = await RepositoryRemote.s2b.payS2bOrders(orderIds);
+      if (nexusAction === 'pay') {
+        const resp = await RepositoryRemote.nexus.payNexusOrders(orderIds);
         const { paid, totalAmount, balance, skipped } = resp.data.data;
         if (paid > 0) {
-          toast.success(t('orders.s2b.paid', { count: paid, amount: totalAmount }), {
-            description: balance !== undefined ? t('orders.s2b.paidBalance', { balance }) : undefined,
+          toast.success(t('orders.nexus.paid', { count: paid, amount: totalAmount }), {
+            description: balance !== undefined ? t('orders.nexus.paidBalance', { balance }) : undefined,
           });
         } else if (skipped.length < orderIds.length) {
-          toast.success(t('orders.s2b.labelRetry'));
+          toast.success(t('orders.nexus.labelRetry'));
         }
-        showS2bSkipped(skipped);
-      } else if (s2bAction === 'cancel') {
-        const resp = await RepositoryRemote.s2b.cancelS2bOrders(orderIds);
+        showNexusSkipped(skipped);
+      } else if (nexusAction === 'cancel') {
+        const resp = await RepositoryRemote.nexus.cancelNexusOrders(orderIds);
         const { canceled, skipped } = resp.data.data;
-        if (canceled > 0) toast.success(t('orders.s2b.canceled', { count: canceled }));
-        showS2bSkipped(skipped);
+        if (canceled > 0) toast.success(t('orders.nexus.canceled', { count: canceled }));
+        showNexusSkipped(skipped);
       }
-      setS2bAction(null);
-      await fetchS2bOrders(orderIds);
+      setNexusAction(null);
+      await fetchNexusOrders(orderIds);
     } catch (error) {
       handleAxiosError(error);
     }
-    setS2bLoading(false);
+    setNexusLoading(false);
   };
 
-  const s2bMenuItems: MenuProps['items'] = [
-    { key: 's2b-push', label: <span onClick={handleS2bPush}>{t('orders.s2b.push')}</span> },
-    { key: 's2b-pay', label: <span onClick={() => setS2bAction('pay')}>{t('orders.s2b.pay')}</span> },
-    { key: 's2b-sync', label: <span onClick={handleS2bSync}>{t('orders.s2b.sync')}</span> },
+  const nexusMenuItems: MenuProps['items'] = [
+    { key: 'nexus-push', label: <span onClick={handleNexusPush}>{t('orders.nexus.push')}</span> },
+    { key: 'nexus-pay', label: <span onClick={() => setNexusAction('pay')}>{t('orders.nexus.pay')}</span> },
+    { key: 'nexus-sync', label: <span onClick={handleNexusSync}>{t('orders.nexus.sync')}</span> },
     {
-      key: 's2b-cancel',
+      key: 'nexus-cancel',
       label: (
-        <span onClick={() => setS2bAction('cancel')} className="text-red-600">
-          {t('orders.s2b.cancel')}
+        <span onClick={() => setNexusAction('cancel')} className="text-red-600">
+          {t('orders.nexus.cancel')}
         </span>
       ),
     },
@@ -1010,7 +1010,7 @@ export default function OrderTable({
                 <div className="flex items-center gap-0.5">{renderDesignChip('Mockup', mockupState)}</div>
               )}
               {canSeePushStatus && renderPushBadge(order.pushSummary)}
-              {canUseS2b && renderS2bBadge(s2bOrders[order._id], t)}
+              {canUseNexus && renderNexusBadge(nexusOrders[order._id], t)}
             </div>
             <div className="flex flex-col items-center gap-1">
               <div className="flex items-center gap-1.5">
@@ -1485,10 +1485,10 @@ export default function OrderTable({
                             Merge Labels
                           </Button>
                         )}
-                        {canUseS2b && (
-                          <Dropdown menu={{ items: s2bMenuItems }} placement="top">
-                            <Button icon={<Factory size={15} />} loading={s2bLoading}>
-                              {t('orders.s2b.menu')}
+                        {canUseNexus && (
+                          <Dropdown menu={{ items: nexusMenuItems }} placement="top">
+                            <Button icon={<Factory size={15} />} loading={nexusLoading}>
+                              {t('orders.nexus.menu')}
                             </Button>
                           </Dropdown>
                         )}
@@ -1549,16 +1549,16 @@ export default function OrderTable({
       ) : null}
 
       <Modal
-        title={t(s2bAction === 'cancel' ? 'orders.s2b.cancelConfirmTitle' : 'orders.s2b.payConfirmTitle', {
+        title={t(nexusAction === 'cancel' ? 'orders.nexus.cancelConfirmTitle' : 'orders.nexus.payConfirmTitle', {
           count: orderSelected.length,
         })}
-        open={!!s2bAction}
-        onOk={handleS2bConfirm}
-        onCancel={() => setS2bAction(null)}
-        okText={s2bAction === 'cancel' ? t('orders.s2b.cancel') : t('orders.s2b.payConfirmOk')}
-        confirmLoading={s2bLoading}
+        open={!!nexusAction}
+        onOk={handleNexusConfirm}
+        onCancel={() => setNexusAction(null)}
+        okText={nexusAction === 'cancel' ? t('orders.nexus.cancel') : t('orders.nexus.payConfirmOk')}
+        confirmLoading={nexusLoading}
       >
-        <p>{t(s2bAction === 'cancel' ? 'orders.s2b.cancelConfirmBody' : 'orders.s2b.payConfirmBody')}</p>
+        <p>{t(nexusAction === 'cancel' ? 'orders.nexus.cancelConfirmBody' : 'orders.nexus.payConfirmBody')}</p>
       </Modal>
 
       {isModalCancelOrderOpen ? (

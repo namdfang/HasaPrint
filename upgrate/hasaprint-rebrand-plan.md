@@ -201,7 +201,7 @@ Kết quả mong đợi của `rg` sau mỗi phase: chỉ còn các dòng thuộ
 | `shared/services/bee-fun.service.ts:214` | `Vendor: 'HasaPrint'`; dòng 62–63 là comment mẫu, đổi theo |
 | `shared/services/onospod.service.ts:266` | `identifier: 'HasaPrint API'` |
 | `modules/upload/upload.service.ts:1015,1019,1021` | `hasaprint-resize`, `hasaprint-data`, comment |
-| `modules/riin/riin.service.ts:343`, `modules/tool/tool.controller.ts:130,148,166`, `modules/tool/tool.module.ts` | Chỉ đổi chữ "PrintVerse" trong comment và `summary` Swagger. Giữ nguyên chữ `PV` và tên route (Phase 7) |
+| `modules/orbit/orbit.service.ts:343`, `modules/tool/tool.controller.ts:130,148,166`, `modules/tool/tool.module.ts` | Chỉ đổi chữ "PrintVerse" trong comment và `summary` Swagger. Giữ nguyên chữ `PV` và tên route (Phase 7) |
 
 **Rủi ro cần báo người dùng:** `Vendor` (BeeFun) và `identifier` (OnosPOD) được gửi sang nhà cung cấp. Nếu HasaPrint dùng chung tài khoản nhà cung cấp với PrintVerse, đổi giá trị này có thể ảnh hưởng đối soát bên họ.
 
@@ -355,7 +355,7 @@ Tham số (truyền qua `--eval` như các script sẵn có): `TARGET_DB`, `DELE
 
 **Phần 2 — Tuỳ chọn `DELETE_ORDERS`:** xoá toàn bộ document của:
 
-- Đơn POD: `orders`, `lineItems`, `providerOrders`, `trackings`, `imports`, `issues`, `riinUploads`, `labelMerges`, `exports`.
+- Đơn POD: `orders`, `lineItems`, `providerOrders`, `trackings`, `imports`, `issues`, `orbitUploads`, `labelMerges`, `exports`.
 - Đơn Dropship/Stock (chỉ xoá dữ liệu, không đụng code): `dropShipOrders`, `dropshipOrderItems`, `stockOrders`, `stockOrderItems`.
 - Giao dịch và lịch sử gắn với đơn: `transactions`, `mailHistory`, `notifications`, `apiAuditLogs`, `actions`.
 - `counters`: đặt lại các bộ đếm sinh mã đơn để mã `HS_…` bắt đầu từ đầu. Đọc `counter.service.ts` và chỗ dùng ở `order.service.ts:3371` để biết counter nào thuộc đơn; không xoá counter dùng cho việc khác (ví dụ mã user).

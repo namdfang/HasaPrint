@@ -161,38 +161,39 @@ export class ToolHapixImportImagesResDto extends createZodDto(
   extendApi(ResZod.extend({ data: z.array(ToolHapixImportImageResultZod) })),
 ) {}
 
-// S2b Clone: fetch data sản phẩm từ s2bdiy.com theo link/id để clone sang HasaPrint (giá CNY quy ra USD)
-export const ToolS2bProductZod = z.object({
+// Nexus Clone: fetch data sản phẩm nguồn Nexus theo link/id để clone sang HasaPrint (giá CNY quy ra USD)
+export const ToolNexusProductZod = z.object({
   url: z.string().trim().min(1).max(500),
 });
-export type ToolS2bProduct = z.infer<typeof ToolS2bProductZod>;
-export class ToolS2bProductDto extends createZodDto(extendApi(ToolS2bProductZod)) {}
+export type ToolNexusProduct = z.infer<typeof ToolNexusProductZod>;
+export class ToolNexusProductDto extends createZodDto(extendApi(ToolNexusProductZod)) {}
 
-export const ToolS2bSkuZod = z.object({
+export const ToolNexusSkuZod = z.object({
   color: z.string(),
   size: z.string(),
   priceCny: z.number(),
   price: z.number(),
   forSale: z.boolean(),
 });
-export type ToolS2bSku = z.infer<typeof ToolS2bSkuZod>;
+export type ToolNexusSku = z.infer<typeof ToolNexusSkuZod>;
 
-export const ToolS2bCategoryZod = z.object({
+export const ToolNexusCategoryZod = z.object({
   name: z.string(),
   enName: z.string(),
 });
-export type ToolS2bCategory = z.infer<typeof ToolS2bCategoryZod>;
+export type ToolNexusCategory = z.infer<typeof ToolNexusCategoryZod>;
 
-export const ToolS2bShippingZod = z.object({
-  // Phí Ship By Seller (USD) = tuyến rẻ nhất đi US không phải tuyến dùng label của seller; null = s2b không có tuyến nào
+export const ToolNexusShippingZod = z.object({
+  // Phí Ship By Seller (USD) = tuyến rẻ nhất đi US không phải tuyến dùng label của seller; null = nexus không có tuyến nào
   sellerFee: z.number().nullable(),
   sellerRoute: z.string().nullable(),
   shippingTime: z.tuple([z.number(), z.number()]).nullable(),
 });
-export type ToolS2bShipping = z.infer<typeof ToolS2bShippingZod>;
+export type ToolNexusShipping = z.infer<typeof ToolNexusShippingZod>;
 
-export const ToolS2bProductResultZod = z.object({
+export const ToolNexusProductResultZod = z.object({
   id: z.string(),
+  sourceUrl: z.string().optional(),
   code: z.string(),
   title: z.string(),
   titleCn: z.string(),
@@ -205,17 +206,17 @@ export const ToolS2bProductResultZod = z.object({
   saleMaterials: z.string(),
   warehouseInfo: z.string(),
   detailImages: z.string(),
-  categoryPath: z.array(ToolS2bCategoryZod),
+  categoryPath: z.array(ToolNexusCategoryZod),
   images: z.array(z.object({ url: z.string(), color: z.string() })),
-  skus: z.array(ToolS2bSkuZod),
-  shipping: ToolS2bShippingZod,
+  skus: z.array(ToolNexusSkuZod),
+  shipping: ToolNexusShippingZod,
   cnyPerUsd: z.number(),
 });
-export type ToolS2bProductResult = z.infer<typeof ToolS2bProductResultZod>;
-export class ToolS2bProductResDto extends createZodDto(extendApi(ResZod.extend({ data: ToolS2bProductResultZod }))) {}
+export type ToolNexusProductResult = z.infer<typeof ToolNexusProductResultZod>;
+export class ToolNexusProductResDto extends createZodDto(extendApi(ResZod.extend({ data: ToolNexusProductResultZod }))) {}
 
-export class ToolS2bImportImagesDto extends createZodDto(extendApi(ToolHapixImportImagesZod)) {}
-export class ToolS2bImportImagesResDto extends createZodDto(
+export class ToolNexusImportImagesDto extends createZodDto(extendApi(ToolHapixImportImagesZod)) {}
+export class ToolNexusImportImagesResDto extends createZodDto(
   extendApi(ResZod.extend({ data: z.array(ToolHapixImportImageResultZod) })),
 ) {}
 
@@ -229,17 +230,17 @@ export class ToolPriceCheckResDto extends createZodDto(
   extendApi(ResZod.extend({ data: z.array(ToolPriceCheckResultZod) })),
 ) {}
 
-// Tài khoản riin (hệ thống fulfillment ngoài) đang active — SuperAdmin switch trong Tools > Settings.
-// accounts = danh sách key khai báo trong env API (RIIN_USERNAME/PASSWORD = 'main' + RIIN_ACCOUNTS).
-export const RiinAccountConfigZod = z.object({
+// Tài khoản orbit (hệ thống fulfillment ngoài) đang active — SuperAdmin switch trong Tools > Settings.
+// accounts = danh sách key khai báo trong env API (ORBIT_USERNAME/PASSWORD = 'main' + ORBIT_ACCOUNTS).
+export const OrbitAccountConfigZod = z.object({
   accounts: z.array(z.string()),
   active: z.string(),
 });
-export type RiinAccountConfig = z.infer<typeof RiinAccountConfigZod>;
-export class GetRiinAccountResDto extends createZodDto(extendApi(ResZod.extend({ data: RiinAccountConfigZod }))) {}
+export type OrbitAccountConfig = z.infer<typeof OrbitAccountConfigZod>;
+export class GetOrbitAccountResDto extends createZodDto(extendApi(ResZod.extend({ data: OrbitAccountConfigZod }))) {}
 
-export const UpdateRiinAccountZod = z.object({ active: z.string().trim().min(1).max(50) });
-export class UpdateRiinAccountDto extends createZodDto(extendApi(UpdateRiinAccountZod)) {}
+export const UpdateOrbitAccountZod = z.object({ active: z.string().trim().min(1).max(50) });
+export class UpdateOrbitAccountDto extends createZodDto(extendApi(UpdateOrbitAccountZod)) {}
 
 // Dựng ảnh chuẩn (Catalog Studio) ở trang Edit Product — chỉ SuperAdmin. Ảnh nguồn: link CDN của ảnh sản phẩm hoặc data URL.
 export const STUDIO_REMBG_MODELS = ['isnet-general-use', 'u2net', 'birefnet-general', 'silueta'] as const;

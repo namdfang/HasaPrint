@@ -55,17 +55,17 @@ import {
   normalizeSize,
   parseDays,
   parseListingName,
-  parseS2bDetail,
-  S2B_IMAGE_HOSTS,
-  S2B_SOURCE,
-  s2bComboPrice,
-  s2bFetchUsList,
-  s2bGet,
-  s2bShipping,
+  parseNexusDetail,
+  isNexusImage,
+  NEXUS_SOURCE,
+  nexusComboPrice,
+  nexusFetchUsList,
+  nexusGet,
+  nexusShipping,
   tidyOption,
   toEnglish,
   toRate,
-} from './s2b.source';
+} from './nexus.source';
 import type {
   SupplierFactoryDocument,
   SupplierGroupDocument,
@@ -201,11 +201,11 @@ export class SupplierCatalogService {
     };
 
     // 1. Danh sách
-    const items = await s2bFetchUsList();
+    const items = await nexusFetchUsList();
     stats.listed = items.length;
     await progress('listings', 0, items.length);
 
-    const existing = await this.listingRepository.findAll({ source: S2B_SOURCE }, { withDeleted: false });
+    const existing = await this.listingRepository.findAll({ source: NEXUS_SOURCE }, { withDeleted: false });
     const bySourceId = new Map(existing.map((listing) => [listing.sourceId, listing]));
     const now = new Date();
     let created = 0;
@@ -256,7 +256,7 @@ export class SupplierCatalogService {
         created++;
         // eslint-disable-next-line no-await-in-loop
         await this.listingRepository.create({
-          source: S2B_SOURCE,
+          source: NEXUS_SOURCE,
           sourceId: item.id,
           factoryId: factory?._id ?? '',
           title: '',
@@ -289,7 +289,7 @@ export class SupplierCatalogService {
     // 2. Chi tiết (listing mới / đổi / quá 7 ngày)
     const staleBefore = new Date(Date.now() - DETAIL_MAX_AGE_MS);
     const needDetail = await this.listingRepository.findAll({
-      source: S2B_SOURCE,
+      source: NEXUS_SOURCE,
       status: SupplierListingStatus.Active,
       $or: [{ detailAt: null }, { detailAt: { $exists: false } }, { detailAt: { $lt: staleBefore } }],
     });
@@ -343,7 +343,7 @@ export class SupplierCatalogService {
   }
 
   private async ensureFactory(sourceKey: string, state: string): Promise<SupplierFactoryDocument> {
-    const found = await this.factoryRepository.findOne({ source: S2B_SOURCE, sourceKey });
+    const found = await this.factoryRepository.findOne({ source: NEXUS_SOURCE, sourceKey });
 
     if (found) {
       if (!found.state && state) {
@@ -357,7 +357,7 @@ export class SupplierCatalogService {
     const all = await this.factoryRepository.findAll({}, { withDeleted: true });
     const next = all.reduce((max, factory) => Math.max(max, Number(factory.code.slice(1)) || 0), 0) + 1;
 
-    return this.factoryRepository.create({ source: S2B_SOURCE, sourceKey, code: `F${next}`, state });
+    return this.factoryRepository.create({ source: NEXUS_SOURCE, sourceKey, code: `F${next}`, state });
   }
 
   // Địa chỉ kho (bang/thành phố/ZIP) theo địa chỉ chi tiết của listing — chính xác hơn đoán theo tên
@@ -375,11 +375,11 @@ export class SupplierCatalogService {
   }
 
   private async syncDetail(listing: SupplierListingDocument): Promise<void> {
-    const data = await s2bGet<Record<string, any>>(`/${listing.sourceId}`);
+    const data = await nexusGet<Record<string, any>>(`/${listing.sourceId}`);
 
     if (!data?.id) throw new Error('detail not found');
 
-    const detail = parseS2bDetail(data);
+    const detail = parseNexusDetail(data);
     let { factoryId } = listing;
 
     if (!factoryId && detail.contactKey) {
@@ -394,7 +394,7 @@ export class SupplierCatalogService {
 
     if (firstCombo) {
       try {
-        shipping = await s2bShipping(listing.sourceId, firstCombo.colorId, firstCombo.sizeId);
+        shipping = await nexusShipping(listing.sourceId, firstCombo.colorId, firstCombo.sizeId);
       } catch {
         // giữ mặc định: chỉ ship bằng label khách
       }
@@ -437,7 +437,7 @@ export class SupplierCatalogService {
     const drafts = await this.groupRepository.findAll({ manual: false, status: SupplierGroupStatus.Draft });
     const draftById = new Map(drafts.map((group) => [group._id, group]));
     const listings = await this.listingRepository.findAll({
-      source: S2B_SOURCE,
+      source: NEXUS_SOURCE,
       groupId: { $in: drafts.map((group) => group._id) },
     });
     const stale = listings.filter((listing) => draftById.get(listing.groupId ?? '')?.groupKey !== listing.groupKey);
@@ -483,7 +483,7 @@ export class SupplierCatalogService {
 
   private async assignGroups(): Promise<number> {
     const loose = await this.listingRepository.findAll({
-      source: S2B_SOURCE,
+      source: NEXUS_SOURCE,
       status: SupplierListingStatus.Active,
       $or: [{ groupId: null }, { groupId: { $exists: false } }, { groupId: '' }],
     });
@@ -531,7 +531,7 @@ export class SupplierCatalogService {
       // eslint-disable-next-line no-await-in-loop
       const prices = await mapWithLimit(combos, REQUEST_CONCURRENCY, async (combo) => {
         try {
-          return { ...combo, priceCny: (await s2bComboPrice(listing.sourceId, combo.colorId, combo.sizeId)) ?? listing.priceCny };
+          return { ...combo, priceCny: (await nexusComboPrice(listing.sourceId, combo.colorId, combo.sizeId)) ?? listing.priceCny };
         } catch {
           return { ...combo, priceCny: listing.priceCny };
         }
@@ -595,9 +595,9 @@ export class SupplierCatalogService {
   // ================= Groups =================
 
   async getFactories(): Promise<SupplierFactory[]> {
-    const factories = await this.factoryRepository.findAll({ source: S2B_SOURCE }, { sort: { code: 1 } });
+    const factories = await this.factoryRepository.findAll({ source: NEXUS_SOURCE }, { sort: { code: 1 } });
     const counts = await this.listingRepository.raw<{ _id: string; count: number }>([
-      { $match: { source: S2B_SOURCE, status: SupplierListingStatus.Active } },
+      { $match: { source: NEXUS_SOURCE, status: SupplierListingStatus.Active } },
       { $group: { _id: '$factoryId', count: { $sum: 1 } } },
     ]);
     const countOf = new Map(counts.map((row) => [row._id, row.count]));
@@ -1130,7 +1130,7 @@ export class SupplierCatalogService {
     const pushImages = (listing: SupplierListingDocument) => {
       for (const image of listing.images ?? []) {
         if (imageSources.length >= MAX_PRODUCT_IMAGES || seenImages.has(image.url)) continue;
-        if (!S2B_IMAGE_HOSTS.some((host) => image.url.startsWith(host))) continue;
+        if (!isNexusImage(image.url)) continue;
 
         seenImages.add(image.url);
         imageSources.push({

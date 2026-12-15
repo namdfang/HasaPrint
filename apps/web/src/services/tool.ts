@@ -38,12 +38,12 @@ const pvToHs = (items: { providerSku: string }[]) => {
   return callApi(`/${CONFIG.API_VERSION}/tools/pv-to-hs`, 'post', { items });
 };
 
-const getRiinAccount = () => {
-  return callApi(`/${CONFIG.API_VERSION}/tools/riin-account`, 'get');
+const getOrbitAccount = () => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/orbit-account`, 'get');
 };
 
-const updateRiinAccount = (active: string) => {
-  return callApi(`/${CONFIG.API_VERSION}/tools/riin-account`, 'patch', { active });
+const updateOrbitAccount = (active: string) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/orbit-account`, 'patch', { active });
 };
 
 const hapixProduct = (url: string) => {
@@ -54,12 +54,12 @@ const hapixImportImages = (urls: string[]) => {
   return callApi(`/${CONFIG.API_VERSION}/tools/hapix-import-images`, 'post', { urls });
 };
 
-const s2bProduct = (url: string) => {
-  return callApi(`/${CONFIG.API_VERSION}/tools/s2b-product`, 'post', { url });
+const nexusProduct = (url: string) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/nexus-product`, 'post', { url });
 };
 
-const s2bImportImages = (urls: string[]) => {
-  return callApi(`/${CONFIG.API_VERSION}/tools/s2b-import-images`, 'post', { urls });
+const nexusImportImages = (urls: string[]) => {
+  return callApi(`/${CONFIG.API_VERSION}/tools/nexus-import-images`, 'post', { urls });
 };
 
 // Dựng ảnh chuẩn (Catalog Studio) ở Edit Product — SuperAdmin
@@ -86,15 +86,15 @@ export const tool = {
   priceCheck,
   getPeToHsMap,
   updatePeToHsMap,
-  getRiinAccount,
-  updateRiinAccount,
+  getOrbitAccount,
+  updateOrbitAccount,
   peToHs,
   cotikToHs,
   pvToHs,
   hapixProduct,
   hapixImportImages,
-  s2bProduct,
-  s2bImportImages,
+  nexusProduct,
+  nexusImportImages,
   studioMeta,
   studioRender,
   studioAi,

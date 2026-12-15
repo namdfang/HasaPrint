@@ -5,7 +5,7 @@ Tab **Tools** (`/tools`) chứa các tool tiện ích, gồm các tab con: mỗi
 ## Phân quyền hiển thị
 
 - Mặc định **không ai thấy** tab Tools; **SuperAdmin luôn thấy tất cả** tool + tab Settings.
-- Tool trong `SUPER_ADMIN_ONLY_TOOLS` (`packages/shared/enums/tool-type.ts`, hiện là `s2b-clone`, `supplier-catalog`) **chỉ SuperAdmin** dùng: `getMyTools` không trả cho user khác dù có trong `tool_visibility`, tab Settings không hiện ô cấp quyền cho tool đó.
+- Tool trong `SUPER_ADMIN_ONLY_TOOLS` (`packages/shared/enums/tool-type.ts`, hiện là `nexus-clone`, `supplier-catalog`) **chỉ SuperAdmin** dùng: `getMyTools` không trả cho user khác dù có trong `tool_visibility`, tab Settings không hiện ô cấp quyền cho tool đó.
 - Cấu hình theo **từng tool → danh sách userId** được thấy, chỉnh trong tab Settings (SuperAdmin). User có ít nhất 1 tool sẽ thấy mục "Tools" trên menu (Workspace group).
 - Lưu ở `system_configs` key `tool_visibility` (`{ [toolKey]: userId[] }`), cache Redis `system_config:tool_visibility` — `SystemConfigService.set` tự cập nhật cache nên đổi cấu hình có hiệu lực ngay.
 - FE: `useToolStore.fetchMyTools()` (gọi `GET /tools/my`) chạy khi MainLayout mount; menu (`menuConfig.tsx`) đọc store này.
@@ -16,12 +16,12 @@ Module không có collection riêng — visibility đọc/ghi qua `SystemConfigS
 
 - `GET /tools/my` — mọi user đã đăng nhập; trả `{ tools: ToolType[] }` user được thấy.
 - `GET /tools/visibility`, `PATCH /tools/visibility` — SuperAdmin; đọc/ghi config `{ visibility }` (sanitize: chỉ nhận tool key hợp lệ, dedupe userId).
-- `GET /tools/riin-account`, `PATCH /tools/riin-account` — SuperAdmin; xem/switch **tài khoản riin active** cho việc đẩy design (`{ accounts, active }`; accounts từ env API: `main` = RIIN_USERNAME/PASSWORD + RIIN_ACCOUNTS; active lưu system-config `riin_active_account`). UI: mục "Tài khoản hệ thống mới (Riin)" trong tab Settings. Chi tiết behavior: `OrderReview.md` mục Multi-account riin.
+- `GET /tools/orbit-account`, `PATCH /tools/orbit-account` — SuperAdmin; xem/switch **tài khoản orbit active** cho việc đẩy design (`{ accounts, active }`; accounts từ env API: `main` = ORBIT_USERNAME/PASSWORD + ORBIT_ACCOUNTS; active lưu system-config `orbit_active_account`). UI: mục "Tài khoản hệ thống mới (Orbit)" trong tab Settings. Chi tiết behavior: `OrderReview.md` mục Multi-account orbit.
 - `GET /system-configs/paid-notify-products`, `PATCH /system-configs/paid-notify-products` (module `system-config`, không phải `tool`) — SuperAdmin; chọn sản phẩm nào thì đơn Paid chứa sản phẩm đó mới gửi Telegram. UI: mục "Thông báo Telegram khi đơn Paid" trong tab Settings (`ToolSettings.tsx`, đặt ở đây để chung màn cấu hình SuperAdmin dù backend không thuộc module tool). Chi tiết behavior: `Notifications.md` §5.
 - `POST /tools/price-check` — user phải được cấp tool `price-check` (hoặc SuperAdmin).
 - `POST /tools/pe-to-hs`, `POST /tools/cotik-to-hs`, `POST /tools/pv-to-hs` — user phải được cấp tool tương ứng (hoặc SuperAdmin).
 - `POST /tools/hapix-product`, `POST /tools/hapix-import-images` — tool `hapix-clone`.
-- `POST /tools/s2b-product`, `POST /tools/s2b-import-images` — tool `s2b-clone`, chỉ SuperAdmin (`@Auth([RoleType.SuperAdmin])`).
+- `POST /tools/nexus-product`, `POST /tools/nexus-import-images` — tool `nexus-clone`, chỉ SuperAdmin (`@Auth([RoleType.SuperAdmin])`).
 
 Tool key định nghĩa ở `packages/shared/enums/tool-type.ts` (`ToolType`); DTO ở `packages/shared/dtos/tool.dto.ts`. Thêm tool mới: thêm key vào `ToolType` + đăng ký label/component trong `TOOL_META` (`apps/web/src/pages/tools/index.tsx`) + label trong `ToolSettings.tsx`.
 
@@ -82,32 +82,32 @@ FE `pages/tools/HapixCloneTool.tsx`. Luồng: **prefill form Create Product** (k
 - Prefill form Create Product: imagesData (ảnh đã lên CDN), title, description = description + precautions (nối HTML), `printGuide`/`importantNotes` giữ nguyên hapix (form có editor riêng để review/sửa), categoryId, production time parse từ "1-2 days", variantsSetting Color×Size + dataTable đủ tổ hợp: **giá giữ nguyên giá SKU hapix**, `variant_code` hapix → Factory SKU (`providerSku`). Shipping time/fee user tự điền.
 - Hỗ trợ prefill ở form: `productForm/index.tsx` đọc `location.state.prefill` (chỉ create mode) và reset form; `Providers.tsx` auto-select provider đầu tiên khi providers có sẵn (trước đây chỉ auto-select ở edit mode). 5 field HTML tuỳ chọn `sizeGuide`/`printGuide`/`importantNotes`/`saleMaterials`/`warehouseInfo` có editor ở form, được load khi edit + gửi khi submit (`|| undefined`) nên edit không làm mất giá trị cũ.
 
-## Tool: S2b Clone (clone sản phẩm s2bdiy.com → form Create Product HasaPrint, chỉ SuperAdmin)
+## Tool: Nexus Clone (clone sản phẩm nguồn Nexus → form Create Product HasaPrint, chỉ SuperAdmin)
 
-FE `pages/tools/S2bCloneTool.tsx`. Luồng giống Hapix Clone: **prefill form Create Product**, user xem lại rồi tự bấm Create.
+FE `pages/tools/NexusCloneTool.tsx`. Luồng giống Hapix Clone: **prefill form Create Product**, user xem lại rồi tự bấm Create.
 
-- Input: link `https://s2bdiy.com/productDesignDetail/<id>` hoặc id trần.
-- Fetch: `POST /tools/s2b-product` — BE gọi API public của SPA s2b (không cần đăng nhập/header đặc biệt), cache Redis `s2b_product:<id>` TTL 1h:
-  - `GET https://s2bdiy.com/req/frontend/basicProduct/<id>` — data chính.
+- Input: link `<NEXUS_WEB_URL>/productDesignDetail/<id>` hoặc id trần.
+- Fetch: `POST /tools/nexus-product` — BE gọi API public của SPA nexus (không cần đăng nhập/header đặc biệt), cache Redis `nexus_product:<id>` TTL 1h:
+  - `GET <NEXUS_WEB_URL>/req/frontend/basicProduct/<id>` — data chính.
   - `GET …/getPurchasePrice/<id>?color_id&size_id` — giá từng tổ hợp Color × Size (tối đa 6 request song song; lỗi → dùng `purchase_price`).
   - `GET …/logistics/<id>?color_id&size_id&country=US` — các tuyến ship tới US (lấy theo tổ hợp đang bán đầu tiên).
-- Quy đổi giá: **CNY ÷ 6.7** (hằng `S2B_CNY_PER_USD`), làm tròn 2 số → điền cả `price` và `providerPrice` của variant.
-- Map dữ liệu (BE dựng sẵn HTML, dịch các cụm tiếng Trung hay gặp qua bảng `S2B_TERMS`; từ không có trong bảng giữ nguyên):
+- Quy đổi giá: **CNY ÷ 6.7** (hằng `NEXUS_CNY_PER_USD`), làm tròn 2 số → điền cả `price` và `providerPrice` của variant.
+- Map dữ liệu (BE dựng sẵn HTML, dịch các cụm tiếng Trung hay gặp qua bảng `NEXUS_TERMS`; từ không có trong bảng giữ nguyên):
   - Tên `en_name`; mô tả `en_desc` (+ dòng Material / Printing từ `product_material_text` / `product_technology_text`); ảnh chi tiết `detail_imgs` nối cuối mô tả.
   - Ảnh `product_show_images` theo màu → bản gốc (bỏ `?x-oss-process`); sản phẩm > 1 màu thì ảnh gắn màu (`imageColors`).
   - Color/Size lấy `en_name` (chuẩn hoá khoảng trắng, viết hoa chữ đầu); `can_sale_sku` chỉ để hiện trạng thái Đang bán/Ngừng bán.
   - **Size** → `sizeGuide`: kích thước từng size (`attr_values`) + kích thước/cân nặng gói (`size_specifications`), viết dạng đoạn văn (editor Quill của form không giữ `<table>`).
-  - **Material for sale** (上架材料, `stock_sku_listing_materials`) → field mới `saleMaterials`. API public thường trả rỗng (s2b chỉ cho xem khi đăng nhập).
+  - **Material for sale** (上架材料, `stock_sku_listing_materials`) → field mới `saleMaterials`. API public thường trả rỗng (nexus chỉ cho xem khi đăng nhập).
   - **Shipping warehouse information** (发货仓库信息, `ship_address` + `produce_country`) → field mới `warehouseInfo`.
   - Thời gian sản xuất từ `deliver_goods_text` ("1-2天").
 - Shipping Method (prefill `modifiers.shippingMethod`, sửa được trên tool trước khi clone): **Ship By Label = 0**; **Ship By Seller** = tuyến rẻ nhất tới US không dùng label của seller. Bỏ: tuyến nội địa TQ (`category` 3), hàng lô FBA (`type` 101, 空派/红单), tự lấy hàng (自提), tuyến tên có 面单 (label seller upload) hoặc 在线 (label đặt trên sàn). Hàng sản xuất ở TQ chỉ nhận tuyến chuyển phát xuyên biên giới (`category` 1). Không còn tuyến nào (thường gặp với hàng ở kho Mỹ, nơi chỉ có tuyến label) → ô Ship By Seller trống; để trống thì không bật Ship By Seller. Product `shippingFee` = phí Ship By Seller (hoặc Ship By Label nếu trống); thời gian ship lấy từ tuyến đó.
 - Màn tool: lưới ảnh click chọn/bỏ (≥ 2), bảng SKU (¥ / $ / trạng thái), ô phí 2 Shipping Method, 5 khối nội dung (Mô tả, Ảnh chi tiết, Size, Material for sale, Shipping warehouse) có **checkbox bỏ chọn** + xem trước; khối không có dữ liệu bị khoá.
-- Category: **gợi ý theo từ khoá** (so tên sản phẩm + category s2b với tên category HS và category cha; top 5, có nút **Chọn**), tự chọn gợi ý đầu. Ô **Category mới** điền sẵn tên (category lá của s2b nếu có tên tiếng Anh, không thì tên sản phẩm bỏ phần trong ngoặc) + category cha gợi ý (khớp các cấp cha bên s2b, chỉ cha có depth < `CATEGORY_MAX_DEPTH`); bấm **Tạo** gọi `POST /categories` (code 8 ký tự tự sinh), xong nút đổi thành **Chọn** để áp vào sản phẩm. Vẫn có Select chọn tay mọi category.
-- Clone: `POST /tools/s2b-import-images` — chỉ nhận URL `image.s2bdiy.com` / `cdn.s2bdiy.com`; tải về và chuẩn hoá giống Hapix (helper chung `importRemoteImage`: nền trắng, vuông, cạnh 1000–3000px, JPEG q92, 72 DPI) rồi upload ProductImage. Xong navigate `PRODUCT_CREATE` với `state.prefill`. Factory SKU để trống (s2b không có mã từng biến thể).
+- Category: **gợi ý theo từ khoá** (so tên sản phẩm + category nexus với tên category HS và category cha; top 5, có nút **Chọn**), tự chọn gợi ý đầu. Ô **Category mới** điền sẵn tên (category lá của nexus nếu có tên tiếng Anh, không thì tên sản phẩm bỏ phần trong ngoặc) + category cha gợi ý (khớp các cấp cha bên nexus, chỉ cha có depth < `CATEGORY_MAX_DEPTH`); bấm **Tạo** gọi `POST /categories` (code 8 ký tự tự sinh), xong nút đổi thành **Chọn** để áp vào sản phẩm. Vẫn có Select chọn tay mọi category.
+- Clone: `POST /tools/nexus-import-images` — chỉ nhận URL thuộc `NEXUS_IMAGE_HOSTS`; tải về và chuẩn hoá giống Hapix (helper chung `importRemoteImage`: nền trắng, vuông, cạnh 1000–3000px, JPEG q92, 72 DPI) rồi upload ProductImage. Xong navigate `PRODUCT_CREATE` với `state.prefill`. Factory SKU để trống (nexus không có mã từng biến thể).
 
 ## Tool: Supplier Catalog (kho sản phẩm nhà cung cấp → catalog chính, chỉ SuperAdmin)
 
-FE `pages/tools/SupplierCatalogTool.tsx`, API module `supplier-catalog`. Đồng bộ toàn bộ sản phẩm kho Mỹ của s2bdiy.com vào kho riêng, gộp nhóm, xem trước, đẩy lên catalog thành product ẩn. Chi tiết: `SupplierCatalog.md`. Từ điển dịch s2b (`S2B_TERMS`, `translateS2b`) nằm ở `supplier-catalog/s2b.source.ts`, S2b Clone import từ đó.
+FE `pages/tools/SupplierCatalogTool.tsx`, API module `supplier-catalog`. Đồng bộ toàn bộ sản phẩm kho Mỹ của nguồn Nexus vào kho riêng, gộp nhóm, xem trước, đẩy lên catalog thành product ẩn. Chi tiết: `SupplierCatalog.md`. Từ điển dịch nexus (`NEXUS_TERMS`, `translateNexus`) nằm ở `supplier-catalog/nexus.source.ts`, Nexus Clone import từ đó.
 
 ## Tool: Catalog Studio (nhập bộ sản phẩm dựng từ ảnh phôi → form Create Product)
 
@@ -118,7 +118,7 @@ FE `pages/tools/CatalogStudioTool.tsx`, không có API riêng. Bộ sản phẩm
 - Category tự chọn theo tên trùng `product.category` (không phân biệt hoa thường), sửa tay được. Provider chọn tay.
 - **Upload ảnh → mở form Create Product**: upload từng ảnh trong `images` qua `POST /upload/image` (type `ProductImage`; ảnh build ra là PNG vuông 1200px, 72 DPI nên qua validation), rồi navigate `PRODUCT_CREATE` với `state.prefill` gồm imagesData, title, description, size/print guide, important notes, categoryId, production/shipping time, Color × Size và giá theo size. Phí ship, giá provider và Factory SKU người dùng tự điền ở form, rồi bấm Create.
 - Đồng bộ lên production: mở tool này trên web production và chọn đúng thư mục `out` đó (ảnh upload lên CDN production, sản phẩm tạo qua form như thường).
-- Hàm dựng prefill dùng chung với Hapix/S2b Clone: `pages/tools/productPrefill.ts` (`buildProductPrefill`, `parseDayRange`).
+- Hàm dựng prefill dùng chung với Hapix/Nexus Clone: `pages/tools/productPrefill.ts` (`buildProductPrefill`, `parseDayRange`).
 
 ### Dựng ảnh chuẩn trong Edit Product (API `tools/studio/*`, chỉ SuperAdmin)
 

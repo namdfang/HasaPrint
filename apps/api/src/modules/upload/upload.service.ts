@@ -1343,11 +1343,11 @@ export class UploadService {
   // Dọn rác PRINT_READY_DIR theo tuổi (cron PRINT-READY-CLEANUP, 02:15 hàng ngày) — trước đây thư mục này
   // KHÔNG có cơ chế dọn nào, file tích tụ vô hạn theo số đơn -> đầy đĩa VPS.
   // Xoá theo TUỔI (createdAt của ImageEntity, tính từ lúc "Thay thế" commit) quá PRINT_READY_RETENTION_DAYS
-  // (mặc định 1 ngày) — KHÔNG quan tâm đã đẩy riin thành công hay chưa, vì dedupe/"đã có design" chỉ dựa vào
-  // URL trong `riinUploads` (xem OrderService.pushOneImageToRiin), không phụ thuộc file local còn hay mất.
+  // (mặc định 1 ngày) — KHÔNG quan tâm đã đẩy orbit thành công hay chưa, vì dedupe/"đã có design" chỉ dựa vào
+  // URL trong `orbitUploads` (xem OrderService.pushOneImageToOrbit), không phụ thuộc file local còn hay mất.
   // Đánh đổi đã CHẤP NHẬN (10/2026): nếu 1 đơn soát xong nhưng quá 1 ngày sau mới thực sự đẩy ("Đi đơn"/"Đẩy
-  // lại"), file bản-in-đã-resize có thể đã bị dọn -> doPushOneImageToRiinInner tự fallback tải ẢNH GỐC CHƯA
-  // resize để đẩy (không đúng khổ/DPI in). Audit được qua field `riinUploads.usedPrintReady` (false = đã rơi
+  // lại"), file bản-in-đã-resize có thể đã bị dọn -> doPushOneImageToOrbitInner tự fallback tải ẢNH GỐC CHƯA
+  // resize để đẩy (không đúng khổ/DPI in). Audit được qua field `orbitUploads.usedPrintReady` (false = đã rơi
   // vào trường hợp này). Sau khi xoá, CLEAR localPath/previewLocalPath trong DB để khớp thực tế trên đĩa.
   async cleanupOldPrintReadyFiles(retentionDays: number): Promise<{ scanned: number; deleted: number }> {
     const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);

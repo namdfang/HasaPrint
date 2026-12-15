@@ -3,14 +3,14 @@ import axios, { type AxiosRequestConfig } from 'axios';
 import FormData from 'form-data';
 import { Logger } from 'winston';
 
-// Token S2B sống 3 ngày — làm mới sớm 1 giờ.
+// Token Nexus sống 3 ngày — làm mới sớm 1 giờ.
 const TOKEN_TTL_MS = 3 * 24 * 3600 * 1000 - 3600 * 1000;
 
-export const S2B_PLATFORM_OTHER = 99;
+export const NEXUS_PLATFORM_OTHER = 99;
 
 const num = (value?: string) => (value && Number.isFinite(Number(value)) ? Number(value) : undefined);
 
-export interface IS2bConfig {
+export interface INexusConfig {
   baseUrl: string;
   appKey: string;
   appSecret: string;
@@ -19,7 +19,7 @@ export interface IS2bConfig {
   designType: number;
 }
 
-export interface IS2bBasicProduct {
+export interface INexusBasicProduct {
   id: number;
   code?: string;
   name?: string;
@@ -30,7 +30,7 @@ export interface IS2bBasicProduct {
   items?: Array<{ id: number; code?: string; color_id: number; size_id: number }>;
 }
 
-export interface IS2bOrderDetail {
+export interface INexusOrderDetail {
   id: number;
   third_order_id?: string;
   status?: number;
@@ -40,8 +40,8 @@ export interface IS2bOrderDetail {
   order_logistics?: { logisticss_track_number?: string; oss_file_src?: string } | null;
 }
 
-// Lỗi nghiệp vụ S2B (status != success) — giữ raw response để lưu đối chiếu.
-export class S2bApiError extends Error {
+// Lỗi nghiệp vụ Nexus (status != success) — giữ raw response để lưu đối chiếu.
+export class NexusApiError extends Error {
   constructor(
     message: string,
     public readonly raw: string,
@@ -50,38 +50,38 @@ export class S2bApiError extends Error {
   }
 }
 
-interface IS2bEnvelope<T> {
+interface INexusEnvelope<T> {
   status?: string;
   msg?: string;
   data?: T;
 }
 
-// Client Open API S2B (openapi.s2bdiy.com, sandbox opentest.s2bdiy.com). Cấu hình qua env S2B_*; app_secret
+// Client Open API Nexus (host ở env NEXUS_BASE_URL, production hoặc sandbox). Cấu hình qua env NEXUS_*; app_secret
 // chỉ nằm trong env server, không lưu DB, không trả về FE.
 @Injectable()
-export class S2bApiService {
+export class NexusApiService {
   constructor(@Inject('winston') private readonly logger: Logger) {}
 
   private token: { value: string; expiresAt: number; key: string } | null = null;
 
-  private readonly basicProducts = new Map<number, { value: IS2bBasicProduct; expiresAt: number }>();
+  private readonly basicProducts = new Map<number, { value: INexusBasicProduct; expiresAt: number }>();
 
-  get config(): IS2bConfig {
+  get config(): INexusConfig {
     return {
-      baseUrl: (process.env.S2B_BASE_URL || 'https://openapi.s2bdiy.com').replace(/\/+$/, ''),
-      appKey: process.env.S2B_APP_KEY || '',
-      appSecret: process.env.S2B_APP_SECRET || '',
-      storeId: num(process.env.S2B_STORE_ID),
-      logisticsId: num(process.env.S2B_LOGISTICS_ID),
-      designType: num(process.env.S2B_DESIGN_TYPE) ?? 2,
+      baseUrl: (process.env.NEXUS_BASE_URL || '').replace(/\/+$/, ''),
+      appKey: process.env.NEXUS_APP_KEY || '',
+      appSecret: process.env.NEXUS_APP_SECRET || '',
+      storeId: num(process.env.NEXUS_STORE_ID),
+      logisticsId: num(process.env.NEXUS_LOGISTICS_ID),
+      designType: num(process.env.NEXUS_DESIGN_TYPE) ?? 2,
     };
   }
 
-  assertConfigured(): IS2bConfig {
+  assertConfigured(): INexusConfig {
     const config = this.config;
 
     if (!config.appKey || !config.appSecret || !config.logisticsId) {
-      throw new BadRequestException('S2B is not configured (S2B_APP_KEY / S2B_APP_SECRET / S2B_LOGISTICS_ID)');
+      throw new BadRequestException('Nexus is not configured (NEXUS_APP_KEY / NEXUS_APP_SECRET / NEXUS_LOGISTICS_ID)');
     }
 
     return config;
@@ -95,14 +95,14 @@ export class S2bApiService {
       return this.token.value;
     }
 
-    const { data } = await axios.post<IS2bEnvelope<{ token?: string }>>(
+    const { data } = await axios.post<INexusEnvelope<{ token?: string }>>(
       `${baseUrl}/open/v1/accessToken`,
       { app_key: appKey, app_secret: appSecret },
       { timeout: 30_000 },
     );
 
     if (data.status !== 'success' || !data.data?.token) {
-      throw new S2bApiError(`S2B login failed: ${data.msg || 'no token'}`, JSON.stringify(data ?? {}).slice(0, 20_000));
+      throw new NexusApiError(`Nexus login failed: ${data.msg || 'no token'}`, JSON.stringify(data ?? {}).slice(0, 20_000));
     }
 
     this.token = { value: data.data.token, expiresAt: Date.now() + TOKEN_TTL_MS, key };
@@ -115,7 +115,7 @@ export class S2bApiService {
     const token = await this.getToken(retried);
 
     try {
-      const response = await axios.request<IS2bEnvelope<T>>({
+      const response = await axios.request<INexusEnvelope<T>>({
         timeout: 120_000,
         ...config,
         url: `${this.config.baseUrl}/open/v1/${config.url}`,
@@ -125,7 +125,7 @@ export class S2bApiService {
       const raw = JSON.stringify(body ?? {}).slice(0, 20_000);
 
       if (body.status !== 'success') {
-        throw new S2bApiError(body.msg || 'S2B request failed', raw);
+        throw new NexusApiError(body.msg || 'Nexus request failed', raw);
       }
 
       return { data: body.data as T, raw };
@@ -136,11 +136,11 @@ export class S2bApiService {
 
       if (axios.isAxiosError(error)) {
         const raw = JSON.stringify(error.response?.data ?? error.message).slice(0, 20_000);
-        const msg = (error.response?.data as IS2bEnvelope<unknown> | undefined)?.msg || error.message;
+        const msg = (error.response?.data as INexusEnvelope<unknown> | undefined)?.msg || error.message;
 
-        this.logger.error(`[S2B] ${config.method ?? 'GET'} ${config.url} failed: ${msg}`);
+        this.logger.error(`[Nexus] ${config.method ?? 'GET'} ${config.url} failed: ${msg}`);
 
-        throw new S2bApiError(msg, raw);
+        throw new NexusApiError(msg, raw);
       }
 
       throw error;
@@ -148,14 +148,14 @@ export class S2bApiService {
   }
 
   // Chi tiết phôi (views 1 = mặt trước, 2 = mặt sau) — cache 1 giờ.
-  async getBasicProduct(id: number): Promise<IS2bBasicProduct> {
+  async getBasicProduct(id: number): Promise<INexusBasicProduct> {
     const cached = this.basicProducts.get(id);
 
     if (cached && cached.expiresAt > Date.now()) {
       return cached.value;
     }
 
-    const { data } = await this.request<IS2bBasicProduct>({ method: 'GET', url: `basicProduct/${id}` });
+    const { data } = await this.request<INexusBasicProduct>({ method: 'GET', url: `basicProduct/${id}` });
 
     this.basicProducts.set(id, { value: data, expiresAt: Date.now() + 3600 * 1000 });
 
@@ -163,8 +163,8 @@ export class S2bApiService {
   }
 
   // Tra phôi đang bán theo mã (vd QU3DYE) — null khi không có hoặc đã gỡ (danh sách đã gỡ không lọc được theo mã).
-  async findBasicProductByCode(code: string): Promise<IS2bBasicProduct | null> {
-    const { data } = await this.request<{ data?: IS2bBasicProduct[] }>({
+  async findBasicProductByCode(code: string): Promise<INexusBasicProduct | null> {
+    const { data } = await this.request<{ data?: INexusBasicProduct[] }>({
       method: 'GET',
       url: 'basicProduct',
       params: { page: 1, per_page: 5, code },
@@ -182,10 +182,10 @@ export class S2bApiService {
     });
     const list = data.data ?? [];
     // Ưu tiên store nền tảng "Other" (99) — đơn đẩy từ HasaPrint không thuộc sàn nào.
-    const store = list.find((item) => item.platform === S2B_PLATFORM_OTHER) ?? list[0];
+    const store = list.find((item) => item.platform === NEXUS_PLATFORM_OTHER) ?? list[0];
 
     if (!store.id) {
-      throw new BadRequestException('S2B account has no store — set S2B_STORE_ID');
+      throw new BadRequestException('Nexus account has no store — set NEXUS_STORE_ID');
     }
 
     return store.id;
@@ -194,7 +194,7 @@ export class S2bApiService {
   async uploadMaterial(buffer: Buffer, name: string): Promise<{ id: number; imageUrl: string }> {
     const form = new FormData();
 
-    // S2B chỉ nhận jpg/png — nhận dạng theo magic bytes (JPEG bắt đầu FF D8).
+    // Nexus chỉ nhận jpg/png — nhận dạng theo magic bytes (JPEG bắt đầu FF D8).
     const isJpeg = buffer[0] === 0xFF && buffer[1] === 0xD8;
 
     form.append('image', buffer, {
@@ -215,7 +215,7 @@ export class S2bApiService {
     return { id: data.id, imageUrl: data.image_url };
   }
 
-  // Dựng sản phẩm S2B có design từ phôi (basic product) — trả product_id dùng để lên đơn.
+  // Dựng sản phẩm Nexus có design từ phôi (basic product) — trả product_id dùng để lên đơn.
   async quickCreateProduct(params: {
     basicProductId: number;
     colorId: number;
@@ -249,8 +249,8 @@ export class S2bApiService {
     return { id: data.id, raw };
   }
 
-  async getOrder(id: number): Promise<IS2bOrderDetail> {
-    const { data } = await this.request<IS2bOrderDetail>({ method: 'GET', url: `order/${id}` });
+  async getOrder(id: number): Promise<INexusOrderDetail> {
+    const { data } = await this.request<INexusOrderDetail>({ method: 'GET', url: `order/${id}` });
 
     return data;
   }
@@ -273,7 +273,7 @@ export class S2bApiService {
     };
   }
 
-  // Tải label (PDF) + tracking lên đơn S2B — chỉ được sau khi đơn đã thanh toán.
+  // Tải label (PDF) + tracking lên đơn Nexus — chỉ được sau khi đơn đã thanh toán.
   async uploadLabel(id: number, pdf: Buffer, trackingNumber: string): Promise<string> {
     const form = new FormData();
 
