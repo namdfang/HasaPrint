@@ -310,5 +310,8 @@
   "SKU {{sku}} is not an S2B product": "SKU {{sku}} không phải sản phẩm S2B",
   "SKU {{sku}}: S2B only supports front/back designs (has {{side}})": "SKU {{sku}}: S2B chỉ nhận design mặt trước/sau (đơn có mặt {{side}})",
   "SKU {{sku}} has no design": "SKU {{sku}} chưa có design",
-  "SKU {{sku}}: product has no {{side}} print area": "SKU {{sku}}: phôi không có vùng in mặt {{side}}"
+  "SKU {{sku}}: product has no {{side}} print area": "SKU {{sku}}: phôi không có vùng in mặt {{side}}",
+  "No rows to import": "Không có dòng nào để import",
+  "At most {{max}} rows per import": "Mỗi lần import tối đa {{max}} dòng",
+  "S2B lookup failed: {{reason}}": "Tra phôi trên S2B thất bại: {{reason}}"
 }

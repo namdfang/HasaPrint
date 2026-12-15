@@ -1,0 +1,316 @@
+import React, { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router-dom';
+import { toast } from 'sonner';
+import type { S2bImportIssue, S2bImportRow } from 'shared';
+
+import {
+  AlertTriangle,
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Factory,
+  Info,
+  ListOrdered,
+  XCircle,
+} from '@/components/icons';
+import { Button, Modal } from '@/components/compat';
+
+import { PATHS } from '@/constants/paths';
+
+import { RepositoryRemote } from '@/services';
+
+import { handleAxiosError } from '@/utils';
+
+interface S2bPasteImportProps {
+  open: boolean;
+  onClose: () => void;
+}
+
+// Cột 11–18 tuỳ chọn (địa chỉ thật); thiếu thì server dùng địa chỉ giữ chỗ.
+const COLUMN_KEYS = [
+  'orderId',
+  'code',
+  'quantity',
+  'size',
+  'color',
+  'front',
+  'backOrSku',
+  'mockup',
+  'tracking',
+  'label',
+  'firstName',
+  'lastName',
+  'address1',
+  'address2',
+  'city',
+  'state',
+  'zip',
+  'phone',
+] as const;
+const REQUIRED_COLUMNS = 10;
+
+type Step = 'input' | 'preview' | 'result';
+
+// Import đơn dán từ bảng tính bằng mã phôi S2B (chỉ SuperAdmin) — đơn vào tài khoản đang đăng nhập,
+// chưa đẩy S2B (đẩy bằng menu S2B ở bảng Orders).
+export default function S2bPasteImport({ open, onClose }: S2bPasteImportProps) {
+  const { t } = useTranslation();
+  const [text, setText] = useState('');
+  const [rows, setRows] = useState<S2bImportRow[]>([]);
+  const [step, setStep] = useState<Step>('input');
+  const [loading, setLoading] = useState(false);
+  const [imported, setImported] = useState(0);
+
+  const rowCount = text.split(/\r?\n/).filter((line) => line.trim()).length;
+
+  const readyOrderCount = useMemo(() => {
+    const failed = new Set(rows.filter((row) => row.errors.length).map((row) => row.externalId));
+
+    return new Set(rows.filter((row) => !failed.has(row.externalId)).map((row) => row.externalId)).size;
+  }, [rows]);
+  const errorRowCount = rows.filter((row) => row.errors.length).length;
+  const warningRowCount = rows.filter((row) => !row.errors.length && row.warnings.length).length;
+
+  const reset = () => {
+    setText('');
+    setRows([]);
+    setStep('input');
+    setImported(0);
+  };
+
+  const handleClose = () => {
+    if (loading) return;
+    reset();
+    onClose();
+  };
+
+  const handleCheck = async () => {
+    setLoading(true);
+    try {
+      const resp = await RepositoryRemote.s2b.checkS2bImport(text);
+      setRows(resp?.data?.data?.rows ?? []);
+      setStep('preview');
+    } catch (error) {
+      handleAxiosError(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleImport = async () => {
+    setLoading(true);
+    try {
+      const resp = await RepositoryRemote.s2b.importS2bOrders(text);
+      const data = resp?.data?.data;
+      setRows(data?.rows ?? []);
+      setImported(data?.imported ?? 0);
+      setStep('result');
+      if (data?.imported) toast.success(t('importOrder.s2b.toast.imported', { count: data.imported }));
+      else toast.error(t('importOrder.s2b.toast.none'));
+    } catch (error) {
+      handleAxiosError(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const issueText = (issue: S2bImportIssue) => t(`importOrder.s2b.issue.${issue.code}`, { ...issue.params });
+
+  const renderStatus = (row: S2bImportRow) => {
+    if (step === 'result' && row.imported) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158]">
+          <CheckCircle2 size={14} /> {row.orderCode}
+        </span>
+      );
+    }
+    const errors = [...row.errors.map(issueText), ...(row.result ? [row.result] : [])];
+
+    return (
+      <div className="space-y-0.5">
+        {errors.map((message) => (
+          <div key={message} className="flex items-start gap-1 text-[#D70015] dark:text-[#FF453A]">
+            <XCircle size={13} className="mt-0.5 shrink-0" /> <span>{message}</span>
+          </div>
+        ))}
+        {row.warnings.map((issue) => (
+          <div key={issue.code} className="flex items-start gap-1 text-[#B25000] dark:text-[#FF9F0A]">
+            <AlertTriangle size={13} className="mt-0.5 shrink-0" /> <span>{issueText(issue)}</span>
+          </div>
+        ))}
+        {!errors.length && !row.warnings.length && (
+          <span className="inline-flex items-center gap-1 text-[#248A3D] dark:text-[#30D158]">
+            <CheckCircle2 size={14} /> {t('importOrder.s2b.ok')}
+          </span>
+        )}
+      </div>
+    );
+  };
+
+  const footer = (
+    <div className="flex w-full items-center justify-between gap-3">
+      <span className="text-xs text-ink-tertiary">
+        {step === 'input' && t('importOrder.s2b.detected', { n: rowCount })}
+        {step === 'preview' &&
+          t('importOrder.s2b.summary', { ready: readyOrderCount, errors: errorRowCount, warnings: warningRowCount })}
+        {step === 'result' && t('importOrder.s2b.resultSummary', { count: imported })}
+      </span>
+      <div className="flex items-center gap-2">
+        {step === 'input' && (
+          <>
+            <Button onClick={handleClose}>{t('common.cancel')}</Button>
+            <Button
+              type="primary"
+              icon={<ArrowRight size={16} />}
+              disabled={!rowCount}
+              loading={loading}
+              onClick={handleCheck}
+            >
+              {t('importOrder.s2b.check')}
+            </Button>
+          </>
+        )}
+        {step === 'preview' && (
+          <>
+            <Button icon={<ArrowLeft size={16} />} disabled={loading} onClick={() => setStep('input')}>
+              {t('importOrder.s2b.back')}
+            </Button>
+            <Button type="primary" disabled={!readyOrderCount} loading={loading} onClick={handleImport}>
+              {t('importOrder.s2b.importN', { count: readyOrderCount })}
+            </Button>
+          </>
+        )}
+        {step === 'result' && (
+          <>
+            <Button onClick={reset}>{t('importOrder.s2b.again')}</Button>
+            <Link to={PATHS.ALL_ORDER}>
+              <Button type="primary">{t('importOrder.s2b.viewOrders')}</Button>
+            </Link>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <Modal
+      open={open}
+      onCancel={handleClose}
+      width={step === 'input' ? 880 : 1100}
+      destroyOnClose
+      maskClosable={!loading}
+      title={
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary-50 text-primary-600 dark:bg-primary-500/15 dark:text-primary-400">
+            <Factory size={20} />
+          </span>
+          <div className="leading-tight">
+            <p className="text-[21px] font-semibold tracking-[-0.01em] text-ink-primary">
+              {t('importOrder.s2b.title')}
+            </p>
+            <p className="text-xs font-normal text-ink-tertiary">{t('importOrder.s2b.sub')}</p>
+          </div>
+        </div>
+      }
+      footer={footer}
+    >
+      {step === 'input' ? (
+        <div className="grid gap-4 md:grid-cols-[1fr_232px]">
+          <div className="overflow-hidden rounded-xl bg-[#1D1D1F]">
+            <div className="flex items-center justify-between border-b border-white/10 bg-black/25 px-3.5 py-2">
+              <span className="font-mono text-micro text-white/45">s2b-orders.tsv</span>
+              <span className="rounded-full bg-white/10 px-2 py-0.5 font-mono text-micro text-white/70">
+                {t('importOrder.modal.rows', { n: rowCount })}
+              </span>
+            </div>
+            <textarea
+              spellCheck={false}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              placeholder={`577756537204544189\tWDT85W\t1\t40*30 IN\tAll Color\thttps://drive…\t8QKNMD-JEHKW7\thttps://…mockup\t9200…\thttps://…label.pdf`}
+              className="block h-[340px] w-full resize-none bg-transparent px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-white/90 outline-none placeholder:text-white/25"
+            />
+          </div>
+          <aside className="flex flex-col rounded-xl bg-surface-subtle p-3">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+              <ListOrdered size={14} className="text-primary-600 dark:text-primary-400" />{' '}
+              {t('importOrder.modal.columnOrder')}
+            </div>
+            <ol className="min-h-0 flex-1 space-y-0.5 overflow-auto pr-1">
+              {COLUMN_KEYS.map((key, index) => (
+                <li key={key} className="flex items-center gap-2 text-[11px]">
+                  <span className="w-4 shrink-0 text-right font-mono text-ink-tertiary">{index + 1}</span>
+                  <span
+                    className={index < REQUIRED_COLUMNS ? 'truncate text-ink-secondary' : 'truncate text-ink-tertiary'}
+                  >
+                    {t(`importOrder.s2b.col.${key}`)}
+                    {index >= REQUIRED_COLUMNS && ` (${t('importOrder.s2b.optional')})`}
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-2 flex items-start gap-1.5 border-t border-surface-border pt-2 text-micro text-ink-tertiary">
+              <Info size={12} className="mt-0.5 shrink-0 text-primary-500" />
+              <span>{t('importOrder.s2b.tip')}</span>
+            </div>
+          </aside>
+        </div>
+      ) : (
+        <div className="max-h-[60vh] overflow-auto rounded-xl border border-surface-border">
+          <table className="w-full text-left text-[12px]">
+            <thead className="sticky top-0 bg-surface-subtle text-[11px] uppercase tracking-wide text-ink-tertiary">
+              <tr>
+                <th className="px-3 py-2">#</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.order')}</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.product')}</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.sku')}</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.qty')}</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.shipTo')}</th>
+                <th className="px-3 py-2">{t('importOrder.s2b.th.status')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.line} className="border-t border-surface-border align-top">
+                  <td className="px-3 py-2 font-mono text-ink-tertiary">{row.line}</td>
+                  <td className="px-3 py-2">
+                    <div className="font-mono text-ink-primary">{row.externalId}</div>
+                    <div className="font-mono text-[11px] text-ink-tertiary">{row.trackingNumber}</div>
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="font-medium text-ink-primary">
+                      {row.s2bCode}
+                      {row.basicProductId ? <span className="text-ink-tertiary"> · #{row.basicProductId}</span> : null}
+                    </div>
+                    {row.productName && <div className="text-ink-secondary">{row.productName}</div>}
+                    <div className="text-[11px] text-ink-tertiary">
+                      {[row.s2bColor || row.color, row.s2bSize || row.size, row.itemCode].filter(Boolean).join(' · ')}
+                    </div>
+                  </td>
+                  <td className="px-3 py-2 font-mono text-[11px] text-ink-secondary">{row.sku ?? '—'}</td>
+                  <td className="px-3 py-2 text-ink-primary">{row.quantity}</td>
+                  <td className="px-3 py-2 text-[11px] text-ink-secondary">
+                    {row.addressPlaceholder ? (
+                      <span className="text-ink-tertiary">{t('importOrder.s2b.placeholderAddress')}</span>
+                    ) : (
+                      <>
+                        <div className="text-ink-primary">
+                          {[row.address.firstName, row.address.lastName].filter(Boolean).join(' ')}
+                        </div>
+                        <div>
+                          {row.address.city}, {row.address.region} {row.address.zip}
+                        </div>
+                      </>
+                    )}
+                  </td>
+                  <td className="max-w-[300px] px-3 py-2">{renderStatus(row)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Modal>
+  );
+}

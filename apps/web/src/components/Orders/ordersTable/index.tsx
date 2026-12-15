@@ -264,7 +264,7 @@ function renderReviewBadge(reviewStatus?: string) {
   );
 }
 
-// Trạng thái đẩy nhà máy S2B (bảng s2bOrders) — chip nhỏ dưới cột Mockup, chỉ Admin/SuperAdmin.
+// Trạng thái đẩy nhà máy S2B (bảng s2bOrders) — chip nhỏ dưới cột Mockup, chỉ SuperAdmin.
 const S2B_STATUS_SHIPPED = 6;
 
 function s2bBadgeMeta(record: S2bOrder): { key: string; className: string } {
@@ -375,6 +375,8 @@ export default function OrderTable({
   }, []);
   // Trạng thái đẩy hệ thống ngoài là công cụ nội bộ — hàng mở rộng chi tiết item chỉ Admin/SuperAdmin thấy.
   const canSeePushDetail = [RoleType.Admin, RoleType.SuperAdmin].includes(profile?.role?.name);
+  // Mọi chức năng S2B (chip, menu đẩy/thanh toán/huỷ) chỉ SuperAdmin — API cũng chặn tương tự.
+  const canUseS2b = profile?.role?.name === RoleType.SuperAdmin;
 
   const fetchS2bOrders = async (orderIds: string[]) => {
     if (!orderIds.length) return;
@@ -395,7 +397,7 @@ export default function OrderTable({
   };
 
   useEffect(() => {
-    if (canSeePushDetail) fetchS2bOrders(orders.map((order) => order._id));
+    if (canUseS2b) fetchS2bOrders(orders.map((order) => order._id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [orders]);
 
@@ -1008,7 +1010,7 @@ export default function OrderTable({
                 <div className="flex items-center gap-0.5">{renderDesignChip('Mockup', mockupState)}</div>
               )}
               {canSeePushStatus && renderPushBadge(order.pushSummary)}
-              {canSeePushStatus && renderS2bBadge(s2bOrders[order._id], t)}
+              {canUseS2b && renderS2bBadge(s2bOrders[order._id], t)}
             </div>
             <div className="flex flex-col items-center gap-1">
               <div className="flex items-center gap-1.5">
@@ -1483,7 +1485,7 @@ export default function OrderTable({
                             Merge Labels
                           </Button>
                         )}
-                        {isAdmin && (
+                        {canUseS2b && (
                           <Dropdown menu={{ items: s2bMenuItems }} placement="top">
                             <Button icon={<Factory size={15} />} loading={s2bLoading}>
                               {t('orders.s2b.menu')}

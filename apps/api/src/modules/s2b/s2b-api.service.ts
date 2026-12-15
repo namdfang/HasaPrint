@@ -21,8 +21,13 @@ export interface IS2bConfig {
 
 export interface IS2bBasicProduct {
   id: number;
+  code?: string;
   name?: string;
+  en_name?: string;
   views?: Array<{ id: number; name?: string }>;
+  colors?: Array<{ id: number; name?: string; en_name?: string }>;
+  sizes?: Array<{ id: number; name?: string; en_name?: string }>;
+  items?: Array<{ id: number; code?: string; color_id: number; size_id: number }>;
 }
 
 export interface IS2bOrderDetail {
@@ -155,6 +160,18 @@ export class S2bApiService {
     this.basicProducts.set(id, { value: data, expiresAt: Date.now() + 3600 * 1000 });
 
     return data;
+  }
+
+  // Tra phôi đang bán theo mã (vd QU3DYE) — null khi không có hoặc đã gỡ (danh sách đã gỡ không lọc được theo mã).
+  async findBasicProductByCode(code: string): Promise<IS2bBasicProduct | null> {
+    const { data } = await this.request<{ data?: IS2bBasicProduct[] }>({
+      method: 'GET',
+      url: 'basicProduct',
+      params: { page: 1, per_page: 5, code },
+    });
+    const found = (data.data ?? []).find((item) => item.code?.toUpperCase() === code.toUpperCase());
+
+    return found ? this.getBasicProduct(found.id) : null;
   }
 
   async getFirstStoreId(): Promise<number> {

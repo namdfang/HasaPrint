@@ -8,6 +8,8 @@ import {
   PayS2bOrdersResDto,
   PushS2bOrdersResDto,
   RoleType,
+  S2bImportDto,
+  S2bImportResDto,
   S2bOrderIdsDto,
 } from 'shared';
 import { Logger } from 'winston';
@@ -16,12 +18,14 @@ import { Auth } from '@/decorators';
 import { UserDocument } from '@/modules/user/user.entity';
 
 import { S2bService } from './s2b.service';
+import { S2bImportService } from './s2b-import.service';
 
 @Controller('s2b')
 @ApiTags('s2b')
 export class S2bController {
   constructor(
     private readonly s2bService: S2bService,
+    private readonly s2bImportService: S2bImportService,
     @Inject('winston') private readonly logger: Logger,
   ) {}
 
@@ -30,7 +34,7 @@ export class S2bController {
   }
 
   @Get('orders')
-  @Auth([RoleType.Admin])
+  @Auth([RoleType.SuperAdmin])
   @ApiOperation({ summary: 'Get S2B push state of the given orders' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: GetS2bOrdersResDto })
@@ -47,7 +51,7 @@ export class S2bController {
   }
 
   @Post('orders/push')
-  @Auth([RoleType.Admin])
+  @Auth([RoleType.SuperAdmin])
   @ApiOperation({ summary: 'Push ship-by-label orders to S2B (runs in background)' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: PushS2bOrdersResDto })
@@ -58,7 +62,7 @@ export class S2bController {
   }
 
   @Post('orders/pay')
-  @Auth([RoleType.Admin])
+  @Auth([RoleType.SuperAdmin])
   @ApiOperation({ summary: 'Pay pushed orders with the S2B balance, then upload labels (background)' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: PayS2bOrdersResDto })
@@ -69,7 +73,7 @@ export class S2bController {
   }
 
   @Post('orders/cancel')
-  @Auth([RoleType.Admin])
+  @Auth([RoleType.SuperAdmin])
   @ApiOperation({ summary: 'Cancel unpaid orders on S2B' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: CancelS2bOrdersResDto })
@@ -80,7 +84,7 @@ export class S2bController {
   }
 
   @Post('orders/sync')
-  @Auth([RoleType.Admin])
+  @Auth([RoleType.SuperAdmin])
   @ApiOperation({ summary: 'Pull order status from S2B for the given orders' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: GetS2bOrdersResDto })
@@ -88,5 +92,27 @@ export class S2bController {
     this.log('syncS2bOrders', 'POST', '/s2b/orders/sync', user, { orderIds: body.orderIds });
 
     return { success: true, data: await this.s2bService.syncOrders(body.orderIds) };
+  }
+
+  @Post('import/check')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Check pasted S2B order rows without creating orders' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: S2bImportResDto })
+  async checkImport(@Body() body: S2bImportDto, @AuthUser() user: UserDocument): Promise<S2bImportResDto> {
+    this.log('checkS2bImport', 'POST', '/s2b/import/check', user, { length: body.text.length });
+
+    return { success: true, data: { rows: await this.s2bImportService.check(body.text, user), imported: 0 } };
+  }
+
+  @Post('import')
+  @Auth([RoleType.SuperAdmin])
+  @ApiOperation({ summary: 'Create ship-by-label orders in the caller account from pasted S2B rows' })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({ type: S2bImportResDto })
+  async importOrders(@Body() body: S2bImportDto, @AuthUser() user: UserDocument): Promise<S2bImportResDto> {
+    this.log('importS2bOrders', 'POST', '/s2b/import', user, { length: body.text.length });
+
+    return { success: true, data: await this.s2bImportService.import(body.text, user) };
   }
 }

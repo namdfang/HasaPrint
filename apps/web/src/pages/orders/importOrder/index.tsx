@@ -13,6 +13,7 @@ import {
   ListOrdered,
   UserCog,
   ChevronLeft,
+  Factory,
 } from '@/components/icons';
 import { Button, Tooltip, Modal, Upload, Popconfirm, Select, DatePicker } from '@/components/compat';
 import { toast } from 'sonner';
@@ -26,6 +27,7 @@ import { Link } from 'react-router-dom';
 import { PATHS } from '../../../constants/paths';
 import type { BreadCrumbItem } from '../../../types';
 import PreviewOrders from './PreviewOrders';
+import S2bPasteImport from './S2bPasteImport';
 import { RepositoryRemote } from '../../../services';
 import { handleAxiosError } from '../../../utils';
 import { useAuthStore } from '../../../store/authStore';
@@ -67,6 +69,7 @@ export default function ImportOrder() {
   const [isPasteOpen, setIsPasteOpen] = useState(false);
   const [pasteText, setPasteText] = useState('');
   const [importSource, setImportSource] = useState<'file' | 'paste' | null>(null);
+  const [isS2bOpen, setIsS2bOpen] = useState(false);
 
   // "Nhập hộ" (chỉ SuperAdmin): chọn user + ngày để toàn bộ đơn trong file này thuộc về user đó
   // (giá/modifier preview + giá thật khi tạo đơn đều resolve theo user này) và coi như lên đơn vào ngày đó.
@@ -452,7 +455,7 @@ export default function ImportOrder() {
       {!hasData ? (
         <>
           {/* Method chooser */}
-          <div className={`mt-8 grid gap-4 ${isSuperAdmin ? 'lg:grid-cols-2' : ''}`}>
+          <div className={`mt-8 grid gap-4 ${isSuperAdmin ? 'lg:grid-cols-3' : ''}`}>
             {/* Method 1 — Upload */}
             <section className="overflow-hidden rounded-[22px] bg-surface-raised shadow-card">
               <header className="flex items-center gap-3 px-6 pb-1 pt-6">
@@ -523,6 +526,42 @@ export default function ImportOrder() {
                   <div className="text-center">
                     <p className="font-semibold text-ink-primary">{t('importOrder.paste.from')}</p>
                     <p className="text-xs text-ink-secondary">{t('importOrder.paste.fromSub')}</p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-600 px-4 py-1.5 text-[13px] font-medium text-white">
+                    <MousePointerClick size={14} /> {t('importOrder.paste.open')}
+                  </span>
+                </button>
+              </div>
+            </section>
+            )}
+
+            {/* Method 3 — Dán đơn S2B (chỉ SuperAdmin): mã phôi S2B → SKU HasaPrint, đơn vào tài khoản đang đăng nhập */}
+            {isSuperAdmin && (
+            <section className="overflow-hidden rounded-[22px] bg-surface-raised shadow-card">
+              <header className="flex items-center gap-3 px-6 pb-1 pt-6">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-600 text-[14px] font-semibold text-white">
+                  3
+                </span>
+                <div className="flex-1">
+                  <p className="text-[19px] font-semibold tracking-[-0.01em] text-ink-primary">{t('importOrder.s2b.cardTitle')}</p>
+                  <p className="text-[13px] text-ink-tertiary">{t('importOrder.s2b.cardSub')}</p>
+                </div>
+                <span className="rounded-full bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-secondary">
+                  S2B
+                </span>
+              </header>
+              <div className="p-6">
+                <button
+                  type="button"
+                  onClick={() => setIsS2bOpen(true)}
+                  className="group flex w-full cursor-pointer flex-col items-center gap-3 rounded-xl border border-dashed border-black/[0.15] bg-transparent py-8 transition-colors hover:border-primary-500 hover:bg-primary-50/40 dark:border-white/[0.18] dark:hover:bg-primary-500/10"
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary-50 text-primary-600 transition-transform group-hover:scale-105 dark:bg-primary-500/15 dark:text-primary-400">
+                    <Factory size={28} />
+                  </div>
+                  <div className="text-center">
+                    <p className="font-semibold text-ink-primary">{t('importOrder.s2b.cardFrom')}</p>
+                    <p className="text-xs text-ink-secondary">{t('importOrder.s2b.cardFromSub')}</p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-600 px-4 py-1.5 text-[13px] font-medium text-white">
                     <MousePointerClick size={14} /> {t('importOrder.paste.open')}
@@ -731,6 +770,8 @@ export default function ImportOrder() {
           </aside>
         </div>
       </Modal>
+
+      {isSuperAdmin && <S2bPasteImport open={isS2bOpen} onClose={() => setIsS2bOpen(false)} />}
     </div>
   );
 }

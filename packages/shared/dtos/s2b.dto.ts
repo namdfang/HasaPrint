@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { IDZod, ResZod } from '..';
 
-// Đẩy đơn sang nhà máy S2B (Open API s2bdiy.com) — chỉ Admin/SuperAdmin. Mỗi đơn HasaPrint có tối đa
+// Đẩy đơn sang nhà máy S2B (Open API s2bdiy.com) — chỉ SuperAdmin. Mỗi đơn HasaPrint có tối đa
 // 1 bản ghi s2bOrders (khóa orderId); third_order_id bên S2B = mã đơn HasaPrint (order.code).
 
 export const S2bPushStatus = {
@@ -103,3 +103,66 @@ export const CancelS2bOrdersResZod = ResZod.extend({
   }),
 });
 export class CancelS2bOrdersResDto extends createZodDto(extendApi(CancelS2bOrdersResZod)) {}
+
+// Import đơn bằng cách dán dòng (Tab) — mỗi dòng: Order ID, mã phôi S2B, số lượng, size, màu, link design mặt trước,
+// link mặt sau hoặc SKU người bán (`xxx-<mã item S2B>`), mockup, tracking, link label, [địa chỉ tuỳ chọn].
+// Đơn tạo trong tài khoản người dán; chưa đẩy S2B (đẩy bằng menu S2B ở bảng Orders).
+export const S2bImportZod = z.object({
+  text: z.string().min(1).max(2_000_000),
+});
+export class S2bImportDto extends createZodDto(extendApi(S2bImportZod)) {}
+
+// Lỗi / cảnh báo theo mã — web dịch qua i18n `orders.s2bImport.issue.<code>`.
+export const S2bImportIssueZod = z.object({
+  code: z.string(),
+  params: z.record(z.union([z.string(), z.number()])).optional(),
+});
+export type S2bImportIssue = z.infer<typeof S2bImportIssueZod>;
+
+export const S2bImportRowZod = z.object({
+  line: z.number(), // số dòng trong đoạn dán (bắt đầu từ 1)
+  externalId: z.string(),
+  s2bCode: z.string(),
+  quantity: z.number(),
+  size: z.string(),
+  color: z.string(),
+  frontUrl: z.string().optional(),
+  backUrl: z.string().optional(),
+  reference: z.string().optional(), // SKU người bán ở cột 7 (khi không phải link)
+  mockupUrl: z.string().optional(),
+  trackingNumber: z.string().optional(),
+  labelUrl: z.string().optional(),
+  address: z.object({
+    firstName: z.string(),
+    lastName: z.string().optional(),
+    addressLine1: z.string(),
+    addressLine2: z.string().optional(),
+    city: z.string(),
+    region: z.string(),
+    zip: z.string(),
+    phone: z.string().optional(),
+  }),
+  addressPlaceholder: z.boolean(),
+  // Kết quả tra phôi
+  basicProductId: z.number().optional(),
+  productName: z.string().optional(),
+  s2bSize: z.string().optional(),
+  s2bColor: z.string().optional(),
+  itemCode: z.string().optional(),
+  sku: z.string().optional(), // SKU HasaPrint (skuMap của Supplier Catalog)
+  errors: S2bImportIssueZod.array(),
+  warnings: S2bImportIssueZod.array(),
+  // Sau khi import
+  imported: z.boolean().optional(),
+  orderCode: z.string().optional(),
+  result: z.string().optional(),
+});
+export type S2bImportRow = z.infer<typeof S2bImportRowZod>;
+
+export const S2bImportResZod = ResZod.extend({
+  data: z.object({
+    rows: S2bImportRowZod.array(),
+    imported: z.number(), // số đơn tạo thành công (0 khi chỉ kiểm tra)
+  }),
+});
+export class S2bImportResDto extends createZodDto(extendApi(S2bImportResZod)) {}

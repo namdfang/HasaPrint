@@ -21,10 +21,21 @@ const syncS2bOrders = (orderIds: string[]) => {
   return callApi(`/${CONFIG.API_VERSION}/s2b/orders/sync`, 'post', { orderIds });
 };
 
+// Import đơn dán từ bảng tính (chỉ SuperAdmin): check = chỉ kiểm tra, import = tạo đơn trong tài khoản đang đăng nhập
+const checkS2bImport = (text: string) => {
+  return callApi(`/${CONFIG.API_VERSION}/s2b/import/check`, 'post', { text });
+};
+
+const importS2bOrders = (text: string) => {
+  return callApi(`/${CONFIG.API_VERSION}/s2b/import`, 'post', { text });
+};
+
 export const s2b = {
   getS2bOrders,
   pushS2bOrders,
   payS2bOrders,
   cancelS2bOrders,
   syncS2bOrders,
+  checkS2bImport,
+  importS2bOrders,
 };
