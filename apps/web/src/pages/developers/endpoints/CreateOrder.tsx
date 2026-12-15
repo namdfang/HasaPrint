@@ -137,6 +137,8 @@ const CreateOrder: React.FC = () => (
       { name: 'orders[].lineItems[].collarArtworkUrl', type: 'URL', description: 'Collar Design' },
       { name: 'orders[].lineItems[].mockupUrls', type: 'URL[]', description: 'Max 2' },
       { name: 'orders[].lineItems[].sellerNote', type: 'string', description: 'Optional, 2-255 chars' },
+      { name: 'orders[].lineItems[].printSide', type: 'string', description: "Optional. Omit to auto-detect from the artworks sent ('1 side', '2 side', '+ sleeves'); if sent, it must be one of the product's print side options" },
+      { name: 'orders[].lineItems[].printType', type: 'string', description: "Optional. One of the product's print type options (e.g. DTG / DTF) when the product has them" },
       { name: 'orders[].shippingAddress', type: 'object', required: true, description: 'Shipping Address — xem chi tiết các field bên dưới' },
       { name: 'orders[].shippingAddress.firstName', type: 'string', required: true, description: 'First name' },
       { name: 'orders[].shippingAddress.lastName', type: 'string', required: true, description: 'Last name' },

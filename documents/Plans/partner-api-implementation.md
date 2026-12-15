@@ -516,6 +516,11 @@ Methods (Phase 1):
   - Return sanitized order
 - `cancelOrder(orderCode, user)` — call existing cancel logic, ensure ownership, sanitize
 
+**Hiện trạng (cập nhật 12/2026):**
+- **Sản phẩm đang ẩn** (`products.isHidden = true`, vd hàng vừa đẩy từ Supplier Catalog) không lộ qua partner API: list variants loại bỏ, lookup trả vào `notFound`, get variant 404, tạo đơn báo `VARIANT_NOT_FOUND` (helper `hiddenProductIds()`).
+- **Mặt in / phụ phí:** line item nhận thêm `printSide`, `printType` (tuỳ chọn). Bỏ trống `printSide` thì `resolvePrintSide()` tự suy theo số mặt có artwork (front + back → `2 side`, 1 mặt → `1 side`, có left/right → `N side + sleeves` hoặc `N+1 side`) rồi truyền vào `orderService.createOrder` để cộng `priceDelta` của modifier. Giá trị truyền vào không khớp modifier của product → `INVALID_PRINT_SIDE` / `INVALID_PRINT_TYPE`.
+- **Câu lỗi không lộ provider:** mã lỗi trung tính `MOCKUP_REQUIRED`, `MOCKUP_REQUIRED_2_SIDE`, `MOCKUP_MAX_1`, `LEFT_ARTWORK_NOT_SUPPORTED`, `RIGHT_ARTWORK_NOT_SUPPORTED`; message ghi "Sản phẩm này…", không có tên/mã provider. Danh sách mã lỗi cho dev ở trang `/developers` (`sections/Errors.tsx`).
+
 ### File: `apps/api/src/modules/partner-api/partner-api.module.ts` (NEW)
 
 ```ts

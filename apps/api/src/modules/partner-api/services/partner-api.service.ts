@@ -86,6 +86,49 @@ export class PartnerApiService {
     };
   }
 
+  // Sản phẩm đang ẩn trên catalog không được lộ / đặt qua partner API (giống web seller).
+  private async hiddenProductIds(): Promise<string[]> {
+    const hidden = await this.productRepository.findAll({ isHidden: true }, { select: ['_id'] });
+
+    return hidden.map((product: any) => String(product._id));
+  }
+
+  // Mặt in của line item: seller truyền printSide thì phải khớp modifier của product; bỏ trống thì
+  // tự suy theo số mặt có artwork để cộng đúng phụ phí (vd áo 2 mặt -> '2 side' +delta).
+  private resolvePrintSide(
+    modifiers: Array<{ name: string }> | undefined,
+    li: { printSide?: string; frontArtworkUrl?: string; backArtworkUrl?: string; leftArtworkUrl?: string; rightArtworkUrl?: string },
+  ): { value?: string; error?: string } {
+    const options = modifiers ?? [];
+    const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLowerCase();
+    const find = (name: string) => options.find((option) => normalize(option.name) === normalize(name));
+
+    if (li.printSide) {
+      if (!options.length) return { value: li.printSide };
+      const matched = find(li.printSide);
+
+      return matched
+        ? { value: matched.name }
+        : { error: `printSide '${li.printSide}' không hợp lệ. Giá trị cho phép: ${options.map((option) => option.name).join(', ')}` };
+    }
+
+    if (!options.length) return {};
+
+    const sides = (li.frontArtworkUrl ? 1 : 0) + (li.backArtworkUrl ? 1 : 0);
+    const sleeves = !!(li.leftArtworkUrl || li.rightArtworkUrl);
+    const candidates = sleeves
+      ? [`${sides} side + sleeves`, `${sides + 1} side`, `${sides} side`]
+      : [`${sides} side`];
+
+    for (const name of candidates) {
+      const matched = find(name);
+
+      if (matched) return { value: matched.name };
+    }
+
+    return {};
+  }
+
   // ============ PRODUCT VARIANTS ============
 
   async listVariants(query: ListPartnerVariantsQueryDto, _ctx: ApiUserContext): Promise<PartnerSuccess<{ items: PartnerVariant[]; total: number; page: number; limit: number }>> {
@@ -95,11 +138,15 @@ export class PartnerApiService {
     if (productCode) {
       const product = await this.productRepository.findOne({ code: productCode });
 
-      if (product) {
+      if (product && !(product as any).isHidden) {
         filter.productId = (product as any)._id;
       } else {
         return { success: true, data: { items: [], total: 0, page, limit } };
       }
+    } else {
+      const hiddenIds = await this.hiddenProductIds();
+
+      if (hiddenIds.length) filter.productId = { $nin: hiddenIds };
     }
 
     if (search) {
@@ -146,8 +193,10 @@ export class PartnerApiService {
       return { success: true, data: { found: [], notFound: [] } };
     }
 
+    const hiddenIds = await this.hiddenProductIds();
     const variants = await this.productVariantRepository.findAll({
       code: { $in: uniqueCodes },
+      ...(hiddenIds.length ? { productId: { $nin: hiddenIds } } : {}),
     });
 
     const productIds = [...new Set(variants.map((v: any) => v.productId).filter(Boolean))];
@@ -199,8 +248,15 @@ export class PartnerApiService {
     }
 
     const product = await this.productRepository.findOneById((variant as any).productId, {
-      select: ['_id', 'title', 'code', 'optionNames'],
+      select: ['_id', 'title', 'code', 'optionNames', 'isHidden'],
     });
+
+    if (!product || (product as any).isHidden) {
+      throw new NotFoundException({
+        success: false,
+        error: { code: PartnerApiErrorCode.VariantNotFound, message: `Variant '${variantCode}' not found` },
+      });
+    }
 
     const data: PartnerVariant = {
       variantCode: (variant as any).code,
@@ -418,10 +474,12 @@ export class PartnerApiService {
 
     // 1.3 Resolve variant codes (batch query)
     const allVariantCodes = [...new Set(orders.flatMap((o) => o.lineItems.map((li) => li.variantCode)))];
+    const hiddenIds = allVariantCodes.length ? await this.hiddenProductIds() : [];
     const variants = allVariantCodes.length
       ? await this.productVariantRepository.findAll({
           code: { $in: allVariantCodes },
           status: Status.Active,
+          ...(hiddenIds.length ? { productId: { $nin: hiddenIds } } : {}),
         })
       : [];
 
@@ -457,9 +515,11 @@ export class PartnerApiService {
     // Cũng cần product code để check collar artwork
     const productIds = [...new Set(variants.map((v: any) => v.productId).filter(Boolean))];
     const products = productIds.length
-      ? await this.productRepository.findAll({ _id: { $in: productIds } }, { select: ['_id', 'code'] })
+      ? await this.productRepository.findAll({ _id: { $in: productIds } }, { select: ['_id', 'code', 'modifiers'] })
       : [];
     const productById = new Map(products.map((p: any) => [p._id, p]));
+    // (orderIdx:liIdx) -> printSide đã chuẩn hoá theo modifier của product
+    const printSideMap = new Map<string, string>();
 
     orders.forEach((o, idx) => {
       o.lineItems.forEach((li, liIdx) => {
@@ -472,6 +532,32 @@ export class PartnerApiService {
         const providerCode = provider?.code;
         const productCode = product?.code;
 
+        const printSide = this.resolvePrintSide(product?.modifiers?.printSide, li);
+
+        if (printSide.error) {
+          this.pushIssue(validationErrors, idx, o.externalRef, {
+            field: `lineItems[${liIdx}].printSide`,
+            code: 'INVALID_PRINT_SIDE',
+            message: printSide.error,
+          });
+        } else if (printSide.value) {
+          printSideMap.set(`${idx}:${liIdx}`, printSide.value);
+        }
+
+        const printTypes: Array<{ name: string }> = product?.modifiers?.printType ?? [];
+
+        if (li.printType && printTypes.length) {
+          const matched = printTypes.some((option) => option.name.trim().toLowerCase() === li.printType!.trim().toLowerCase());
+
+          if (!matched) {
+            this.pushIssue(validationErrors, idx, o.externalRef, {
+              field: `lineItems[${liIdx}].printType`,
+              code: 'INVALID_PRINT_TYPE',
+              message: `printType '${li.printType}' không hợp lệ. Giá trị cho phép: ${printTypes.map((option) => option.name).join(', ')}`,
+            });
+          }
+        }
+
         const hasFront = !!li.frontArtworkUrl;
         const hasBack = !!li.backArtworkUrl;
         const isTwoSide = hasFront && hasBack;
@@ -482,14 +568,14 @@ export class PartnerApiService {
           if (isTwoSide && mockupCount < 2) {
             this.pushIssue(validationErrors, idx, o.externalRef, {
               field: `lineItems[${liIdx}].mockupUrls`,
-              code: 'FLASHSHIP_2SIDE_NEED_2_MOCKUPS',
-              message: 'Flashship 2-side print yêu cầu 2 mockup URLs',
+              code: 'MOCKUP_REQUIRED_2_SIDE',
+              message: 'Sản phẩm này in 2 mặt yêu cầu 2 mockup URLs',
             });
           } else if (!isTwoSide && mockupCount < 1) {
             this.pushIssue(validationErrors, idx, o.externalRef, {
               field: `lineItems[${liIdx}].mockupUrls`,
-              code: 'FLASHSHIP_NEED_MOCKUP',
-              message: 'Flashship yêu cầu ít nhất 1 mockup URL',
+              code: 'MOCKUP_REQUIRED',
+              message: 'Sản phẩm này yêu cầu ít nhất 1 mockup URL',
             });
           }
         }
@@ -499,16 +585,16 @@ export class PartnerApiService {
           if (mockupCount === 0) {
             this.pushIssue(validationErrors, idx, o.externalRef, {
               field: `lineItems[${liIdx}].mockupUrls`,
-              code: 'ONOS_NEED_MOCKUP',
-              message: 'ONOS yêu cầu ít nhất 1 mockup URL',
+              code: 'MOCKUP_REQUIRED',
+              message: 'Sản phẩm này yêu cầu ít nhất 1 mockup URL',
             });
           }
 
           if (mockupCount > 1) {
             this.pushIssue(validationErrors, idx, o.externalRef, {
               field: `lineItems[${liIdx}].mockupUrls`,
-              code: 'ONOS_MAX_1_MOCKUP',
-              message: 'ONOS không hỗ trợ nhiều hơn 1 mockup',
+              code: 'MOCKUP_MAX_1',
+              message: 'Sản phẩm này chỉ nhận tối đa 1 mockup URL',
             });
           }
         }
@@ -521,16 +607,16 @@ export class PartnerApiService {
         if (li.leftArtworkUrl && !supportsLeftRight) {
           this.pushIssue(validationErrors, idx, o.externalRef, {
             field: `lineItems[${liIdx}].leftArtworkUrl`,
-            code: 'PROVIDER_NO_LEFT_ARTWORK',
-            message: `Provider '${providerCode}' không hỗ trợ left artwork`,
+            code: 'LEFT_ARTWORK_NOT_SUPPORTED',
+            message: 'Sản phẩm này không hỗ trợ left artwork',
           });
         }
 
         if (li.rightArtworkUrl && !supportsLeftRight) {
           this.pushIssue(validationErrors, idx, o.externalRef, {
             field: `lineItems[${liIdx}].rightArtworkUrl`,
-            code: 'PROVIDER_NO_RIGHT_ARTWORK',
-            message: `Provider '${providerCode}' không hỗ trợ right artwork`,
+            code: 'RIGHT_ARTWORK_NOT_SUPPORTED',
+            message: 'Sản phẩm này không hỗ trợ right artwork',
           });
         }
 
@@ -696,6 +782,8 @@ export class PartnerApiService {
             mockupIds: mockupIds.length ? mockupIds : undefined,
             quantity: li.quantity,
             sellerNote: li.sellerNote,
+            printSide: printSideMap.get(`${idx}:${liIdx}`),
+            printType: li.printType,
           });
         });
 

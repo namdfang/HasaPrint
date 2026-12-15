@@ -126,6 +126,9 @@ export const PartnerLineItemInputZod = z
     collarArtworkUrl: z.string().url('collarArtworkUrl must be a valid URL').optional(),
     mockupUrls: z.array(z.string().url('mockupUrls items must be valid URLs')).max(2, 'Max 2 mockup URLs').optional(),
     sellerNote: z.string().min(NOTE_MIN_LENGTH).max(NOTE_MAX_LENGTH).optional(),
+    // Tuỳ chọn: bỏ trống thì printSide tự suy theo số mặt có artwork ('1 side' / '2 side' / '+ sleeves')
+    printSide: z.string().trim().min(1).max(50).optional(),
+    printType: z.string().trim().min(1).max(50).optional(),
   })
   .superRefine((data, ctx) => {
     if (!data.frontArtworkUrl && !data.backArtworkUrl) {
