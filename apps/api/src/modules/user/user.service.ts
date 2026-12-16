@@ -123,6 +123,7 @@ export class UserService {
           managedUserIds: 1,
           managedProductIds: 1,
           visibleProductIds: 1,
+          apiAccess: 1,
 
           role: {
             name: 1,
@@ -216,6 +217,7 @@ export class UserService {
           forcePassChange: 1,
           refCode: 1,
           googleAvatarUrl: 1,
+          apiAccess: 1,
 
           avatar: {
             url: 1,
@@ -646,6 +648,12 @@ export class UserService {
     // Admin/SuperAdmin gán giới hạn catalog cho Seller (visibleProductIds). Xóa cache để hiệu lực ngay.
     if (isAdminRole(user) && updateUserDto.visibleProductIds !== undefined) {
       (update as Record<string, unknown>).visibleProductIds = updateUserDto.visibleProductIds;
+      await this.redisCacheService.deleteKey(`user:${userUpdate._id}`);
+    }
+
+    // Admin/SuperAdmin bật/tắt quyền dùng Partner API cho seller. Xóa cache để key bị chặn/mở ngay.
+    if (isAdminRole(user) && updateUserDto.apiAccess !== undefined) {
+      (update as Record<string, unknown>).apiAccess = updateUserDto.apiAccess;
       await this.redisCacheService.deleteKey(`user:${userUpdate._id}`);
     }
 

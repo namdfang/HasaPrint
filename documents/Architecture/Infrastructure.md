@@ -208,8 +208,7 @@ Tất cả env variables được quản lý qua `ApiConfigService` (`apps/api/s
 | `APP_NAME` | Yes | — | Tên PM2 process |
 | `APP_INSTANCES` | No | `1` | Số PM2 instances |
 | `FALLBACK_LANGUAGE` | No | `en_US` | Ngôn ngữ mặc định |
-| `ENABLE_DOCUMENTATION` | No | `true` | Bật/tắt Swagger docs |
-| `API_VERSION` | No | — | Version hiển thị trên Swagger |
+| `API_VERSION` | No | — | Version API |
 | `WEB_URL` | Yes | — | URL của Web App |
 | `DOMAIN_NAME` | Yes | — | Domain name chính |
 
@@ -396,7 +395,7 @@ Filebeat watches `apps/api/logs/` directory and ships to Elasticsearch.
 
 | Service | Cách kiểm tra |
 |---------|--------------|
-| API Server | `curl http://localhost:3007/documentation` |
+| API Server | `curl "http://localhost:3007/api/v1/products?page=1&limit=1"` (không có Swagger — đã gỡ hẳn, `/documentation` trả 404) |
 | RabbitMQ | `http://localhost:15672` (Management UI) |
 | Redis | `redis-cli -a $REDIS_PASSWORD ping` |
 | Elasticsearch | `curl http://localhost:9200` |

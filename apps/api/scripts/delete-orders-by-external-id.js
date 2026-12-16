@@ -1,5 +1,5 @@
 // Xoá order + lineItems theo externalId. Logs nằm trong field `logs` embedded của order nên tự mất theo.
-// riinUploads KHÔNG xoá — dedupe theo sourceUrl xuyên order, không gắn riêng 1 order nào.
+// orbitUploads KHÔNG xoá — dedupe theo sourceUrl xuyên order, không gắn riêng 1 order nào.
 // Chạy preview trước (CONFIRM_DELETE=false mặc định) để soát đúng order rồi mới đổi true và chạy lại.
 // Lệnh chạy: mongosh mongodb://localhost:27017/hasaprint apps/api/scripts/delete-orders-by-external-id.js
 

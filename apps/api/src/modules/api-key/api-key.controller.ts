@@ -1,7 +1,21 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Inject, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  ForbiddenException,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthUser } from 'core';
 import {
+  canUseApi,
   CreateApiKeyDto,
   CreateApiKeyResDto,
   ListAllApiKeysQueryDto,
@@ -43,6 +57,10 @@ export class ApiKeyController {
         scopes: dto.scopes,
       }),
     });
+
+    if (!canUseApi(user)) {
+      throw new ForbiddenException('API access is not enabled for this account');
+    }
 
     const { key, secretKey } = await this.apiKeyService.createKey(user._id, dto);
 

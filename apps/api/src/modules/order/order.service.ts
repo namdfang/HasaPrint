@@ -64,6 +64,7 @@ import type {
   IdMessageDto,
   ImportOrderBaseCostDto,
   ImportOrdersDto,
+  ImportOrderResult,
   ImportOrderTrackingsDto,
   ManualSendToProviderDto,
   MatchOrderDto,
@@ -107,15 +108,18 @@ import {
   NEXT_ORDER_STATUS,
   ORDER_CODE_PREFIX,
   WELCOME_DISCOUNT_AMOUNT,
+  ORDER_IMPORT_COLUMNS,
   ORDER_IMPORT_HEADERS,
   ORDER_TRACKING_IMPORT_HEADERS,
   OrderReviewStatus,
   OrderStatisticChartGroupBy,
   OrderStatisticChartType,
   OrderStatus,
+  normalizeProductShippingMethod,
   OrderType,
   PrintSide,
   ProductionLine,
+  ProductShippingMethod,
   ProviderCode,
   ProviderType,
   REVERSED_BULK_SHIP_OUT_ORDERS_HEADERS,
@@ -125,6 +129,7 @@ import {
   ShippingMethod,
   ShippingStatus,
   ShippingType,
+  shippingMethodForLabel,
   Status,
   STATUS_TIME_RANGES,
   ThirdShippingService,
@@ -135,9 +140,9 @@ import {
   TransactionType,
 } from 'shared';
 
-import { RIIN_DEFAULT_ACCOUNT, RiinService } from '@/modules/riin/riin.service';
-import type { RiinUploadEntity } from '@/modules/riin/riin-upload.entity';
-import { RiinUploadRepository } from '@/modules/riin/riin-upload.repository';
+import { ORBIT_DEFAULT_ACCOUNT, OrbitService } from '@/modules/orbit/orbit.service';
+import type { OrbitUploadEntity } from '@/modules/orbit/orbit-upload.entity';
+import { OrbitUploadRepository } from '@/modules/orbit/orbit-upload.repository';
 
 import type { FulfillableOrder } from '@/constants';
 import { CounterType } from '@/constants';
@@ -288,8 +293,8 @@ export class OrderService {
     private readonly amqpConnection: AmqpConnection,
     private readonly redisCacheService: RedisCacheService,
     private readonly systemConfigService: SystemConfigService,
-    private readonly riinService: RiinService,
-    private readonly riinUploadRepository: RiinUploadRepository,
+    private readonly orbitService: OrbitService,
+    private readonly orbitUploadRepository: OrbitUploadRepository,
     @Inject('winston') private readonly logger: Logger,
     @InjectModel(ProductWeightEntity.name)
     private productWeightModel: Model<ProductWeightDocument>,
@@ -348,19 +353,6 @@ export class OrderService {
         throw error;
       },
     );
-  }
-
-  // Block import / creating new orders base on time
-  checkOrderBlocking(): void {
-    // Set the timezone to Hanoi (Vietnam)
-    const now = dayjs().tz('Asia/Ho_Chi_Minh');
-
-    if (
-      !process.env.IS_PROD && // Check if the current time is after 22:30
-      (now.hour() < 8 || (now.hour() === 22 && now.minute() >= 30) || now.hour() > 22)
-    ) {
-      throw new ForbiddenException('Order import is not allowed after 20:30 in the Hanoi time zone.');
-    }
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -1127,7 +1119,7 @@ export class OrderService {
       },
     ] as PipelineStage[];
 
-    // "Đơn thiếu basecost" — tiêu chí riêng giống RiinBaseCostSyncJob (status IN_PRODUCTION_ONWARD_STATUSES
+    // "Đơn thiếu basecost" — tiêu chí riêng giống OrbitBaseCostSyncJob (status IN_PRODUCTION_ONWARD_STATUSES
     // + baseCost null), KHÔNG phụ thuộc status chip vì đây là tiêu chí xác định "thiếu", không phải hiển thị.
     const missingBaseCostAggPipeline = [
       { $match: filterQuery },
@@ -1877,13 +1869,13 @@ export class OrderService {
     applyDateFilters(filterQuery, from, to);
 
     // Quick-filter "Thiếu basecost" (từ tab Tài chính) — override status: đúng tiêu chí
-    // RiinBaseCostSyncJob dùng để quét (IN_PRODUCTION_ONWARD_STATUSES + baseCost null).
+    // OrbitBaseCostSyncJob dùng để quét (IN_PRODUCTION_ONWARD_STATUSES + baseCost null).
     if (missingBaseCost) {
       filterQuery.status = { $in: [...IN_PRODUCTION_ONWARD_STATUSES] };
       filterQuery.baseCost = null;
     }
 
-    // Quick-filter "Chưa đầy đủ design (7 ngày)": đơn 7 ngày gần nhất có file design/mockup (diện đẩy Riin)
+    // Quick-filter "Chưa đầy đủ design (7 ngày)": đơn 7 ngày gần nhất có file design/mockup (diện đẩy Orbit)
     // chưa đẩy xong hết hoặc có file lỗi — override date range về đúng 7 ngày, bất kể from/to người dùng chọn.
     if (designIncomplete7d) {
       const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -2571,7 +2563,7 @@ export class OrderService {
       // provider code
     }
 
-    // Bảng orders: gắn trạng thái đẩy riin theo TỪNG mặt để admin thấy ngay không cần mở màn soát.
+    // Bảng orders: gắn trạng thái đẩy orbit theo TỪNG mặt để admin thấy ngay không cần mở màn soát.
     await this.attachPushStatuses(mappedOrders);
 
     return {
@@ -2580,18 +2572,18 @@ export class OrderService {
     };
   }
 
-  // Filter record riinUploads theo tài khoản: record cũ THIẾU field account = tài khoản mặc định 'main'
+  // Filter record orbitUploads theo tài khoản: record cũ THIẾU field account = tài khoản mặc định 'main'
   // ($in với null match cả doc không có field) — không cần migrate data cũ.
-  private static riinAccountFilter(account: string): Record<string, unknown> {
-    return account === RIIN_DEFAULT_ACCOUNT ? { account: { $in: [RIIN_DEFAULT_ACCOUNT, null] } } : { account };
+  private static orbitAccountFilter(account: string): Record<string, unknown> {
+    return account === ORBIT_DEFAULT_ACCOUNT ? { account: { $in: [ORBIT_DEFAULT_ACCOUNT, null] } } : { account };
   }
 
   // Gắn `pushStatuses: {Front|Back|Left|Right|Collar|Mockup: 'Uploading'|'Success'|'Failed'}` và
   // `pushNames: {side: remoteName}` (chỉ record Success — tên file trên hệ thống mới, dùng cho export factory)
-  // vào từng line item của trang orders — map artworkId -> ImageEntity.url (khóa dedupe riinUploads) -> record. 2 query cho cả trang.
-  // Mọi trạng thái tính theo tài khoản riin ACTIVE; trạng thái đẩy cấp ĐƠN của tài khoản khác bị ẩn đi.
-  // Tiêu chí "Chưa đầy đủ design (7 ngày)": trong các file diện đẩy Riin của đơn (artwork 5 mặt +
-  // mockup đầu tiên, dedupe theo artworkId — giống buildRiinPushSpecs/attachPushStatuses), phải
+  // vào từng line item của trang orders — map artworkId -> ImageEntity.url (khóa dedupe orbitUploads) -> record. 2 query cho cả trang.
+  // Mọi trạng thái tính theo tài khoản orbit ACTIVE; trạng thái đẩy cấp ĐƠN của tài khoản khác bị ẩn đi.
+  // Tiêu chí "Chưa đầy đủ design (7 ngày)": trong các file diện đẩy Orbit của đơn (artwork 5 mặt +
+  // mockup đầu tiên, dedupe theo artworkId — giống buildOrbitPushSpecs/attachPushStatuses), phải
   // pushed === total (không file lỗi, không file chưa đẩy) mới coi là "đủ". Đơn không có file nào
   // thuộc diện đẩy (total = 0) được coi là đủ vì không có gì cần đẩy.
   private async findDesignIncompleteOrderIds(since: Date): Promise<string[]> {
@@ -2633,7 +2625,7 @@ export class OrderService {
       }
     }
 
-    const account = await this.riinService.resolveActiveAccountKey();
+    const account = await this.orbitService.resolveActiveAccountKey();
     const imageDocs =
       artworkIds.size > 0
         ? await this.imageRepository.findAll({ _id: { $in: [...artworkIds] } }, { select: ['_id', 'url'] })
@@ -2642,9 +2634,9 @@ export class OrderService {
     const urls = [...new Set(urlById.values())];
     const records =
       urls.length > 0
-        ? await this.riinUploadRepository.findAll({
+        ? await this.orbitUploadRepository.findAll({
             sourceUrl: { $in: urls },
-            ...OrderService.riinAccountFilter(account),
+            ...OrderService.orbitAccountFilter(account),
           })
         : [];
     const statusByUrl = new Map(records.map((r) => [r.sourceUrl, r.status]));
@@ -2694,12 +2686,12 @@ export class OrderService {
   }
 
   private async attachPushStatuses(orders: any[]): Promise<void> {
-    const account = await this.riinService.resolveActiveAccountKey();
+    const account = await this.orbitService.resolveActiveAccountKey();
 
     // Đơn đã đẩy bằng tài khoản KHÁC tài khoản active -> ẩn trạng thái đẩy cấp đơn (coi như chưa đẩy trên
     // tài khoản này); đơn cũ không có designPushAccount = đẩy bằng 'main'.
     for (const order of orders) {
-      if (order.designPushStatus && (order.designPushAccount ?? RIIN_DEFAULT_ACCOUNT) !== account) {
+      if (order.designPushStatus && (order.designPushAccount ?? ORBIT_DEFAULT_ACCOUNT) !== account) {
         order.designPushStatus = undefined;
         order.designPushError = undefined;
         order.designPushProgress = undefined;
@@ -2735,7 +2727,7 @@ export class OrderService {
     const urlById = new Map(imageDocs.map((d) => [String(d._id), String(d.url ?? '') || String(d._id)]));
     const urls = [...new Set([...urlById.values()])];
     const records = urls.length
-      ? await this.riinUploadRepository.findAll({ sourceUrl: { $in: urls }, ...OrderService.riinAccountFilter(account) })
+      ? await this.orbitUploadRepository.findAll({ sourceUrl: { $in: urls }, ...OrderService.orbitAccountFilter(account) })
       : [];
     const statusByUrl = new Map(records.map((r) => [r.sourceUrl, r.status]));
     const nameByUrl = new Map(
@@ -3506,13 +3498,16 @@ export class OrderService {
     const activeArtworkIds: string[] = [];
     const activeMockupIds: string[] = [];
     const defaultOrderStatus = OrderStatus.Pending;
-    let biggestShippingFee = 0;
     let orderExtraItemFee = new Big(0);
     let orderExpeditedFee = new Big(0);
     let totalQuantity = 0;
-    // Quantity SBS đã xử lý qua các line item trước (cộng dồn toàn đơn) — dùng để xác định đơn vị đầu
-    // tiên của TOÀN đơn được miễn extraItemFee, không phải đơn vị đầu của từng line riêng lẻ.
-    let sbsUnitsProcessed = 0;
+    // Dòng của đơn seller shipping (Factory Label) — phí ship + extraItemFee tính sau khi duyệt hết dòng.
+    const sellerShippingLines: Array<{
+      index: number;
+      quantity: number;
+      shippingFee: number;
+      extraItemFeePerUnit: number;
+    }> = [];
     // eslint-disable-next-line sonarjs/cognitive-complexity
     const newLineItems: LineItemEntity[] = lineItems.map((lineItem, index) => {
       const product = products.find((productItem) => productItem._id === lineItem.productId) as ProductDocument;
@@ -3554,17 +3549,35 @@ export class OrderService {
       // Match name không phân biệt hoa/thường ('1 Side' từ paste vẫn ăn delta của '1 side').
       const printSideModifier = this.findModifierByName(product.modifiers?.printSide, lineItem.printSide);
       const printTypeModifier = this.findModifierByName(product.modifiers?.printType, lineItem.printType);
-      const shippingModifier = this.findModifierByName(product.modifiers?.shippingMethod, lineItem.shippingMethod);
+      const shippingModifier = this.findModifierByName(
+        product.modifiers?.shippingMethod,
+        normalizeProductShippingMethod(lineItem.shippingMethod) ?? lineItem.shippingMethod,
+      );
+
+      if (lineItem.shippingMethod && product.modifiers?.shippingMethod?.length && !shippingModifier) {
+        throw new BadRequestException(
+          `Product ${product.title} does not support ${lineItem.shippingMethod}. Available: ${product.modifiers.shippingMethod
+            .map((modifier) => modifier.name)
+            .join(', ')}`,
+        );
+      }
       const printSideDelta = printSideModifier?.priceDelta ?? 0;
       const printTypeDelta = printTypeModifier?.priceDelta ?? 0;
 
-      const variantShippingFee = shippingModifier?.shippingFee ?? (variant.shippingFee || product.shippingFee);
-      let variantPrice = new Big(variant.price).add(printSideDelta).add(printTypeDelta).toNumber();
-      let extraItemFee = 0;
+      const isSellerShipping = shippingType === ShippingType.Normal;
+      // Đơn không có label luôn đi Factory Label — dòng không ghi shippingMethod (đơn tạo tay) vẫn lấy phí Factory Label.
+      const sellerShippingModifier = isSellerShipping
+        ? shippingModifier ??
+          this.findModifierByName(product.modifiers?.shippingMethod, ProductShippingMethod.FactoryLabel)
+        : undefined;
+      const variantShippingFee =
+        (isSellerShipping ? sellerShippingModifier : shippingModifier)?.shippingFee ??
+        (variant.shippingFee || product.shippingFee || 0);
+      const variantPrice = new Big(variant.price).add(printSideDelta).add(printTypeDelta).toNumber();
+      const extraItemFee = 0;
 
-      // Ship By Seller: giá đã gồm ship → trừ ra + extra item.
-      // Ưu tiên field mới lineItem.shippingMethod; fallback option 'SHIPPING TYPE' cũ cho data cũ.
-      if (shippingType === ShippingType.Normal && variantShippingFee >= 5.99) {
+      if (isSellerShipping) {
+        // Fallback option 'SHIPPING TYPE' cũ cho data cũ.
         const variantShippingType =
           lineItem.shippingMethod ?? getOptionValue(variant.options, product.optionNames, 'SHIPPING TYPE');
 
@@ -3572,19 +3585,15 @@ export class OrderService {
           throw new BadRequestException('Ship by seller is not supported for this variant - only ship by Tiktok');
         }
 
-        if (variantShippingType?.toUpperCase().includes('SELLER')) {
-          variantPrice = new Big(variantPrice).sub(variantShippingFee).toNumber();
-          biggestShippingFee = Math.max(biggestShippingFee, variantShippingFee);
-
-          // Đơn vị đầu tiên của TOÀN đơn (cộng dồn qua các line item SBS xử lý trước đó) được miễn phí,
-          // mọi đơn vị sau đó đều bị tính extraItemFee/unit. Giá trị/unit ưu tiên: modifier shippingMethod
-          // của product > extraItemFee cấp variant > extraItemFee cấp product > 0 nếu chưa cấu hình.
-          const extraItemFeePerUnit =
-            shippingModifier?.extraItemFee ?? variant.extraItemFee ?? product.extraItemFee ?? 0;
-          const chargeableUnits = sbsUnitsProcessed === 0 ? Math.max(lineItem.quantity - 1, 0) : lineItem.quantity;
-          extraItemFee = new Big(extraItemFeePerUnit).mul(chargeableUnits).toNumber();
-          sbsUnitsProcessed += lineItem.quantity;
-        }
+        // extraItemFee/món: modifier Factory Label (kể cả override theo user/group, 0 = miễn) > variant > product.
+        // Ở variant/product, 0 nghĩa là chưa cấu hình (mặc định của form) nên đi tiếp xuống cấp dưới.
+        sellerShippingLines.push({
+          index,
+          quantity: lineItem.quantity,
+          shippingFee: variantShippingFee,
+          extraItemFeePerUnit:
+            sellerShippingModifier?.extraItemFee ?? (variant.extraItemFee || product.extraItemFee || 0),
+        });
       }
 
       let variantExpeditedFee = 0;
@@ -3595,12 +3604,6 @@ export class OrderService {
 
       const lineItemSubTotal = new Big(variantPrice).mul(lineItem.quantity);
       orderSubTotal = orderSubTotal.add(lineItemSubTotal);
-      orderExtraItemFee = orderExtraItemFee.add(extraItemFee);
-      console.log(
-        '🚀 ~ OrderService ~ constnewLineItems:LineItemEntity[]=lineItems.map ~ extraItemFee:',
-        extraItemFee,
-        orderExtraItemFee.toNumber(),
-      );
 
       const lineItemTotal = lineItemSubTotal.add(extraItemFee).add(variantExpeditedFee);
       orderExpeditedFee = orderExpeditedFee.add(variantExpeditedFee);
@@ -3626,20 +3629,43 @@ export class OrderService {
         sellerNote: lineItem.sellerNote,
         providerOptionalSku: lineItem.providerOptionalSku,
         // Trục tách khỏi variant + snapshot delta — lưu theo name chuẩn trên product.modifiers
-        // (paste '1 Side'/'dtf'/'ship by label' → lưu '1 side'/'DTF'/'Ship By Label')
+        // (paste '1 Side'/'dtf'/'customer label' → lưu '1 side'/'DTF'/'Customer Label')
         printSide: (printSideModifier?.name ?? lineItem.printSide) as LineItemEntity['printSide'],
         printType: (printTypeModifier?.name ?? lineItem.printType) as LineItemEntity['printType'],
-        shippingMethod: (shippingModifier?.name ?? lineItem.shippingMethod) as LineItemEntity['shippingMethod'],
+        shippingMethod: (shippingModifier?.name ??
+          normalizeProductShippingMethod(lineItem.shippingMethod) ??
+          sellerShippingModifier?.name) as LineItemEntity['shippingMethod'],
         printSideDelta,
         printTypeDelta,
         // index: lineItem.index,
       };
     });
 
-    console.log(
-      '🚀 ~ OrderService ~ constnewLineItems:LineItemEntity[]=lineItems.map ~ biggestShippingFee:',
-      biggestShippingFee,
-    );
+    // Seller shipping: tiền hàng giữ nguyên giá base; đơn cộng phí ship của món đầu (món có phí ship cao nhất)
+    // + extraItemFee cho mỗi món còn lại, kể cả món thứ 2 trở đi trong cùng dòng. Customer Label không cộng gì.
+    let shippingFee = 0;
+
+    if (sellerShippingLines.length > 0) {
+      let firstLine = sellerShippingLines[0];
+
+      for (const line of sellerShippingLines) {
+        if (line.shippingFee > firstLine.shippingFee) {
+          firstLine = line;
+        }
+      }
+
+      shippingFee = firstLine.shippingFee;
+
+      for (const line of sellerShippingLines) {
+        const chargeableUnits = line === firstLine ? line.quantity - 1 : line.quantity;
+        const lineExtraItemFee = new Big(line.extraItemFeePerUnit).mul(chargeableUnits).toNumber();
+        const newLineItem = newLineItems[line.index];
+
+        newLineItem.extraItemFee = lineExtraItemFee;
+        newLineItem.total = new Big(newLineItem.total).add(lineExtraItemFee).toNumber();
+        orderExtraItemFee = orderExtraItemFee.add(lineExtraItemFee);
+      }
+    }
 
     return {
       orderSubTotal,
@@ -3647,7 +3673,7 @@ export class OrderService {
       activeArtworkIds,
       activeMockupIds,
       defaultOrderStatus,
-      shippingFee: biggestShippingFee,
+      shippingFee,
       orderExtraItemFee,
       totalQuantity,
       expeditedFee: orderExpeditedFee,
@@ -3696,8 +3722,6 @@ export class OrderService {
       | undefined;
 
     try {
-      this.checkOrderBlocking();
-
       this.checkForDuplicateVariants(lineItems);
 
       await this.checkForExistingOrder(externalId, user);
@@ -4323,9 +4347,19 @@ export class OrderService {
       // eslint-disable-next-line no-console
       console.log('Invalid import data:', parseResult.error);
 
+      // Lỗi tự viết đã đủ nghĩa → chỉ hiện câu lỗi; lỗi mặc định của zod kèm tên cột seller thấy (không lộ tên field nội bộ).
       throw new Error(
-        'Invalid: ' +
-          parseResult.error.errors.map((error) => '`' + error.path.join('.') + '` ' + error.message).join('; '),
+        parseResult.error.errors
+          .map((error) => {
+            if (error.code === 'custom') {
+              return error.message;
+            }
+
+            const column = ORDER_IMPORT_COLUMNS.find((item) => item.key === error.path[0])?.header;
+
+            return column ? `${column}: ${error.message}` : error.message;
+          })
+          .join('; '),
       );
     }
 
@@ -4536,6 +4570,8 @@ export class OrderService {
 
     // Chuẩn hoá printSide về enum theo số mặt ('2 Side' -> '2 side', 'Front'/'Back' -> '1 side').
     const printSide = OrderService.normalizePrintSide(importOrder.printSide);
+    // Có label → Customer Label, không có label → Factory Label (giá trị ghi sai đã bị ExcelImportOrderZod chặn).
+    const fulfillShipping = shippingMethodForLabel(importOrder.shippingType === ShippingType.Label);
 
     if (existedOrder) {
       existedOrder.lineItems.push({
@@ -4554,7 +4590,7 @@ export class OrderService {
         // Trục tách khỏi variant (Color × Size) — nhập từ cột riêng
         printSide,
         printType: importOrder.printType as CreateLineItemDto['printType'],
-        shippingMethod: importOrder.fulfillShipping as CreateLineItemDto['shippingMethod'],
+        shippingMethod: fulfillShipping,
       });
     } else {
       let shippingMethod: ShippingMethod = ShippingMethod.Standard;
@@ -4605,7 +4641,7 @@ export class OrderService {
             // Trục tách khỏi variant (Color × Size) — nhập từ cột riêng
             printSide,
             printType: importOrder.printType as CreateLineItemDto['printType'],
-            shippingMethod: importOrder.fulfillShipping as CreateLineItemDto['shippingMethod'],
+            shippingMethod: fulfillShipping,
           },
         ],
         isCombined,
@@ -4775,7 +4811,7 @@ export class OrderService {
             await this.formatSingleOrder(formattedOrders, order, variants, stores, user);
             resolve(true);
           } catch (error) {
-            order.result = 'Format Error: ' + (error as Error).message;
+            order.result = (error as Error).message;
             resolve((error as Error).message);
           }
         }),
@@ -4792,9 +4828,7 @@ export class OrderService {
     return formattedOrders;
   }
 
-  async importOrders(importOrdersDto: ImportOrdersDto, user: UserDocument): Promise<Buffer> {
-    this.checkOrderBlocking();
-
+  async importOrders(importOrdersDto: ImportOrdersDto, user: UserDocument): Promise<ImportOrderResult[]> {
     const { fileContent, targetUserId, orderDate } = importOrdersDto;
 
     // "Nhập hộ": chỉ SuperAdmin được chọn user khác + ngày khác để đơn coi như do user đó tự lên vào ngày đó.
@@ -4845,6 +4879,19 @@ export class OrderService {
 
     // console.log(JSON.stringify(formattedOrders, null, 2));
 
+    // Gom kết quả theo Order ID (1 đơn có thể nhiều dòng); lỗi từng dòng (format) đã ghi ở row.result.
+    const results = new Map<string, ImportOrderResult>();
+
+    for (const row of orders) {
+      const item = results.get(row.externalId) ?? { externalId: row.externalId, success: false, errors: [] };
+
+      if (row.result) {
+        item.errors.push(row.result);
+      }
+
+      results.set(row.externalId, item);
+    }
+
     for (const order of formattedOrders) {
       try {
         // eslint-disable-next-line no-await-in-loop
@@ -4861,19 +4908,20 @@ export class OrderService {
           );
         }
 
-        orders.find((item) => item.externalId === order.externalId)!.result = 'Success: ' + newOrder.code;
+        results.get(order.externalId)!.orderCode = newOrder.code;
       } catch (error) {
-        console.log('🚀 ~ OrderService ~ importOrders ~ error:', error);
-        orders.find((item) => item.externalId === order.externalId)!.result = 'Error: ' + (error as Error).message;
+        results.get(order.externalId)!.errors.push((error as Error).message);
       }
     }
 
-    const renamedOrders = orders.map((item) => this.reverseRenameOrder(item));
-
-    const csvString = csvFormat(renamedOrders);
-    console.log('🚀 ~ OrderService ~ importOrders ~ csvString:', csvString);
-
-    return Buffer.from(csvString, 'utf8');
+    // Đơn lỗi trước, đơn thành công sau. Đơn đã tạo nhưng có dòng lỗi (dòng đó bị bỏ) vẫn tính là lỗi.
+    return [...results.values()]
+      .map((item) => ({
+        ...item,
+        errors: [...new Set(item.errors)],
+        success: Boolean(item.orderCode) && item.errors.length === 0,
+      }))
+      .sort((a, b) => Number(a.success) - Number(b.success));
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -6275,7 +6323,7 @@ export class OrderService {
     // Cờ "đã đẩy hệ thống ngoài" tính THEO TỪNG FILE: pushed = bản in này có remotePushedAt/remoteUrl — 2 field
     // CHỈ được set khi push file đó Success (kể cả đẩy lẻ qua "Thay thế + Đẩy"). File push lỗi/chưa đẩy không có
     // field này -> vẫn "đã có bản in" (sky). Thay thế lại bản in -> doc mới chưa có remote fields -> quay về sky.
-    // pushing = record riinUploads của link gốc đang 'Uploading' -> banner "Đang đẩy" (amber) đè lên sky/emerald.
+    // pushing = record orbitUploads của link gốc đang 'Uploading' -> banner "Đang đẩy" (amber) đè lên sky/emerald.
     const artworkSrc = (d: any) => (d ? String(d.url ?? '') || String(d._id) : '');
     const allArtworkDocs = (order.lineItems ?? []).flatMap((li: any) =>
       [li.frontArtwork, li.backArtwork, li.leftArtwork, li.rightArtwork, li.collarArtwork, ...(li.mockups ?? [])].filter(
@@ -6284,14 +6332,14 @@ export class OrderService {
     );
     const allSourceUrls = [...new Set(allArtworkDocs.map(artworkSrc).filter(Boolean))];
     // Lấy CẢ Success: trạng thái đẩy tính theo LINK GỐC nên xuyên đơn — đơn khác trùng design đã/đang đẩy thì
-    // đơn này cũng thấy (dedupe sẽ dùng lại, không cần resize/đẩy lại). CHỈ record của tài khoản riin active —
+    // đơn này cũng thấy (dedupe sẽ dùng lại, không cần resize/đẩy lại). CHỈ record của tài khoản orbit active —
     // file đã đẩy bằng tài khoản khác coi như CHƯA đẩy trên tài khoản này (record là nguồn sự thật duy nhất;
     // remote fields lưu trên ImageEntity chỉ là cache hiển thị, không dùng để tính pushed nữa vì không gắn tài khoản).
-    const activeRiinAccount = await this.riinService.resolveActiveAccountKey();
+    const activeOrbitAccount = await this.orbitService.resolveActiveAccountKey();
     const pushRecords = allSourceUrls.length
-      ? await this.riinUploadRepository.findAll({
+      ? await this.orbitUploadRepository.findAll({
           sourceUrl: { $in: allSourceUrls },
-          ...OrderService.riinAccountFilter(activeRiinAccount),
+          ...OrderService.orbitAccountFilter(activeOrbitAccount),
         })
       : [];
     const recordBySource = new Map(pushRecords.map((r) => [r.sourceUrl, r]));
@@ -6337,7 +6385,7 @@ export class OrderService {
     };
 
     // Tổng hợp live cấp đơn: đếm theo FILE thuộc diện đẩy (mọi mặt design + mockup ĐẦU mỗi item — khớp
-    // buildRiinPushSpecs), dedupe ảnh trùng giữa các item. Tính TRƯỚC vòng lặp bên dưới vì toReviewImage mutate url.
+    // buildOrbitPushSpecs), dedupe ảnh trùng giữa các item. Tính TRƯỚC vòng lặp bên dưới vì toReviewImage mutate url.
     const pushSummary = { total: 0, pushed: 0, uploading: 0, failed: 0 };
 
     {
@@ -6429,8 +6477,8 @@ export class OrderService {
       });
     }
 
-    // Trạng thái đẩy cấp đơn của tài khoản riin KHÁC -> ẩn (coi như chưa đẩy trên tài khoản active).
-    const pushedThisAccount = (order.designPushAccount ?? RIIN_DEFAULT_ACCOUNT) === activeRiinAccount;
+    // Trạng thái đẩy cấp đơn của tài khoản orbit KHÁC -> ẩn (coi như chưa đẩy trên tài khoản active).
+    const pushedThisAccount = (order.designPushAccount ?? ORBIT_DEFAULT_ACCOUNT) === activeOrbitAccount;
 
     return {
       _id: order._id,
@@ -6615,8 +6663,8 @@ export class OrderService {
     return { orderReviewStatus, isFullyApproved, finalized, finalizeError, designPushQueued };
   }
 
-  // "Đi đơn" (full Approved): đẩy design + mockup lên hệ thống fulfillment ngoài (riin) — chạy NỀN vì upload rất chậm
-  // (~5 phút cho 443KB). KHÔNG còn tự đẩy provider cũ (sendToProvider); bước lên đơn bên riin sẽ bổ sung sau.
+  // "Đi đơn" (full Approved): đẩy design + mockup lên hệ thống fulfillment ngoài (orbit) — chạy NỀN vì upload rất chậm
+  // (~5 phút cho 443KB). KHÔNG còn tự đẩy provider cũ (sendToProvider); bước lên đơn bên orbit sẽ bổ sung sau.
   // Theo dõi tiến trình: order.designPushStatus (Uploading/Done/Error) + designPushError + OrderLog 'PushDesign'.
   private async finalizeApprovedOrder(
     order: OrderDocument,
@@ -6627,14 +6675,14 @@ export class OrderService {
       {
         $set: {
           designPushStatus: 'Uploading',
-          designPushAccount: await this.riinService.resolveActiveAccountKey(),
+          designPushAccount: await this.orbitService.resolveActiveAccountKey(),
           designPushError: '',
           designPushProgress: '',
         },
       },
     );
 
-    void this.pushOrderDesignsToRiin(order._id, user).catch(() => undefined);
+    void this.pushOrderDesignsToOrbit(order._id, user).catch(() => undefined);
 
     return { finalized: false, designPushQueued: true };
   }
@@ -6687,21 +6735,21 @@ export class OrderService {
     }
   }
 
-  // Đẩy 1 ảnh lên riin, có dedupe THEO TÀI KHOẢN: cùng (account, sourceUrl) đã up trước đó -> dùng lại tên/url cũ,
+  // Đẩy 1 ảnh lên orbit, có dedupe THEO TÀI KHOẢN: cùng (account, sourceUrl) đã up trước đó -> dùng lại tên/url cũ,
   // KHÔNG up lại; tài khoản khác chưa có thì up bình thường. File upload: bản in print-ready local nếu có,
   // không thì tải bytes file gốc khách.
   // Các lượt đẩy đang chạy theo key `account|sourceUrl` — luồng khác đẩy trùng thì chờ promise này thay vì upload lại.
-  private readonly riinPushInFlight = new Map<string, Promise<{ reused: boolean; remoteName: string }>>();
+  private readonly orbitPushInFlight = new Map<string, Promise<{ reused: boolean; remoteName: string }>>();
 
   // AbortController của từng lượt đẩy đang chạy (theo `account|sourceUrl`) — nút "Hủy đẩy" abort request giữa chừng.
-  private readonly riinPushAborts = new Map<string, AbortController>();
+  private readonly orbitPushAborts = new Map<string, AbortController>();
 
-  private static riinPushKey(account: string, sourceUrl: string): string {
+  private static orbitPushKey(account: string, sourceUrl: string): string {
     return `${account}|${sourceUrl}`;
   }
 
-  private async pushOneImageToRiin(params: {
-    account: string; // tài khoản riin đích — caller resolve tài khoản active 1 LẦN cho cả lượt đẩy rồi truyền vào
+  private async pushOneImageToOrbit(params: {
+    account: string; // tài khoản orbit đích — caller resolve tài khoản active 1 LẦN cho cả lượt đẩy rồi truyền vào
     artworkId: string;
     kind: 'design' | 'mockup';
     remoteName: string;
@@ -6723,10 +6771,10 @@ export class OrderService {
     // Dedupe CHỈ tính bản đã up thành công TRÊN CÙNG TÀI KHOẢN — record Failed (lưu để xem lỗi) không chặn việc up lại.
     const existing = force
       ? null
-      : await this.riinUploadRepository.findOne({
+      : await this.orbitUploadRepository.findOne({
           sourceUrl,
           status: 'Success',
-          ...OrderService.riinAccountFilter(account),
+          ...OrderService.orbitAccountFilter(account),
         });
 
     if (existing) {
@@ -6746,17 +6794,17 @@ export class OrderService {
     }
 
     // Chống 2 luồng song song cùng đẩy 1 link gốc (2 item trùng design trong đơn chạy qua worker pool, hoặc 2 đơn
-    // đẩy cùng lúc): luồng sau CHỜ luồng đang đẩy xong rồi dùng lại kết quả — không upload trùng (riin
+    // đẩy cùng lúc): luồng sau CHỜ luồng đang đẩy xong rồi dùng lại kết quả — không upload trùng (orbit
     // duplicateCheck=true sẽ từ chối bản trùng, làm record theo sourceUrl bị ghi đè thành Failed).
-    const pushKey = OrderService.riinPushKey(account, sourceUrl);
-    const pending = force ? null : this.riinPushInFlight.get(pushKey);
+    const pushKey = OrderService.orbitPushKey(account, sourceUrl);
+    const pending = force ? null : this.orbitPushInFlight.get(pushKey);
 
     if (pending) {
       const done = await pending;
-      const record = await this.riinUploadRepository.findOne({
+      const record = await this.orbitUploadRepository.findOne({
         sourceUrl,
         status: 'Success',
-        ...OrderService.riinAccountFilter(account),
+        ...OrderService.orbitAccountFilter(account),
       });
 
       if (printReadyImage) {
@@ -6774,7 +6822,7 @@ export class OrderService {
       return { reused: true, remoteName: done.remoteName };
     }
 
-    const task = this.doPushOneImageToRiin({
+    const task = this.doPushOneImageToOrbit({
       account,
       sourceUrl,
       kind,
@@ -6784,18 +6832,18 @@ export class OrderService {
       user,
       proxyOffset,
     });
-    this.riinPushInFlight.set(pushKey, task);
+    this.orbitPushInFlight.set(pushKey, task);
 
     try {
       return await task;
     } finally {
-      this.riinPushInFlight.delete(pushKey);
+      this.orbitPushInFlight.delete(pushKey);
     }
   }
 
   // Phần đẩy thật 1 ảnh (sau dedupe + in-flight guard): ghi record Uploading -> tải nguồn -> upload + saveUpload (retry).
   // Đăng ký AbortController theo sourceUrl -> nút "Hủy đẩy" abort được request đang chạy giữa chừng.
-  private async doPushOneImageToRiin(params: {
+  private async doPushOneImageToOrbit(params: {
     account: string;
     sourceUrl: string;
     kind: 'design' | 'mockup';
@@ -6808,16 +6856,16 @@ export class OrderService {
     const { account, sourceUrl } = params;
     const startedAt = Date.now();
     const abort = new AbortController();
-    this.riinPushAborts.set(OrderService.riinPushKey(account, sourceUrl), abort);
+    this.orbitPushAborts.set(OrderService.orbitPushKey(account, sourceUrl), abort);
 
     try {
-      return await this.doPushOneImageToRiinInner(params, abort.signal, startedAt);
+      return await this.doPushOneImageToOrbitInner(params, abort.signal, startedAt);
     } finally {
-      this.riinPushAborts.delete(OrderService.riinPushKey(account, sourceUrl));
+      this.orbitPushAborts.delete(OrderService.orbitPushKey(account, sourceUrl));
     }
   }
 
-  private async doPushOneImageToRiinInner(
+  private async doPushOneImageToOrbitInner(
     params: {
       account: string;
       sourceUrl: string;
@@ -6836,7 +6884,7 @@ export class OrderService {
     // Ghi record 'Uploading' NGAY khi bắt đầu (trước cả bước tải nguồn) -> dialog chi tiết hiện "Đang đẩy" per-file.
     // KHÔNG đụng remoteUrl ở đây: nếu record cũ đang Success thì giữ nguyên remoteUrl cũ cho tới khi có bản mới
     // thật sự thành công — tránh các đơn khác dùng chung sourceUrl bị hiện mất ảnh trong lúc đang đẩy lại.
-    await this.saveRiinUploadRecord(account, sourceUrl, {
+    await this.saveOrbitUploadRecord(account, sourceUrl, {
       kind,
       remoteName,
       status: 'Uploading',
@@ -6863,7 +6911,7 @@ export class OrderService {
         // Cả local lẫn nguồn gốc đều fail -> đóng record Failed, KHÔNG set remoteUrl (bỏ field khỏi $set) để
         // giữ nguyên remoteUrl Success cũ nếu có — các đơn khác dùng chung sourceUrl không bị mất ảnh vì lượt
         // đẩy lỗi này.
-        await this.saveRiinUploadRecord(account, sourceUrl, {
+        await this.saveOrbitUploadRecord(account, sourceUrl, {
           status: 'Failed',
           errorMessage: `Tải file nguồn thất bại (local lẫn gốc): ${(localError as Error).message} / ${(error as Error).message}`,
           durationSeconds: Math.round((Date.now() - startedAt) / 1000),
@@ -6881,7 +6929,7 @@ export class OrderService {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
       try {
         // eslint-disable-next-line no-await-in-loop
-        const { image: uploaded, raw } = await this.riinService.uploadImage(
+        const { image: uploaded, raw } = await this.orbitService.uploadImage(
           account,
           buffer,
           `${remoteName}.png`,
@@ -6891,7 +6939,7 @@ export class OrderService {
         const finalName = uploaded.imageName || remoteName;
 
         // eslint-disable-next-line no-await-in-loop
-        await this.saveRiinUploadRecord(account, sourceUrl, {
+        await this.saveOrbitUploadRecord(account, sourceUrl, {
           kind,
           remoteName: finalName,
           status: 'Success',
@@ -6935,10 +6983,10 @@ export class OrderService {
 
     // Bị "Hủy đẩy": XÓA record Uploading (quay về trạng thái "đã có bản in"), KHÔNG ghi Failed.
     if (signal.aborted) {
-      await this.riinUploadRepository.permanentlyDeleteMany({
+      await this.orbitUploadRepository.permanentlyDeleteMany({
         sourceUrl,
         status: 'Uploading',
-        ...OrderService.riinAccountFilter(account),
+        ...OrderService.orbitAccountFilter(account),
       });
       throw new Error('Đã hủy đẩy');
     }
@@ -6946,7 +6994,7 @@ export class OrderService {
     // Hết lượt retry -> lưu record Failed kèm raw response gốc để admin đối chiếu (đẩy lại sẽ ghi đè record này).
     // KHÔNG set remoteUrl: '' — giữ nguyên remoteUrl Success cũ (nếu có) để tránh các đơn khác dùng chung
     // sourceUrl bị hiện mất ảnh chỉ vì lượt đẩy lại này lỗi.
-    await this.saveRiinUploadRecord(account, sourceUrl, {
+    await this.saveOrbitUploadRecord(account, sourceUrl, {
       kind,
       remoteName,
       status: 'Failed',
@@ -6961,25 +7009,25 @@ export class OrderService {
     throw lastError;
   }
 
-  // Upsert record đẩy riin theo (account, sourceUrl) — 1 record / link gốc / tài khoản, lượt đẩy sau ghi đè kết
+  // Upsert record đẩy orbit theo (account, sourceUrl) — 1 record / link gốc / tài khoản, lượt đẩy sau ghi đè kết
   // quả lượt trước. Luôn $set account -> record cũ của 'main' (thiếu field) được chuẩn hoá dần khi có lượt đẩy mới.
-  private async saveRiinUploadRecord(
+  private async saveOrbitUploadRecord(
     account: string,
     sourceUrl: string,
-    fields: Partial<RiinUploadEntity>,
+    fields: Partial<OrbitUploadEntity>,
   ): Promise<void> {
-    const filter = { sourceUrl, ...OrderService.riinAccountFilter(account) };
-    const existing = await this.riinUploadRepository.findOne(filter);
+    const filter = { sourceUrl, ...OrderService.orbitAccountFilter(account) };
+    const existing = await this.orbitUploadRepository.findOne(filter);
 
     if (existing) {
-      await this.riinUploadRepository.updateMany(filter, { $set: { ...fields, account } });
+      await this.orbitUploadRepository.updateMany(filter, { $set: { ...fields, account } });
     } else {
-      await this.riinUploadRepository.create({ sourceUrl, account, ...fields } as RiinUploadEntity);
+      await this.orbitUploadRepository.create({ sourceUrl, account, ...fields } as OrbitUploadEntity);
     }
   }
 
-  // Chi tiết đẩy riin của 1 đơn: mỗi file (design/mockup) kèm trạng thái + raw response gốc để admin đối chiếu.
-  // Tính theo tài khoản riin ACTIVE (trả kèm `account`); trạng thái cấp đơn của tài khoản khác bị ẩn.
+  // Chi tiết đẩy orbit của 1 đơn: mỗi file (design/mockup) kèm trạng thái + raw response gốc để admin đối chiếu.
+  // Tính theo tài khoản orbit ACTIVE (trả kèm `account`); trạng thái cấp đơn của tài khoản khác bị ẩn.
   async getOrderDesignPushes(orderId: string): Promise<{
     account: string;
     designPushStatus?: string;
@@ -7006,7 +7054,7 @@ export class OrderService {
     }
 
     const items = await this.lineItemRepository.findAll({ _id: { $in: order.lineItemIds } });
-    const specs = this.buildRiinPushSpecs(items); // cùng danh sách file với flow push
+    const specs = this.buildOrbitPushSpecs(items); // cùng danh sách file với flow push
 
     const imageIds = [...new Set(specs.map((s) => s.artworkId))];
     const imageDocs = imageIds.length
@@ -7014,12 +7062,12 @@ export class OrderService {
       : [];
     const urlById = new Map(imageDocs.map((d) => [d._id, String(d.url ?? '')]));
 
-    const account = await this.riinService.resolveActiveAccountKey();
+    const account = await this.orbitService.resolveActiveAccountKey();
     const sourceUrls = [...new Set(specs.map((s) => urlById.get(s.artworkId) || s.artworkId))];
     const uploads = sourceUrls.length
-      ? await this.riinUploadRepository.findAll({
+      ? await this.orbitUploadRepository.findAll({
           sourceUrl: { $in: sourceUrls },
-          ...OrderService.riinAccountFilter(account),
+          ...OrderService.orbitAccountFilter(account),
         })
       : [];
     const uploadBySource = new Map(uploads.map((u) => [u.sourceUrl, u]));
@@ -7046,7 +7094,7 @@ export class OrderService {
       };
     });
 
-    const pushedThisAccount = (order.designPushAccount ?? RIIN_DEFAULT_ACCOUNT) === account;
+    const pushedThisAccount = (order.designPushAccount ?? ORBIT_DEFAULT_ACCOUNT) === account;
 
     return {
       account,
@@ -7061,7 +7109,7 @@ export class OrderService {
   // Dedupe theo artworkId NGAY TỪ SPECS: nhiều item trong đơn dùng chung 1 ảnh (đơn có 2 item giống nhau) thì chỉ
   // đẩy 1 file, lấy tên theo item đầu tiên — không sinh 6 file cho đơn 2 item trùng design/mockup. Spec sau trùng
   // ảnh nhưng CÓ bản in (printReadyId) thì nâng cấp spec đã giữ để up bản in.
-  private buildRiinPushSpecs(
+  private buildOrbitPushSpecs(
     items: LineItemDocument[],
   ): Array<{ name: string; kind: 'design' | 'mockup'; artworkId: string; printReadyId?: string }> {
     const specs: Array<{ name: string; kind: 'design' | 'mockup'; artworkId: string; printReadyId?: string }> = [];
@@ -7116,15 +7164,15 @@ export class OrderService {
     return specs;
   }
 
-  // Số file up SONG SONG lên riin. Tốc độ riin bị cap THEO TỪNG KẾT NỐI (~35KB/s), 3 luồng song song qua 3 proxy
+  // Số file up SONG SONG lên orbit. Tốc độ orbit bị cap THEO TỪNG KẾT NỐI (~35KB/s), 3 luồng song song qua 3 proxy
   // khác nhau vẫn giữ nguyên tốc độ mỗi luồng -> tổng thời gian giảm ~3 lần so với tuần tự.
-  private static readonly RIIN_PUSH_CONCURRENCY = 3;
+  private static readonly ORBIT_PUSH_CONCURRENCY = 3;
 
-  // Đẩy toàn bộ design + mockup của đơn lên riin — SONG SONG tối đa RIIN_PUSH_CONCURRENCY luồng (mỗi luồng ưu tiên
+  // Đẩy toàn bộ design + mockup của đơn lên orbit — SONG SONG tối đa ORBIT_PUSH_CONCURRENCY luồng (mỗi luồng ưu tiên
   // 1 proxy khác nhau), xong file nào lấy tiếp file đó. Lỗi file nào ghi nhận rồi vẫn tiếp tục file khác. Progress
   // cập nhật vào order.designPushProgress ("2/6 xong — đang up: A, B"), mọi bước log winston. Crash/restart process
   // giữa chừng -> status kẹt 'Uploading', dùng nút "Đẩy lại" để chạy lại (file đã up thành công tự reuse qua dedupe).
-  async pushOrderDesignsToRiin(orderId: string, user: UserDocument, force = false): Promise<void> {
+  async pushOrderDesignsToOrbit(orderId: string, user: UserDocument, force = false): Promise<void> {
     const startedAt = Date.now();
 
     try {
@@ -7135,9 +7183,9 @@ export class OrderService {
       }
 
       const items = await this.lineItemRepository.findAll({ _id: { $in: order.lineItemIds } });
-      const specs = this.buildRiinPushSpecs(items);
-      // Chốt tài khoản riin 1 LẦN cho cả lượt đẩy — switch giữa chừng không làm nửa đơn lên tài khoản này nửa kia.
-      const account = await this.riinService.resolveActiveAccountKey();
+      const specs = this.buildOrbitPushSpecs(items);
+      // Chốt tài khoản orbit 1 LẦN cho cả lượt đẩy — switch giữa chừng không làm nửa đơn lên tài khoản này nửa kia.
+      const account = await this.orbitService.resolveActiveAccountKey();
       const okLines: string[] = [];
       const errors: string[] = [];
       const inFlight = new Set<string>();
@@ -7146,11 +7194,11 @@ export class OrderService {
 
       this.logger.info({
         message: JSON.stringify({
-          action: 'pushOrderDesignsToRiin:start',
+          action: 'pushOrderDesignsToOrbit:start',
           orderId,
           account,
           totalFiles: specs.length,
-          concurrency: OrderService.RIIN_PUSH_CONCURRENCY,
+          concurrency: OrderService.ORBIT_PUSH_CONCURRENCY,
         }),
       });
 
@@ -7180,7 +7228,7 @@ export class OrderService {
 
           try {
             // eslint-disable-next-line no-await-in-loop
-            const result = await this.pushOneImageToRiin({
+            const result = await this.pushOneImageToOrbit({
               account,
               artworkId: spec.artworkId,
               kind: spec.kind,
@@ -7193,7 +7241,7 @@ export class OrderService {
             okLines.push(`${result.remoteName}${result.reused ? ' (dùng lại)' : ''}`);
             this.logger.info({
               message: JSON.stringify({
-                action: 'pushOrderDesignsToRiin:file',
+                action: 'pushOrderDesignsToOrbit:file',
                 orderId,
                 file: spec.name,
                 reused: result.reused,
@@ -7205,7 +7253,7 @@ export class OrderService {
             errors.push(`${spec.name}: ${(error as Error).message}`);
             this.logger.error({
               message: JSON.stringify({
-                action: 'pushOrderDesignsToRiin:file-error',
+                action: 'pushOrderDesignsToOrbit:file-error',
                 orderId,
                 file: spec.name,
                 error: (error as Error).message,
@@ -7223,7 +7271,7 @@ export class OrderService {
       };
 
       await Promise.all(
-        Array.from({ length: Math.min(OrderService.RIIN_PUSH_CONCURRENCY, Math.max(specs.length, 1)) }, (_, i) =>
+        Array.from({ length: Math.min(OrderService.ORBIT_PUSH_CONCURRENCY, Math.max(specs.length, 1)) }, (_, i) =>
           worker(i),
         ),
       );
@@ -7255,7 +7303,7 @@ export class OrderService {
 
       this.logger.info({
         message: JSON.stringify({
-          action: 'pushOrderDesignsToRiin:done',
+          action: 'pushOrderDesignsToOrbit:done',
           orderId,
           status,
           ok: okLines.length,
@@ -7266,7 +7314,7 @@ export class OrderService {
     } catch (error) {
       // Lỗi NGOÀI vòng per-file (DB, mạng...) — không nuốt im lặng: set Error để admin thấy và Đẩy lại được.
       this.logger.error({
-        message: JSON.stringify({ action: 'pushOrderDesignsToRiin:fatal', orderId, error: (error as Error).message }),
+        message: JSON.stringify({ action: 'pushOrderDesignsToOrbit:fatal', orderId, error: (error as Error).message }),
       });
       await this.orderRepository
         .updateMany(
@@ -7296,19 +7344,19 @@ export class OrderService {
       {
         $set: {
           designPushStatus: 'Uploading',
-          designPushAccount: await this.riinService.resolveActiveAccountKey(),
+          designPushAccount: await this.orbitService.resolveActiveAccountKey(),
           designPushError: '',
           designPushProgress: '',
         },
       },
     );
 
-    void this.pushOrderDesignsToRiin(orderId, user, force).catch(() => undefined);
+    void this.pushOrderDesignsToOrbit(orderId, user, force).catch(() => undefined);
 
     return { queued: true };
   }
 
-  // Tính lại trạng thái đẩy của đơn từ record riinUploads hiện có (sau khi đẩy lại 1 file lẻ):
+  // Tính lại trạng thái đẩy của đơn từ record orbitUploads hiện có (sau khi đẩy lại 1 file lẻ):
   // mọi file kỳ vọng đều có record Success -> Done; còn thiếu/lỗi -> Error kèm danh sách tên chưa xong.
   private async refreshDesignPushStatus(orderId: string): Promise<void> {
     const order = await this.orderRepository.findOneById(orderId);
@@ -7318,18 +7366,18 @@ export class OrderService {
     }
 
     const items = await this.lineItemRepository.findAll({ _id: { $in: order.lineItemIds } });
-    const specs = this.buildRiinPushSpecs(items);
+    const specs = this.buildOrbitPushSpecs(items);
     const imageIds = [...new Set(specs.map((s) => s.artworkId))];
     const imageDocs = imageIds.length
       ? await this.imageRepository.findAll({ _id: { $in: imageIds } }, { select: ['_id', 'url'] })
       : [];
     const urlById = new Map(imageDocs.map((d) => [d._id, String(d.url ?? '')]));
-    const account = await this.riinService.resolveActiveAccountKey();
+    const account = await this.orbitService.resolveActiveAccountKey();
     const sourceUrls = [...new Set(specs.map((s) => urlById.get(s.artworkId) || s.artworkId))];
     const uploads = sourceUrls.length
-      ? await this.riinUploadRepository.findAll({
+      ? await this.orbitUploadRepository.findAll({
           sourceUrl: { $in: sourceUrls },
-          ...OrderService.riinAccountFilter(account),
+          ...OrderService.orbitAccountFilter(account),
         })
       : [];
     const bySource = new Map(uploads.map((u) => [u.sourceUrl, u]));
@@ -7383,13 +7431,13 @@ export class OrderService {
     }
 
     const items = await this.lineItemRepository.findAll({ _id: { $in: order.lineItemIds } });
-    const spec = this.buildRiinPushSpecs(items).find((s) => s.name === fileName);
+    const spec = this.buildOrbitPushSpecs(items).find((s) => s.name === fileName);
 
     if (!spec) {
       throw new BadRequestException(`Đơn không có file tên ${fileName}`);
     }
 
-    const account = await this.riinService.resolveActiveAccountKey();
+    const account = await this.orbitService.resolveActiveAccountKey();
 
     // Chỉ stamp trạng thái ĐƠN khi đơn đã từng đẩy cả đơn — đẩy lẻ lúc đang soát thì trạng thái nằm ở per-file.
     if (order.designPushStatus) {
@@ -7407,7 +7455,7 @@ export class OrderService {
 
     void (async () => {
       try {
-        await this.pushOneImageToRiin({
+        await this.pushOneImageToOrbit({
           account,
           artworkId: spec.artworkId,
           kind: spec.kind,
@@ -7446,8 +7494,8 @@ export class OrderService {
     }
 
     const items = await this.lineItemRepository.findAll({ _id: { $in: order.lineItemIds } });
-    const spec = this.buildRiinPushSpecs(items).find((s) => s.name === fileName);
-    const account = await this.riinService.resolveActiveAccountKey();
+    const spec = this.buildOrbitPushSpecs(items).find((s) => s.name === fileName);
+    const account = await this.orbitService.resolveActiveAccountKey();
 
     let sourceUrl: string;
 
@@ -7456,10 +7504,10 @@ export class OrderService {
       sourceUrl = imageDoc ? String(imageDoc.url ?? '') || spec.artworkId : spec.artworkId;
     } else {
       // Tên hiển thị có thể là tên của ĐƠN KHÁC trùng link gốc (cross-đơn) -> tra record theo remoteName.
-      const record = await this.riinUploadRepository.findOne({
+      const record = await this.orbitUploadRepository.findOne({
         remoteName: fileName,
         status: 'Uploading',
-        ...OrderService.riinAccountFilter(account),
+        ...OrderService.orbitAccountFilter(account),
       });
 
       if (!record) {
@@ -7469,11 +7517,11 @@ export class OrderService {
       sourceUrl = record.sourceUrl;
     }
 
-    this.riinPushAborts.get(OrderService.riinPushKey(account, sourceUrl))?.abort();
-    await this.riinUploadRepository.permanentlyDeleteMany({
+    this.orbitPushAborts.get(OrderService.orbitPushKey(account, sourceUrl))?.abort();
+    await this.orbitUploadRepository.permanentlyDeleteMany({
       sourceUrl,
       status: 'Uploading',
-      ...OrderService.riinAccountFilter(account),
+      ...OrderService.orbitAccountFilter(account),
     });
 
     this.logger.info({
@@ -7621,7 +7669,7 @@ export class OrderService {
   private static readonly REMOTE_NAME_BASE_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
   // Phần "gốc" của tên đẩy hệ thống ngoài cho 1 item: ưu tiên `remoteNameBase` (admin set tay qua nút Refresh/Sửa
-  // tên khi barcode bị riin từ chối/trùng) -> fallback barcode bỏ ký tự đặc biệt (hành vi cũ, item chưa đổi tên).
+  // tên khi barcode bị orbit từ chối/trùng) -> fallback barcode bỏ ký tự đặc biệt (hành vi cũ, item chưa đổi tên).
   private static resolveRemoteBase(lineItem: { barcode?: string; remoteNameBase?: string }): string {
     const override = (lineItem.remoteNameBase || '').replace(/[^A-Za-z0-9]+/g, '');
 
@@ -7667,7 +7715,7 @@ export class OrderService {
     tempId: string,
     user: UserDocument,
     mockupIndex?: number,
-    push = false, // true = đẩy luôn file này lên riin ngay sau khi thay thế (nền, force ghi đè bản đã đẩy cũ)
+    push = false, // true = đẩy luôn file này lên orbit ngay sau khi thay thế (nền, force ghi đè bản đã đẩy cũ)
   ): Promise<ReviewImage> {
     const order = await this.orderRepository.findOne({ _id: orderId }, { select: ['status'] });
 
@@ -7729,13 +7777,13 @@ export class OrderService {
       },
     );
 
-    // "Thay thế + Đẩy": đẩy ngay file này lên riin trong nền (upload + saveUpload), force=true để ghi đè bản đã
+    // "Thay thế + Đẩy": đẩy ngay file này lên orbit trong nền (upload + saveUpload), force=true để ghi đè bản đã
     // đẩy trước đó của cùng link gốc (bản in vừa thay là mới nhất). Khi "đi đơn", file đã Success bỏ qua nhờ dedupe.
     if (push && artworkId) {
-      void this.riinService
+      void this.orbitService
         .resolveActiveAccountKey()
         .then((account) =>
-          this.pushOneImageToRiin({
+          this.pushOneImageToOrbit({
             account,
             artworkId,
             kind: isMockup ? 'mockup' : 'design',
@@ -7770,12 +7818,12 @@ export class OrderService {
   }
 
   // Đổi base đặt tên hệ thống ngoài của 1 item — nút "Refresh" (random mới) hoặc "Sửa tên" (tự nhập) ở màn soát,
-  // dùng khi riin từ chối/trùng tên. Cascades: mọi mặt design + mockup ĐÃ CÓ bản in (printReadyImageIds) của CHÍNH
+  // dùng khi orbit từ chối/trùng tên. Cascades: mọi mặt design + mockup ĐÃ CÓ bản in (printReadyImageIds) của CHÍNH
   // item này đổi remoteName theo base mới NGAY (item khác trong đơn không ảnh hưởng). Reset luôn remoteUrl/
   // remoteThumbnailUrl/remotePushedAt của các file đó về rỗng — base đổi nghĩa là tên cũ không còn dùng, file cần
-  // đẩy LẠI dưới tên mới (record `riinUploads` của lượt đẩy cũ GIỮ NGUYÊN, không tự xoá/đẩy lại — chỉ ảnh hưởng
+  // đẩy LẠI dưới tên mới (record `orbitUploads` của lượt đẩy cũ GIỮ NGUYÊN, không tự xoá/đẩy lại — chỉ ảnh hưởng
   // lượt đẩy sau). Mặt chưa resize (chưa có printReadyImageIds) thì base mới áp dụng tự nhiên ở lần resize/replace
-  // hoặc đẩy nguyên bản kế tiếp (buildRiinPushSpecs/replaceDesign đều đọc remoteNameBase qua resolveRemoteBase).
+  // hoặc đẩy nguyên bản kế tiếp (buildOrbitPushSpecs/replaceDesign đều đọc remoteNameBase qua resolveRemoteBase).
   async updateRemoteNameBase(
     orderId: string,
     lineItemId: string,

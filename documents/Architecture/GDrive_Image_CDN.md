@@ -44,7 +44,7 @@ Id sai → HTTP 400 body `Invalid fileId`.
 - Record cũ lỡ lưu link đầy đủ chứa `drive.google.com`: `url` → `https://drive.google.com/uc?export=download&id=<id>`, `previewUrl` → `{CDN}/preview/<id>`, `thumbUrl` → `{CDN}/thumb/<id>`.
 - Record chuẩn (url = bare id, không có `http`): `url` → `{CDN}/original/<id>`, `previewUrl` → `{CDN}/preview/<id>`, `thumbUrl` → `{CDN}/thumb/<id>`.
 
-⚠️ `parseUrls` **MUTATE doc.url** — logic nào cần url GỐC làm khóa (vd tra record đẩy riin theo `sourceUrl`) phải đọc TRƯỚC khi gọi (đã từng gây bug trạng thái đẩy trong màn soát, xem `OrderReview.md`).
+⚠️ `parseUrls` **MUTATE doc.url** — logic nào cần url GỐC làm khóa (vd tra record đẩy orbit theo `sourceUrl`) phải đọc TRƯỚC khi gọi (đã từng gây bug trạng thái đẩy trong màn soát, xem `OrderReview.md`).
 
 Màn soát (`getOrderReview`) còn build thêm: `originalUrl = {CDN}/original/<id>` (hiển thị full-res trong `<img>`) và `openUrl = https://drive.google.com/file/d/<id>/view` (mở tab Drive).
 

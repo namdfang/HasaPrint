@@ -1,4 +1,4 @@
-// Reset TOÀN BỘ trạng thái soát đơn + đẩy design/mockup lên riin + bản resize print-ready để test lại từ đầu.
+// Reset TOÀN BỘ trạng thái soát đơn + đẩy design/mockup lên orbit + bản resize print-ready để test lại từ đầu.
 // GIỮ NGUYÊN: order.status, artwork/mockup gốc, logs.
 // Chạy: mongosh mongodb://localhost:27017/hasaprint apps/api/scripts/reset-review-push-state.js
 // SAU ĐÓ xoá file print-ready trên disk: rm -rf $PRINT_READY_DIR/* (mặc định ~/hasaprint-data/print-ready/*)
@@ -23,8 +23,8 @@ const lineItems = db.lineItems.updateMany(
   { $unset: { reviewStatus: '', reviewedById: '', reviewedAt: '', reviewNote: '' } },
 );
 
-// Xoá record đẩy riin — reset luôn dedupe (lần đẩy sau sẽ upload + saveUpload lại từ đầu).
-const riinUploads = db.riinUploads.deleteMany({});
+// Xoá record đẩy orbit — reset luôn dedupe (lần đẩy sau sẽ upload + saveUpload lại từ đầu).
+const orbitUploads = db.orbitUploads.deleteMany({});
 
 // Gỡ dấu "đã đẩy" trên ảnh (print-ready/artwork từng được set remoteName/remoteUrl).
 const images = db.images.updateMany(
@@ -42,7 +42,7 @@ const printReadyImages = db.images.deleteMany({ localPath: { $exists: true } });
 
 print(`orders reset:            ${orders.modifiedCount}/${orders.matchedCount}`);
 print(`lineItems reset:         ${lineItems.modifiedCount}/${lineItems.matchedCount}`);
-print(`riinUploads xoá:         ${riinUploads.deletedCount}`);
+print(`orbitUploads xoá:         ${orbitUploads.deletedCount}`);
 print(`images gỡ remote:        ${images.modifiedCount}/${images.matchedCount}`);
 print(`lineItems gỡ print-ready: ${printReadyMaps.modifiedCount}`);
 print(`images print-ready xoá:   ${printReadyImages.deletedCount}`);

@@ -72,7 +72,6 @@ apps/api/
 │   ├── main.ts                    ← Entry point — bootstrap app
 │   ├── main-nest.ts               ← NestJS bootstrap + microservice setup
 │   ├── app.module.ts              ← Root module — imports tất cả feature modules
-│   ├── setup-swagger.ts           ← Swagger/OpenAPI config (route: /documentation)
 │   │
 │   ├── modules/                   ← Feature modules (chi tiết bên dưới)
 │   ├── shared/                    ← Global shared module

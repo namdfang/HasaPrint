@@ -77,8 +77,8 @@ const getProductStatistics = (query: string) => {
   return callApi(`/${CONFIG.API_VERSION}/orders/statistic-by-product${query || ''}`, 'get');
 };
 
-const syncRiinBaseCost = () => {
-  return callApi(`/${CONFIG.API_VERSION}/orders/sync-riin-base-cost`, 'post');
+const syncOrbitBaseCost = () => {
+  return callApi(`/${CONFIG.API_VERSION}/orders/sync-orbit-base-cost`, 'post');
 };
 
 const getStatisticOrdersChart = (query: string) => {
@@ -197,7 +197,7 @@ const resizeDesign = (orderId: string, lineItemId: string, side: string, stretch
   });
 };
 
-// Chi tiết đẩy design/mockup của đơn lên hệ thống ngoài (riin): trạng thái từng file + raw response gốc.
+// Chi tiết đẩy design/mockup của đơn lên hệ thống ngoài (orbit): trạng thái từng file + raw response gốc.
 const getDesignPushes = (orderId: string) => {
   return callApi(`/${CONFIG.API_VERSION}/orders/${orderId}/design-pushes`, 'get');
 };
@@ -208,7 +208,7 @@ const retryDesignPush = (orderId: string, force = false) => {
   return callApi(`/${CONFIG.API_VERSION}/orders/${orderId}/design-pushes/retry`, 'post', { force });
 };
 
-// Đẩy lại 1 file lẻ theo tên trên riin (row trong dialog chi tiết). force: như trên, cho 1 file.
+// Đẩy lại 1 file lẻ theo tên trên orbit (row trong dialog chi tiết). force: như trên, cho 1 file.
 const retryDesignPushFile = (orderId: string, name: string, force = false) => {
   return callApi(`/${CONFIG.API_VERSION}/orders/${orderId}/design-pushes/retry-file`, 'post', { name, force });
 };
@@ -245,7 +245,7 @@ const updateLineItemArtworks = (orderId: string, data: Record<string, string>) =
 };
 
 // Refresh (random mới) hoặc sửa tay base đặt tên hệ thống ngoài của 1 item — cascades mockup + mọi design đã có
-// bản in CÙNG đổi theo base mới (dùng khi riin từ chối/trùng tên).
+// bản in CÙNG đổi theo base mới (dùng khi orbit từ chối/trùng tên).
 const updateRemoteNameBase = (orderId: string, lineItemId: string, mode: 'random' | 'manual', value?: string) => {
   return callApi(`/${CONFIG.API_VERSION}/orders/${orderId}/items/${lineItemId}/remote-name-base`, 'patch', {
     mode,
@@ -272,7 +272,7 @@ export const order = {
   adminCancelOrders,
   getStatisticOrders,
   getProductStatistics,
-  syncRiinBaseCost,
+  syncOrbitBaseCost,
   getStatisticOrdersChart,
   ProductMatch,
   duplicateOrders,

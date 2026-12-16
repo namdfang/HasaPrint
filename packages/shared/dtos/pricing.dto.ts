@@ -147,7 +147,7 @@ export const BulkDeleteCustomerPricesResZod = ResZod.extend({
 export class BulkDeleteCustomerPricesResDto extends createZodDto(extendApi(BulkDeleteCustomerPricesResZod)) {}
 
 // ─── Modifier Price Override (per owner × product) ───
-// Override giá modifier (Print Side / Print Type delta, Ship By Label/Seller phí) theo từng
+// Override giá modifier (Print Side / Print Type delta, Customer/Factory Label phí) theo từng
 // user (scope 'customer') hoặc từng price group (scope 'group'). Modifier là cấp product nên
 // override lưu theo (scope, ownerId, productId). Chỉ chứa các name được override; name không có
 // thì fallback về Product.modifiers mặc định.

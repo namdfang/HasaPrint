@@ -4,7 +4,7 @@ import type { IFile } from 'core';
 import { ImageType, myNanoid, SUPER_ADMIN_ONLY_TOOLS, TOOL_TYPES, ToolType } from 'shared';
 import type {
   PeToHsMapItem,
-  RiinAccountConfig,
+  OrbitAccountConfig,
   ToolCotikToHs,
   ToolCotikToHsResult,
   ToolHapixImportImageResult,
@@ -17,9 +17,9 @@ import type {
   ToolPriceCheckResult,
   ToolPvToHs,
   ToolPvToHsResult,
-  ToolS2bProduct,
-  ToolS2bProductResult,
-  ToolS2bSku,
+  ToolNexusProduct,
+  ToolNexusProductResult,
+  ToolNexusSku,
   ToolVisibility,
 } from 'shared';
 import sharp from 'sharp';
@@ -30,8 +30,8 @@ import { OrderRepository } from '../order/order.repository';
 import { ProductRepository } from '../product/product.repository';
 import { ProductVariantRepository } from '../product-variant/product-variant.repository';
 import { RedisCacheService } from '../redis-cache/redis-cache.service';
-import { RiinService } from '../riin/riin.service';
-import { translateS2b } from '../supplier-catalog/s2b.source';
+import { OrbitService } from '../orbit/orbit.service';
+import { isNexusImage, nexusWebUrl, translateNexus } from '../supplier-catalog/nexus.source';
 import { SystemConfigService } from '../system-config/system-config.service';
 import { UploadService } from '../upload/upload.service';
 import type { UserDocument } from '../user/user.entity';
@@ -100,19 +100,17 @@ const cotikProductIdForType = (type: string): string => {
 const HAPIX_BASE = 'https://www.hapixprint.com';
 const HAPIX_PRODUCT_CACHE_TTL = 3600;
 
-// S2b (s2bdiy.com): API public của SPA Vue, không cần đăng nhập. Giá trả về là CNY.
-const S2B_API = 'https://s2bdiy.com/req/frontend/basicProduct';
-const S2B_IMAGE_HOSTS = ['https://image.s2bdiy.com/', 'https://cdn.s2bdiy.com/'];
-const S2B_CNY_PER_USD = 6.7;
-const S2B_PRODUCT_CACHE_TTL = 3600;
-const S2B_PRICE_CONCURRENCY = 6;
+// Nexus: API public của SPA Vue, không cần đăng nhập (host ở env NEXUS_WEB_URL). Giá trả về là CNY.
+const NEXUS_CNY_PER_USD = 6.7;
+const NEXUS_PRODUCT_CACHE_TTL = 3600;
+const NEXUS_PRICE_CONCURRENCY = 6;
 
 const escapeHtml = (text: string): string =>
   text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const roundUsd = (value: number): number => Math.round(value * 100) / 100;
 
-const cnyToUsd = (cny: number): number => roundUsd(cny / S2B_CNY_PER_USD);
+const cnyToUsd = (cny: number): number => roundUsd(cny / NEXUS_CNY_PER_USD);
 
 // "One  size" -> "One Size"
 const tidyOption = (value: string): string =>
@@ -129,7 +127,7 @@ const countryName = (code: string): string => {
   }
 };
 
-const s2bImageOriginal = (url: string): string => url.split('?')[0];
+const nexusImageOriginal = (url: string): string => url.split('?')[0];
 
 // Chạy fn trên từng phần tử với tối đa `limit` request song song
 async function mapWithLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
@@ -146,18 +144,18 @@ async function mapWithLimit<T, R>(items: T[], limit: number, fn: (item: T) => Pr
   return results;
 }
 
-interface S2bNamed {
+interface NexusNamed {
   id: number;
   name?: string;
   en_name?: string;
 }
 
-interface S2bAttrValue {
+interface NexusAttrValue {
   size_id: number;
   attr_value?: Array<{ attr_name: string; attr_value: string; sort?: number }>;
 }
 
-interface S2bSizeSpec {
+interface NexusSizeSpec {
   size_id: number;
   weight?: string;
   length?: string;
@@ -165,7 +163,7 @@ interface S2bSizeSpec {
   height?: string;
 }
 
-interface S2bLogistic {
+interface NexusLogistic {
   name: string;
   category?: number; // 1 = 跨境小包 (cross-border parcel), 3 = 国内物流 (nội địa TQ), 4 = 其他物流 (tuyến tại kho nước ngoài)
   type?: number; // 101 = hàng lô (空派 / UPS红单 — gửi FBA)
@@ -234,21 +232,21 @@ export class ToolService {
     private readonly redisCacheService: RedisCacheService,
     private readonly systemConfigService: SystemConfigService,
     private readonly uploadService: UploadService,
-    private readonly riinService: RiinService,
+    private readonly orbitService: OrbitService,
   ) {}
 
-  // Tài khoản riin active + danh sách tài khoản khai báo trong env — cho mục switch ở Tools > Settings.
-  async getRiinAccount(): Promise<RiinAccountConfig> {
+  // Tài khoản orbit active + danh sách tài khoản khai báo trong env — cho mục switch ở Tools > Settings.
+  async getOrbitAccount(): Promise<OrbitAccountConfig> {
     return {
-      accounts: this.riinService.accountKeys(),
-      active: await this.riinService.resolveActiveAccountKey(),
+      accounts: this.orbitService.accountKeys(),
+      active: await this.orbitService.resolveActiveAccountKey(),
     };
   }
 
-  async setRiinAccount(active: string): Promise<RiinAccountConfig> {
-    await this.riinService.setActiveAccountKey(active);
+  async setOrbitAccount(active: string): Promise<OrbitAccountConfig> {
+    await this.orbitService.setActiveAccountKey(active);
 
-    return await this.getRiinAccount();
+    return await this.getOrbitAccount();
   }
 
   async getVisibility(): Promise<ToolVisibility> {
@@ -762,8 +760,8 @@ export class ToolService {
     }
   }
 
-  // Link s2b (…/productDesignDetail/<id>) hoặc id trần -> id
-  private s2bProductId(url: string): string {
+  // Link nexus (…/productDesignDetail/<id>) hoặc id trần -> id
+  private nexusProductId(url: string): string {
     const fromPath = url.match(/productDesignDetail\/(\d+)/);
 
     if (fromPath) return fromPath[1];
@@ -771,9 +769,11 @@ export class ToolService {
     return /^\d+$/.test(url.trim()) ? url.trim() : '';
   }
 
-  // API s2b trả { status_code, data }; status_code khác 200 -> null
-  private async s2bGet<T>(path: string, params?: Record<string, string | number>): Promise<T | null> {
-    const resp = await axios.get(`${S2B_API}${path}`, {
+  // API nexus trả { status_code, data }; status_code khác 200 -> null
+  private async nexusGet<T>(path: string, params?: Record<string, string | number>): Promise<T | null> {
+    if (!nexusWebUrl()) throw new BadRequestException('NEXUS_WEB_URL is not configured');
+
+    const resp = await axios.get(`${nexusWebUrl()}/req/frontend/basicProduct${path}`, {
       params,
       timeout: 20_000,
       headers: { 'User-Agent': PE_USER_AGENT, accept: 'application/json, text/plain, */*' },
@@ -782,21 +782,21 @@ export class ToolService {
     return resp.data?.status_code === 200 ? (resp.data.data as T) : null;
   }
 
-  async s2bProduct(user: UserDocument, dto: ToolS2bProduct): Promise<ToolS2bProductResult> {
-    await this.assertCanUseTool(user, ToolType.S2bClone);
+  async nexusProduct(user: UserDocument, dto: ToolNexusProduct): Promise<ToolNexusProductResult> {
+    await this.assertCanUseTool(user, ToolType.NexusClone);
 
-    const id = this.s2bProductId(dto.url);
+    const id = this.nexusProductId(dto.url);
 
     if (!id) {
-      throw new BadRequestException('Link sản phẩm S2b không hợp lệ');
+      throw new BadRequestException('Link sản phẩm Nexus không hợp lệ');
     }
 
-    const cacheKey = `s2b_product:${id}`;
+    const cacheKey = `nexus_product:${id}`;
     const cached = await this.redisCacheService.getKey(cacheKey);
 
     if (cached) {
       try {
-        return JSON.parse(cached) as ToolS2bProductResult;
+        return JSON.parse(cached) as ToolNexusProductResult;
       } catch {
         // cache hỏng -> fetch lại
       }
@@ -805,29 +805,29 @@ export class ToolService {
     let data: Record<string, any> | null;
 
     try {
-      data = await this.s2bGet<Record<string, any>>(`/${id}`);
+      data = await this.nexusGet<Record<string, any>>(`/${id}`);
     } catch {
-      throw new BadRequestException('Không gọi được API S2b — thử lại sau');
+      throw new BadRequestException('Không gọi được API Nexus — thử lại sau');
     }
 
     if (!data?.id) {
-      throw new BadRequestException(`Không tìm thấy sản phẩm S2b với id "${id}"`);
+      throw new BadRequestException(`Không tìm thấy sản phẩm Nexus với id "${id}"`);
     }
 
-    const colors = (data.colors ?? []) as S2bNamed[];
-    const sizes = (data.sizes ?? []) as S2bNamed[];
-    const colorName = (color: S2bNamed) => tidyOption(color.en_name || color.name || '');
-    const sizeName = (size: S2bNamed) => tidyOption(size.en_name || size.name || '');
+    const colors = (data.colors ?? []) as NexusNamed[];
+    const sizes = (data.sizes ?? []) as NexusNamed[];
+    const colorName = (color: NexusNamed) => tidyOption(color.en_name || color.name || '');
+    const sizeName = (size: NexusNamed) => tidyOption(size.en_name || size.name || '');
     const canSale = (data.can_sale_sku ?? {}) as Record<string, number[]>;
-    const isForSale = (color: S2bNamed, size: S2bNamed) => (canSale[String(color.id)] ?? []).includes(size.id);
+    const isForSale = (color: NexusNamed, size: NexusNamed) => (canSale[String(color.id)] ?? []).includes(size.id);
     const basePrice = Number(data.purchase_price) || 0;
 
     const combos = colors.flatMap((color) => sizes.map((size) => ({ color, size })));
-    const skus = await mapWithLimit(combos, S2B_PRICE_CONCURRENCY, async ({ color, size }): Promise<ToolS2bSku> => {
+    const skus = await mapWithLimit(combos, NEXUS_PRICE_CONCURRENCY, async ({ color, size }): Promise<ToolNexusSku> => {
       let priceCny = basePrice;
 
       try {
-        const price = await this.s2bGet<{ unit_price?: number }>(`/getPurchasePrice/${id}`, {
+        const price = await this.nexusGet<{ unit_price?: number }>(`/getPurchasePrice/${id}`, {
           color_id: color.id,
           size_id: size.id,
         });
@@ -845,54 +845,55 @@ export class ToolService {
       };
     });
 
-    const result: ToolS2bProductResult = {
+    const result: ToolNexusProductResult = {
       id,
       code: String(data.code ?? ''),
       title: String(data.en_name || data.name || id).trim(),
       titleCn: String(data.name ?? ''),
       description: String(data.en_desc || data.desc || ''),
-      material: translateS2b(String(data.product_material_text ?? '')),
-      technology: translateS2b(String(data.product_technology_text ?? '')),
+      material: translateNexus(String(data.product_material_text ?? '')),
+      technology: translateNexus(String(data.product_technology_text ?? '')),
       productionTime: String(data.deliver_goods_text ?? ''),
       produceCountry: data.produce_country ? countryName(String(data.produce_country)) : '',
-      sizeGuide: this.s2bSizeGuide(data, sizes, sizeName),
-      saleMaterials: this.s2bSaleMaterials(data.stock_sku_listing_materials),
-      warehouseInfo: this.s2bWarehouseInfo(data),
+      sizeGuide: this.nexusSizeGuide(data, sizes, sizeName),
+      saleMaterials: this.nexusSaleMaterials(data.stock_sku_listing_materials),
+      warehouseInfo: this.nexusWarehouseInfo(data),
       detailImages: String(data.detail_imgs ?? ''),
-      categoryPath: ((data.stock_sku_category_parents?.[0] ?? []) as S2bNamed[]).map((category) => ({
+      categoryPath: ((data.stock_sku_category_parents?.[0] ?? []) as NexusNamed[]).map((category) => ({
         name: String(category.name ?? ''),
         enName: String(category.en_name ?? ''),
       })),
-      images: this.s2bImages(data.product_show_images, (colorId) => {
+      images: this.nexusImages(data.product_show_images, (colorId) => {
         const color = colors.length > 1 ? colors.find((item) => item.id === colorId) : undefined;
 
         return color ? colorName(color) : '';
       }),
       skus,
-      shipping: await this.s2bShipping(
+      shipping: await this.nexusShipping(
         id,
         data.produce_country === 'CN',
         combos.find(({ color, size }) => isForSale(color, size)) ?? combos[0],
       ),
-      cnyPerUsd: S2B_CNY_PER_USD,
+      cnyPerUsd: NEXUS_CNY_PER_USD,
+      sourceUrl: `${nexusWebUrl()}/productDesignDetail/${id}`,
     };
 
-    await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), S2B_PRODUCT_CACHE_TTL);
+    await this.redisCacheService.setKey(cacheKey, JSON.stringify(result), NEXUS_PRODUCT_CACHE_TTL);
 
     return result;
   }
 
   // Ảnh show theo màu -> bản gốc (bỏ x-oss-process). Màu do colorOf quyết định ('' = ảnh dùng chung).
-  private s2bImages(groups: unknown, colorOf: (colorId?: number) => string): ToolS2bProductResult['images'] {
+  private nexusImages(groups: unknown, colorOf: (colorId?: number) => string): ToolNexusProductResult['images'] {
     const seen = new Set<string>();
-    const images: ToolS2bProductResult['images'] = [];
+    const images: ToolNexusProductResult['images'] = [];
 
     for (const group of (groups ?? []) as Array<{
       color_id?: number;
       images?: Array<{ src?: string; big_src?: string }>;
     }>) {
       for (const image of group.images ?? []) {
-        const url = s2bImageOriginal(image.big_src || image.src || '');
+        const url = nexusImageOriginal(image.big_src || image.src || '');
 
         if (url && !seen.has(url)) {
           seen.add(url);
@@ -905,7 +906,7 @@ export class ToolService {
   }
 
   // Size Guide dạng đoạn văn (editor Quill của form không giữ được <table>)
-  private s2bSizeGuide(data: Record<string, any>, sizes: S2bNamed[], sizeName: (size: S2bNamed) => string): string {
+  private nexusSizeGuide(data: Record<string, any>, sizes: NexusNamed[], sizeName: (size: NexusNamed) => string): string {
     const nameOf = (sizeId: number) => {
       const size = sizes.find((item) => item.id === sizeId);
 
@@ -913,11 +914,11 @@ export class ToolService {
     };
     const parts: string[] = [];
 
-    const attrRows = ((data.attr_values ?? []) as S2bAttrValue[])
+    const attrRows = ((data.attr_values ?? []) as NexusAttrValue[])
       .map((row) => {
         const values = [...(row.attr_value ?? [])]
           .sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0))
-          .map((attr) => `${translateS2b(attr.attr_name)}: ${attr.attr_value.trim()}`);
+          .map((attr) => `${translateNexus(attr.attr_name)}: ${attr.attr_value.trim()}`);
 
         return values.length
           ? `<p><strong>${escapeHtml(nameOf(row.size_id))}</strong> — ${escapeHtml(values.join(' · '))}</p>`
@@ -929,7 +930,7 @@ export class ToolService {
       parts.push('<p><strong>Size chart</strong></p>', ...attrRows);
     }
 
-    const packageRows = ((data.size_specifications ?? []) as S2bSizeSpec[])
+    const packageRows = ((data.size_specifications ?? []) as NexusSizeSpec[])
       .map((spec) => {
         const dims = [spec.length, spec.width, spec.height].map((value) => Number(value) || 0);
         const weight = Number(spec.weight) || 0;
@@ -948,8 +949,8 @@ export class ToolService {
     return parts.join('');
   }
 
-  // Material for sale (上架材料): nhóm tên + danh sách file; s2b thường để trống khi chưa đăng nhập
-  private s2bSaleMaterials(groups: unknown): string {
+  // Material for sale (上架材料): nhóm tên + danh sách file; nexus thường để trống khi chưa đăng nhập
+  private nexusSaleMaterials(groups: unknown): string {
     return ((groups ?? []) as Array<{ name?: string; file_oss_urls?: string[] }>)
       .map((group) => {
         const files = (group.file_oss_urls ?? []).map((url) =>
@@ -967,12 +968,12 @@ export class ToolService {
   }
 
   // Shipping warehouse information (发货仓库信息): nước sản xuất + địa chỉ kho (ship_address, dịch nhãn)
-  private s2bWarehouseInfo(data: Record<string, any>): string {
+  private nexusWarehouseInfo(data: Record<string, any>): string {
     const lines = String(data.ship_address ?? '')
       .split('\n')
       .map((line) => line.trim())
       .filter(Boolean)
-      .map((line) => translateS2b(line.replace(/【\s*([^】]+?)\s*】/g, (_, label: string) => `${label.trim()}: `)));
+      .map((line) => translateNexus(line.replace(/【\s*([^】]+?)\s*】/g, (_, label: string) => `${label.trim()}: `)));
     const country = data.produce_country ? countryName(String(data.produce_country)) : '';
 
     if (!lines.length && !country) return '';
@@ -983,21 +984,21 @@ export class ToolService {
     ].join('');
   }
 
-  // Ship By Seller = tuyến rẻ nhất giao tới US không dùng label của seller: bỏ tuyến nội địa TQ / hàng lô FBA /
+  // Factory Label = tuyến rẻ nhất giao tới US không dùng label của seller: bỏ tuyến nội địa TQ / hàng lô FBA /
   // tự lấy hàng (自提), tuyến tên có 面单 (label tự upload) và 在线 (đặt/đồng bộ label trên sàn TikTok/Temu/Shein)
-  private async s2bShipping(
+  private async nexusShipping(
     id: string,
     fromChina: boolean,
-    combo?: { color: S2bNamed; size: S2bNamed },
-  ): Promise<ToolS2bProductResult['shipping']> {
+    combo?: { color: NexusNamed; size: NexusNamed },
+  ): Promise<ToolNexusProductResult['shipping']> {
     const empty = { sellerFee: null, sellerRoute: null, shippingTime: null };
 
     if (!combo) return empty;
 
-    let routes: S2bLogistic[] = [];
+    let routes: NexusLogistic[] = [];
 
     try {
-      const data = await this.s2bGet<{ logistics?: S2bLogistic[] }>(`/logistics/${id}`, {
+      const data = await this.nexusGet<{ logistics?: NexusLogistic[] }>(`/logistics/${id}`, {
         color_id: combo.color.id,
         size_id: combo.size.id,
         country: 'US',
@@ -1007,10 +1008,10 @@ export class ToolService {
       return empty;
     }
 
-    const cheapest = (list: S2bLogistic[]) =>
-      [...list].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0))[0] as S2bLogistic | undefined;
+    const cheapest = (list: NexusLogistic[]) =>
+      [...list].sort((a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0))[0] as NexusLogistic | undefined;
     // Hàng làm ở TQ chỉ nhận tuyến chuyển phát xuyên biên giới (category 1); category 4 lúc đó là giao nội địa
-    const delivers = (route: S2bLogistic) =>
+    const delivers = (route: NexusLogistic) =>
       (fromChina ? route.category === 1 : route.category !== 3) &&
       route.type !== 101 &&
       !/自提|空派|红单/.test(route.name);
@@ -1024,14 +1025,14 @@ export class ToolService {
     };
   }
 
-  async s2bImportImages(user: UserDocument, dto: ToolHapixImportImages): Promise<ToolHapixImportImageResult[]> {
-    await this.assertCanUseTool(user, ToolType.S2bClone);
+  async nexusImportImages(user: UserDocument, dto: ToolHapixImportImages): Promise<ToolHapixImportImageResult[]> {
+    await this.assertCanUseTool(user, ToolType.NexusClone);
 
     return await Promise.all(
       dto.urls.map((url) =>
-        S2B_IMAGE_HOSTS.some((host) => url.startsWith(host))
-          ? this.importRemoteImage(user, url, 's2b')
-          : { url, image: null, error: 'Chỉ hỗ trợ ảnh từ s2bdiy.com' },
+        isNexusImage(url)
+          ? this.importRemoteImage(user, url, 'src')
+          : { url, image: null, error: 'Chỉ hỗ trợ ảnh từ nguồn Nexus' },
       ),
     );
   }

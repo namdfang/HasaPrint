@@ -55,6 +55,7 @@ Cơ bản: `fullName, email, phone, gender, address, roleId, customRoleId, provi
 
 - `visibleProductIds` (optional) trên user role **Seller**: seller chỉ thấy các product trong danh sách ở Catalogs và chỉ đặt đơn được với chúng (kể cả import/paste, partner API — chặn ở `order.service.createOrder`). Trống → thấy toàn bộ catalog. Chi tiết: `FunctionDescription/Catalogs.md` mục "Giới hạn catalog theo seller".
 - Form: multi-select "Catalog — Sản phẩm được thấy" hiện khi **người sửa là Admin/SuperAdmin** và role đang chọn là Seller. BE `updateUserByAdmin` nhận field từ Admin/SuperAdmin, xóa cache `user:{id}` để hiệu lực ngay. `getUserById` ($project cache) phải select `visibleProductIds`.
+- `apiAccess` (boolean, mặc định false) trên user role **Seller/SellerManager**: bật thì seller dùng được Partner API (trang API keys, tài liệu `/developers`, gọi API bằng key). Form: công tắc «Dùng API (Partner API)» chỉ ở form **sửa** user, hiện khi người sửa là Admin/SuperAdmin và role là Seller/SellerManager. BE `updateUserByAdmin` nhận field từ Admin/SuperAdmin, xóa cache `user:{id}`; `getUserById` và `getMe` select `apiAccess`. Chi tiết: `Architecture/Auth_System.md` mục «Quyền dùng API theo từng seller».
 - BE `updateUserByAdmin` chỉ nhận 2 field này từ SuperAdmin; đổi scope xóa cache `user:{id}` để hiệu lực ngay. Trang Users của Admin bị scope chỉ hiện các seller được quản lý + chính mình.
 
 ## FE form — referrer picker

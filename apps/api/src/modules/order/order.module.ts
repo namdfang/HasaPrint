@@ -26,7 +26,7 @@ import { LineItemService } from '../order-item/order-item.service';
 import { ProductWeightEntity, ProductWeightSchema } from '../product-weight/product-weight.entity';
 import { ProviderEntity, ProviderSchema } from '../provider/provider.entity';
 import { ProviderRepository } from '../provider/provider.repository';
-import { RiinModule } from '../riin/riin.module';
+import { OrbitModule } from '../orbit/orbit.module';
 import { RoleEntity, RoleSchema } from '../role/role.entity';
 import { RoleRepository } from '../role/role.repository';
 import { StoreEntity, StoreSchema } from '../store/store.entity';
@@ -53,7 +53,7 @@ import { OrderService } from './order.service';
 @Module({
   imports: [
     UploadModule,
-    RiinModule,
+    OrbitModule,
     MongooseModule.forFeature([
       {
         name: OrderEntity.name,

@@ -581,11 +581,11 @@ export default function AllOrders() {
     setLoading(false);
   };
 
-  // Trigger thủ công đồng bộ baseCost từ riin funds (cùng logic cron hàng giờ). Chỉ Admin/SuperAdmin.
+  // Trigger thủ công đồng bộ baseCost từ orbit funds (cùng logic cron hàng giờ). Chỉ Admin/SuperAdmin.
   const handleSyncBaseCost = async () => {
     setSyncingBaseCost(true);
     try {
-      const resp = await RepositoryRemote.order.syncRiinBaseCost();
+      const resp = await RepositoryRemote.order.syncOrbitBaseCost();
       const scanned = resp?.data?.data?.scanned ?? 0;
       const updated = resp?.data?.data?.updated ?? 0;
       toast.success(`Sync base cost: quét ${scanned} đơn, cập nhật ${updated} đơn`);
@@ -605,7 +605,7 @@ export default function AllOrders() {
   };
 
   // Tích/bỏ tích "Chưa đầy đủ design (7 ngày)" → lọc đơn 7 ngày gần nhất có file design/mockup
-  // (diện đẩy Riin) chưa đẩy xong hết hoặc có file lỗi (BE: findDesignIncompleteOrderIds).
+  // (diện đẩy Orbit) chưa đẩy xong hết hoặc có file lỗi (BE: findDesignIncompleteOrderIds).
   const handleToggleDesignIncomplete7d = (checked: boolean) => {
     if (checked) {
       searchParams.set('designIncomplete7d', 'true');

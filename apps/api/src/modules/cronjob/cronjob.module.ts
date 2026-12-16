@@ -20,14 +20,14 @@ import { CronjobService } from './cronjob.service';
 import { LabelMergeEntity, LabelMergeSchema } from '../label-merge/label-merge.entity';
 import { LabelMergeRepository } from '../label-merge/label-merge.repository';
 import { CronjobRunnerService } from './cronjob-runner.service';
-import { LabelMergeCleanupJob, PrintReadyCleanupJob, RiinBaseCostSyncJob, TestJob } from './jobs';
-import { RiinModule } from '../riin/riin.module';
+import { LabelMergeCleanupJob, PrintReadyCleanupJob, OrbitBaseCostSyncJob, TestJob } from './jobs';
+import { OrbitModule } from '../orbit/orbit.module';
 
 @Global()
 @Module({
   imports: [
     SharedModule,
-    RiinModule,
+    OrbitModule,
     UploadModule,
     MongooseModule.forFeature([{ name: CronjobEntity.name, schema: CronjobSchema }]),
     MongooseModule.forFeature([
@@ -68,12 +68,12 @@ import { RiinModule } from '../riin/riin.module';
     ]),
   ],
   controllers: [CronjobController],
-  exports: [CronjobService, RiinBaseCostSyncJob],
+  exports: [CronjobService, OrbitBaseCostSyncJob],
   providers: [
     TestJob,
     LabelMergeCleanupJob,
     PrintReadyCleanupJob,
-    RiinBaseCostSyncJob,
+    OrbitBaseCostSyncJob,
     LabelMergeRepository,
     // TelegramNotificationJob,
     // DeleteImageJob,

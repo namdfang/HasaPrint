@@ -250,7 +250,7 @@ Phát hiện quan trọng:
 | `/developers/*` | `pages/developers` (layout công khai) | trang API keys | R11 |
 | `/tools` | `pages/tools` | menu, chỉ khi seller được cấp tool | R11 |
 
-**B. Trang phía seller đã bị CHẶN (quyết định của người dùng 18/11/2026)** — không thêm link, và Seller/SellerManager gõ URL cũng bị đưa sang 404 (`SELLER_BLOCKED_PATHS` trong `constants/role.ts`, kiểm tra ở `PrivateRoute`; xem `Auth_System.md` §4c). Admin/Manager vẫn vào được. **Không làm lại giao diện** các trang này (người dùng xác nhận 18/11/2026) — chỉ tự đổi màu theo phần dùng chung. Vì vậy R8 bỏ phần "tạo đơn", R9 chỉ còn Import đơn + Make payment, R11 bỏ Payments/API keys/Webhooks/Feedback/Employee. `/developers/*` cũng chặn seller (18/11/2026, `SELLER_BLOCKED_PREFIXES`) → R11 bỏ trang tài liệu API. Chưa chặn ở API (người dùng: chưa cần).
+**B. Trang phía seller đã bị CHẶN (quyết định của người dùng 18/11/2026)** — không thêm link, và Seller/SellerManager gõ URL cũng bị đưa sang 404 (`SELLER_BLOCKED_PATHS` trong `constants/role.ts`, kiểm tra ở `PrivateRoute`; xem `Auth_System.md` §4c). Admin/Manager vẫn vào được. **Không làm lại giao diện** các trang này (người dùng xác nhận 18/11/2026) — chỉ tự đổi màu theo phần dùng chung. Vì vậy R8 bỏ phần "tạo đơn", R9 chỉ còn Import đơn + Make payment, R11 bỏ Payments/API keys/Webhooks/Feedback/Employee. `/developers/*` cũng chặn seller (18/11/2026, `SELLER_BLOCKED_PREFIXES`) → R11 bỏ trang tài liệu API. Chưa chặn ở API (người dùng: chưa cần). **Ngoại lệ 12/2026:** seller được Admin bật `apiAccess` thì mở lại `/account/api-keys` + `/developers/*` (xem `Auth_System.md` §4c), API keys/partner API cũng chặn theo cờ này.
 
 | Đường dẫn | Trang / file | Phase |
 |---|---|---|

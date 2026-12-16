@@ -24,6 +24,7 @@ const SUCCESS = `{
     "paymentStatus": "paid",
     "total": 25.99,
     "currency": "USD",
+    "shippingType": "Customer Label",
     "shippingMethod": "Standard",
     "shippingAddress": {
       "firstName": "John",

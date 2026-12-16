@@ -58,6 +58,7 @@ const UsersTable: React.FC<UsersTablePropsProp> = ({ data, loading, reloadData, 
         managedUserIds: recordAction?.managedUserIds,
         managedProductIds: recordAction?.managedProductIds,
         visibleProductIds: recordAction?.visibleProductIds,
+        apiAccess: recordAction?.apiAccess ?? false,
       };
       setActive(recordAction.status === Status.Active);
       setOpenEditModal(true);

@@ -24,6 +24,7 @@ const BODY = `{
       },
       "shippingLabelUrl": "https://your-cdn.com/shipping-label.pdf",
       "trackingNumber": "1Z999AA10123456784",
+      "shippingType": "Customer Label",
       "shippingMethod": "Standard",
       "note": "Gift wrap please"
     }
@@ -137,6 +138,8 @@ const CreateOrder: React.FC = () => (
       { name: 'orders[].lineItems[].collarArtworkUrl', type: 'URL', description: 'Collar Design' },
       { name: 'orders[].lineItems[].mockupUrls', type: 'URL[]', description: 'Max 2' },
       { name: 'orders[].lineItems[].sellerNote', type: 'string', description: 'Optional, 2-255 chars' },
+      { name: 'orders[].lineItems[].printSide', type: 'string', description: "Optional. Omit to auto-detect from the artworks sent ('1 side', '2 side', '+ sleeves'); if sent, it must be one of the product's print side options" },
+      { name: 'orders[].lineItems[].printType', type: 'string', description: "Optional. One of the product's print type options (e.g. DTG / DTF) when the product has them" },
       { name: 'orders[].shippingAddress', type: 'object', required: true, description: 'Shipping Address — xem chi tiết các field bên dưới' },
       { name: 'orders[].shippingAddress.firstName', type: 'string', required: true, description: 'First name' },
       { name: 'orders[].shippingAddress.lastName', type: 'string', required: true, description: 'Last name' },
@@ -148,8 +151,9 @@ const CreateOrder: React.FC = () => (
       { name: 'orders[].shippingAddress.zip', type: 'string', required: true, description: 'Zip Code' },
       { name: 'orders[].shippingAddress.phone', type: 'string', required: false, description: 'Phone' },
       { name: 'orders[].shippingAddress.email', type: 'email', required: false, description: 'Email' },
-      { name: 'orders[].shippingLabelUrl', type: 'URL', required: true, description: 'Shipping label url' },
-      { name: 'orders[].trackingNumber', type: 'string', required: true, description: 'Tracking number' },
+      { name: 'orders[].shippingLabelUrl', type: 'URL', required: false, description: "Customer's shipping label url. Sent → Customer Label order; omitted → Factory Label order (the factory buys the label, shipping fee is added)" },
+      { name: 'orders[].trackingNumber', type: 'string', required: false, description: 'Tracking number of the label. Required when shippingLabelUrl is sent' },
+      { name: 'orders[].shippingType', type: 'string', required: false, description: "Optional. 'Customer Label' (only with shippingLabelUrl) or 'Factory Label' (only without it); omit to set it from the label" },
       { name: 'orders[].shippingMethod', type: 'string', description: 'Shipping method, default: Standard' },
       { name: 'orders[].note', type: 'string', description: 'Optional, max 1000' },
     ]}

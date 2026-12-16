@@ -1,4 +1,4 @@
-import { RoleType } from 'shared';
+import { canUseApi, RoleType, type User } from 'shared';
 import { PATHS } from './paths';
 
 /**
@@ -24,9 +24,16 @@ export const SELLER_BLOCKED_PATHS: string[] = [
 /** Chặn cả nhánh (vd tài liệu API `/developers/*` — quyết định 18/11/2026; khách chưa đăng nhập vẫn xem được). */
 export const SELLER_BLOCKED_PREFIXES: string[] = ['/developers'];
 
-export function isSellerBlockedPath(role: string | undefined, pathname: string) {
+/** Trang API mở lại cho seller được bật quyền dùng API (`user.apiAccess`, xem `canUseApi`). */
+const API_PATHS: string[] = [PATHS.ACCOUNT_API_KEYS];
+const API_PREFIXES: string[] = [PATHS.DEVELOPERS];
+
+export function isSellerBlockedPath(profile: Pick<User, 'role' | 'apiAccess'> | null | undefined, pathname: string) {
+  const role = profile?.role?.name;
   if (!role || !SELLER_SIDE_ROLES.includes(role as RoleType)) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const isApiPath = API_PATHS.includes(path) || API_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+  if (isApiPath && canUseApi(profile)) return false;
   return (
     SELLER_BLOCKED_PATHS.includes(path) ||
     SELLER_BLOCKED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))

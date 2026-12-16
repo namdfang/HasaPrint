@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { PageQueryZod, PageResZod, ResZod } from '@shared/types';
 import { IDZod } from '@shared/constants';
 
-// Kho nguồn (Supplier Catalog): listing đồng bộ từ nhà cung cấp ngoài (hiện là s2b kho Mỹ), gộp thành nhóm
+// Kho nguồn (Supplier Catalog): listing đồng bộ từ nhà cung cấp ngoài (hiện là nexus kho Mỹ), gộp thành nhóm
 // rồi đẩy lên catalog chính. Chỉ SuperAdmin thấy. API không bao giờ trả tên/mã/địa chỉ gốc của nguồn.
 
 export const SupplierGroupStatus = {

@@ -5,27 +5,27 @@ import { IN_PRODUCTION_ONWARD_STATUSES } from 'shared';
 import { Logger } from 'winston';
 
 import { OrderRepository } from '@/modules/order/order.repository';
-import { RiinService } from '@/modules/riin/riin.service';
+import { OrbitService } from '@/modules/orbit/orbit.service';
 
 const CHUNK = 100;
 
 // Mỗi giờ: đơn từ InProduction trở đi (IN_PRODUCTION_ONWARD_STATUSES — InProduction/InTransit/Delivered/
-// Canceled/Refunded) nhưng CHƯA có baseCost → tra riin funds theo externalId (= platformOid) → fill
+// Canceled/Refunded) nhưng CHƯA có baseCost → tra orbit funds theo externalId (= platformOid) → fill
 // baseCost = realTotalAmount. Trước đây chỉ quét đúng InProduction nên đơn trôi sang trạng thái khác
 // trước khi nhà máy trả dữ liệu bị kẹt null vĩnh viễn — đã mở rộng sang cả các trạng thái sau đó.
 // Đơn đã có baseCost thì bỏ qua (không gọi lại), nên tải tăng dần rồi tắt dần.
 // Đơn không tra được funds bằng externalId gốc được thử lại đúng 1 lần với externalId + "-1" trong cùng lượt chạy.
 @Injectable()
-export class RiinBaseCostSyncJob {
+export class OrbitBaseCostSyncJob {
   constructor(
     @Inject('winston')
     private readonly logger: Logger,
     private readonly orderRepository: OrderRepository,
-    private readonly riinService: RiinService,
+    private readonly orbitService: OrbitService,
   ) {}
 
-  @Cron(CronExpression.EVERY_HOUR, { name: 'RIIN-BASE-COST-SYNC' })
-  async syncRiinBaseCost(): Promise<{ scanned: number; updated: number }> {
+  @Cron(CronExpression.EVERY_HOUR, { name: 'ORBIT-BASE-COST-SYNC' })
+  async syncOrbitBaseCost(): Promise<{ scanned: number; updated: number }> {
     try {
       // baseCost: null khớp cả document thiếu field lẫn null (Mongo). externalId là platformOid để query funds.
       const orders = await this.orderRepository.findAll(
@@ -38,14 +38,14 @@ export class RiinBaseCostSyncJob {
       );
 
       if (orders.length === 0) {
-        this.logger.info('[RIIN-BASE-COST-SYNC] run: no order missing baseCost');
+        this.logger.info('[ORBIT-BASE-COST-SYNC] run: no order missing baseCost');
 
         return { scanned: 0, updated: 0 };
       }
 
-      this.logger.info(`[RIIN-BASE-COST-SYNC] run: scanning ${orders.length} order(s) missing baseCost`);
+      this.logger.info(`[ORBIT-BASE-COST-SYNC] run: scanning ${orders.length} order(s) missing baseCost`);
 
-      const account = await this.riinService.resolveActiveAccountKey();
+      const account = await this.orbitService.resolveActiveAccountKey();
       // Model không ràng buộc kiểu cho bulkWrite — filter { baseCost: null } (khớp cả missing lẫn null) không
       // hợp lệ với Filter<OrderEntity> (field number), nhưng đúng ở runtime Mongo.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -73,9 +73,9 @@ export class RiinBaseCostSyncJob {
 
         try {
           // eslint-disable-next-line no-await-in-loop
-          funds = await this.riinService.fetchOrderFundsByPlatformOids(account, externalIds, from, to);
+          funds = await this.orbitService.fetchOrderFundsByPlatformOids(account, externalIds, from, to);
         } catch (error) {
-          this.logger.error(`[RIIN-BASE-COST-SYNC] batch funds lookup failed: ${(error as Error).message}`);
+          this.logger.error(`[ORBIT-BASE-COST-SYNC] batch funds lookup failed: ${(error as Error).message}`);
           continue;
         }
 
@@ -87,7 +87,7 @@ export class RiinBaseCostSyncJob {
 
           try {
             // eslint-disable-next-line no-await-in-loop
-            const retryFunds = await this.riinService.fetchOrderFundsByPlatformOids(account, retryIds, from, to);
+            const retryFunds = await this.orbitService.fetchOrderFundsByPlatformOids(account, retryIds, from, to);
 
             for (const order of missing) {
               const retryAmount = retryFunds.get(`${order.externalId}-1`);
@@ -97,7 +97,7 @@ export class RiinBaseCostSyncJob {
               }
             }
           } catch (error) {
-            this.logger.error(`[RIIN-BASE-COST-SYNC] retry (-1) funds lookup failed: ${(error as Error).message}`);
+            this.logger.error(`[ORBIT-BASE-COST-SYNC] retry (-1) funds lookup failed: ${(error as Error).message}`);
           }
         }
 
@@ -119,12 +119,12 @@ export class RiinBaseCostSyncJob {
       }
 
       if (updated > 0) {
-        this.logger.info(`[RIIN-BASE-COST-SYNC] filled baseCost for ${updated} order(s)`);
+        this.logger.info(`[ORBIT-BASE-COST-SYNC] filled baseCost for ${updated} order(s)`);
       }
 
       return { scanned: orders.length, updated };
     } catch (error) {
-      this.logger.error(`[RIIN-BASE-COST-SYNC] failed: ${(error as Error).message}`);
+      this.logger.error(`[ORBIT-BASE-COST-SYNC] failed: ${(error as Error).message}`);
 
       return { scanned: 0, updated: 0 };
     }

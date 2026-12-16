@@ -258,7 +258,7 @@ export class ProductService {
       keyPrefixes.join(':') +
       ':' +
       // shape: tăng khi đổi các field trả về để cache cũ tự hết hiệu lực
-      Object.entries({ shape: 2, search, limit, page, categoryId, sort, order, isHidden, providerId })
+      Object.entries({ shape: 3, search, limit, page, categoryId, sort, order, isHidden, providerId })
         .filter(([_, v]) => v !== undefined && v !== '')
         .map(([k, v]) => `${k}:${v}`)
         .join(':');
@@ -324,9 +324,12 @@ export class ProductService {
             {
               $lookup: {
                 from: 'images',
-                let: { firstImageId: { $arrayElemAt: ['$imageIds', 0] } },
+                // 2 ảnh đầu, đúng thứ tự imageIds: ảnh 1 hiển thị, ảnh 2 hiện khi hover thẻ ở Catalog
+                let: { cardImageIds: { $slice: [{ $ifNull: ['$imageIds', []] }, 2] } },
                 pipeline: [
-                  { $match: { $expr: { $eq: ['$_id', '$$firstImageId'] } } },
+                  { $match: { $expr: { $in: ['$_id', '$$cardImageIds'] } } },
+                  { $addFields: { cardOrder: { $indexOfArray: ['$$cardImageIds', '$_id'] } } },
+                  { $sort: { cardOrder: 1 } },
                   { $project: { url: 1, previewUrl: 1, thumbUrl: 1 } },
                 ],
                 as: 'images',

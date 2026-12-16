@@ -56,8 +56,8 @@ export enum OrderStatus {
   ArtworkError = 'ArtworkError',
 }
 
-// Đơn ở các trạng thái này đáng lẽ đã nhận được basecost từ nhà máy (riin) — dùng làm tiêu chí
-// quét của RiinBaseCostSyncJob và tiêu chí "đơn thiếu basecost" ở thống kê tài chính. Đơn trôi qua
+// Đơn ở các trạng thái này đáng lẽ đã nhận được basecost từ nhà máy (orbit) — dùng làm tiêu chí
+// quét của OrbitBaseCostSyncJob và tiêu chí "đơn thiếu basecost" ở thống kê tài chính. Đơn trôi qua
 // InProduction rồi mới chuyển trạng thái khác (InTransit/Delivered/Canceled/Refunded) trước khi nhà máy
 // trả basecost thì KHÔNG còn bị kẹt null vĩnh viễn như trước (trước đây chỉ quét đúng InProduction).
 export const IN_PRODUCTION_ONWARD_STATUSES = [

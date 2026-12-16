@@ -243,7 +243,7 @@ export default function CotikToHsTool() {
             sku,
             printSide,
             'DTF',
-            'Ship By Label',
+            'Customer Label',
             '1',
             String(row.design_front ?? ''),
             String(row.design_back ?? ''),
@@ -328,7 +328,7 @@ export default function CotikToHsTool() {
         đánh số (skus 1-9), parse <b>color / loại áo / size</b> từ cột skus (riêng skus &quot;Small/Large Chip&quot; →
         Skin Card, variant All Color × Small/Big Chip), suy <b>Print Side</b> từ design_front/back/left/right (no print /
         1 / 2 / 3 side) và tra <b>SKU HasaPrint</b> theo color + size → xuất form Import Order (23 cột). Type Print =
-        DTF, Ship By = Ship By Label, Quantity = 1. Map product chỉnh ở tab Settings (chung với PE → HS).
+        DTF, Ship By = Customer Label, Quantity = 1. Map product chỉnh ở tab Settings (chung với PE → HS).
       </p>
 
       <div

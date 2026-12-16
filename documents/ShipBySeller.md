@@ -158,26 +158,26 @@ ngoài danh sách) không.** Các query load product cho mục đích khác (hi�
 ## 4. Đồng bộ dữ liệu nền cho đơn SBS (basecost) — và vì sao KHÔNG có job tracking/carrier tương tự
 
 > **Khác với bản doc trước**: thực tế trong code nguồn chỉ có **1 job** theo đúng kiến trúc "method dùng chung
-> cron + manual" — là job **baseCost**. KHÔNG tồn tại job tracking hay carrier nào gọi vendor Riin theo cùng kiến
+> cron + manual" — là job **baseCost**. KHÔNG tồn tại job tracking hay carrier nào gọi vendor Orbit theo cùng kiến
 > trúc này. Mục này viết lại cho đúng hiện trạng, tách rõ phần "có thật" (4.1–4.3, baseCost) và phần "tracking hiện
-> xử lý khác hẳn, không phải vendor Riin" (4.4).
+> xử lý khác hẳn, không phải vendor Orbit" (4.4).
 
 ### 4.1 Kiến trúc baseCost — 1 method dùng chung cho "bấm nút thủ công" và "cron chạy tự động"
 
 ```
-[Button FE] → POST /orders/sync-riin-base-cost  ─┐
-                                                   ├──► RiinBaseCostSyncJob.syncRiinBaseCost()  (method duy nhất)
+[Button FE] → POST /orders/sync-orbit-base-cost  ─┐
+                                                   ├──► OrbitBaseCostSyncJob.syncOrbitBaseCost()  (method duy nhất)
 [Cron hằng giờ, @Cron(EVERY_HOUR)] ───────────────┘           │
                                                                 ▼
-                                                    gọi API vendor Riin lấy baseCost
+                                                    gọi API vendor Orbit lấy baseCost
                                                                 │
                                                                 ▼
                                               bulkWrite cập nhật field còn thiếu vào DB
 ```
 
-- **Controller**: `OrderController` gọi **trực tiếp** vào `RiinBaseCostSyncJob.syncRiinBaseCost()` — không qua lớp
+- **Controller**: `OrderController` gọi **trực tiếp** vào `OrbitBaseCostSyncJob.syncOrbitBaseCost()` — không qua lớp
   Service trung gian riêng.
-- **Job class**: `@Cron(CronExpression.EVERY_HOUR, {...})` gắn trên CHÍNH method `syncRiinBaseCost()`. Controller
+- **Job class**: `@Cron(CronExpression.EVERY_HOUR, {...})` gắn trên CHÍNH method `syncOrbitBaseCost()`. Controller
   và scheduler đều gọi method này; method không biết (và không cần biết) ai gọi nó.
 - Method **không throw lỗi ra ngoài** — tự try/catch, log lỗi, trả về `{scanned:0, updated:0}` nếu thất bại toàn
   phần — để cron không bị crash job runner, và endpoint vẫn trả 200 (chỉ số liệu = 0).
@@ -191,9 +191,9 @@ ngoài danh sách) không.** Các query load product cho mục đích khác (hi�
    - Job baseCost **không filter theo `shippingType`** — chạy chung cho cả SBS và Label.
    - `baseCost` chưa có (`null`).
    - Có mã đơn bên ngoài (external order id) để tra cứu — thiếu mã này thì bỏ qua, không tra được.
-2. Resolve tài khoản vendor Riin đang active.
+2. Resolve tài khoản vendor Orbit đang active.
 3. Chia batch theo giới hạn page-size API vendor.
-4. Với mỗi batch: tính khoảng thời gian tìm kiếm (nới rộng quanh thời điểm tạo đơn), gọi API vendor Riin lấy dữ
+4. Với mỗi batch: tính khoảng thời gian tìm kiếm (nới rộng quanh thời điểm tạo đơn), gọi API vendor Orbit lấy dữ
    liệu theo danh sách mã đơn.
 5. **Fallback mã đơn hậu tố**: nếu 1 mã đơn không khớp kết quả, thử lại với mã đơn gắn thêm hậu tố `"-1"` (vendor
    lưu đơn reship/tách lô dưới mã có hậu tố) — nếu khớp, ghi kết quả về **mã đơn gốc**.
@@ -201,23 +201,23 @@ ngoài danh sách) không.** Các query load product cho mục đích khác (hi�
    liệu đã có song song (race condition).
 7. Trả về `{scanned, updated}` — FE hiển thị toast với 2 số này.
 
-### 4.3 Vendor client (gọi API Riin)
+### 4.3 Vendor client (gọi API Orbit)
 
-`RiinService` hiện tại chỉ có method fetch baseCost (`fetchOrderFundsByPlatformOids`) và method upload ảnh — **không
-có method fetch tracking hoặc carrier nào cho vendor Riin**. Nếu cần thêm job tracking/carrier thật sự gọi vendor
-Riin, phải tự viết thêm từ đầu (login/token cache, multi-account, proxy rotation nếu cần — các mảng này **chưa tồn
+`OrbitService` hiện tại chỉ có method fetch baseCost (`fetchOrderFundsByPlatformOids`) và method upload ảnh — **không
+có method fetch tracking hoặc carrier nào cho vendor Orbit**. Nếu cần thêm job tracking/carrier thật sự gọi vendor
+Orbit, phải tự viết thêm từ đầu (login/token cache, multi-account, proxy rotation nếu cần — các mảng này **chưa tồn
 tại** cho tracking/carrier, chỉ baseCost mới có).
 
-### 4.4 Cơ chế refresh tracking thực tế (KHÁC kiến trúc baseCost, không qua vendor Riin)
+### 4.4 Cơ chế refresh tracking thực tế (KHÁC kiến trúc baseCost, không qua vendor Orbit)
 
 Hiện trạng thật của việc refresh tracking **không** đi theo kiến trúc "1 method dùng chung cron+manual gọi vendor
-Riin" như baseCost. Có 2 cơ chế riêng biệt, không liên quan vendor Riin:
+Orbit" như baseCost. Có 2 cơ chế riêng biệt, không liên quan vendor Orbit:
 
 - `OrderService.refetchTracking` — **chỉ chạy thủ công** qua `POST /orders/refetch-trackings`. Quét đơn có
   `status in [Pending, Processing, InProduction]` (áp dụng chung cho mọi provider, không còn phân biệt theo quốc
   gia ở câu query nữa — bản trước chỉ quét `InProduction` cho provider non-China và `CarrierReceived` riêng cho
   provider China) + đã có `tracking.trackingNumber` + `lastFetchedAt` quá 1 giờ (hoặc chưa fetch lần nào). Với mỗi
-  đơn match, gọi API kiểm tra trạng thái tracking-number (không phải vendor Riin), luôn ghi lại `trackingStatus`;
+  đơn match, gọi API kiểm tra trạng thái tracking-number (không phải vendor Orbit), luôn ghi lại `trackingStatus`;
   riêng việc **tự động chuyển `order.status`** (vd → Delivered/OutForDelivery/TrackingHold) có 1 gate riêng cho
   provider China: chỉ cho phép nếu `order.status` đang nằm trong đúng 3 status quét ở trên (`trackingSyncStatuses`)
   — provider khác thì luôn cho phép chuyển. Không filter theo `shippingType`, không có fallback hậu tố `-1`, trả
@@ -225,7 +225,7 @@ Riin" như baseCost. Có 2 cơ chế riêng biệt, không liên quan vendor Rii
 - `TrackingService.refetchTracking` — 1 bộ kiểm tra trạng thái tracking-number tổng quát, chạy qua **BullMQ**
   repeating job (`BullQueue.RefreshTrackingStatus`) **và** 1 endpoint thủ công riêng — đây là ví dụ thật của việc
   "share 1 method giữa cron và manual", nhưng cơ chế là BullMQ, không phải `@Cron`; không filter theo
-  `shippingType`, không gọi vendor Riin, không có fallback hậu tố, không bulkWrite guard kiểu baseCost.
+  `shippingType`, không gọi vendor Orbit, không có fallback hậu tố, không bulkWrite guard kiểu baseCost.
 
 Nếu project đích muốn có **thật** 1 job tracking/carrier kiểu vendor-pull giống baseCost (mục 4.1–4.3), đây là phần
 phải **viết mới hoàn toàn**, không có sẵn để tham khảo 1-1 trong code nguồn — chỉ nên tham khảo khung kiến trúc của
@@ -269,10 +269,10 @@ tay bổ sung:
 
 ## 6. Có webhook từ vendor không?
 
-**Không.** Module `riin` trong code nguồn **không có controller nào** (chỉ có service/entity/repository) — không
+**Không.** Module `orbit` trong code nguồn **không có controller nào** (chỉ có service/entity/repository) — không
 có gì nhận được push từ vendor. Module `webhooks` duy nhất tồn tại trong hệ thống là chiều **ngược lại**: cho phép
 seller/partner đăng ký nhận webhook đi ra từ PrintVerse (`@Auth([Admin, Seller])`), không liên quan gì tới nhận dữ
-liệu tracking/carrier/basecost từ vendor. Toàn bộ dữ liệu từ vendor Riin (baseCost) lấy theo kiểu **pull** (mục 4).
+liệu tracking/carrier/basecost từ vendor. Toàn bộ dữ liệu từ vendor Orbit (baseCost) lấy theo kiểu **pull** (mục 4).
 Nếu project đích có vendor hỗ trợ webhook thật, nên ưu tiên dùng webhook (nhanh/chính xác hơn pull theo lịch) và
 chỉ giữ job pull làm cơ chế dự phòng/backfill.
 

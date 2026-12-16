@@ -47,7 +47,7 @@ import { UserService } from '../user/user.service';
 import { UserLogEntity, UserLogSchema } from '../user/user-log.entity';
 import { UserLogRepository } from '../user/user-log.repository';
 import { PricingModule } from '../pricing/pricing.module';
-import { RiinModule } from '../riin/riin.module';
+import { OrbitModule } from '../orbit/orbit.module';
 import { SystemConfigModule } from '../system-config/system-config.module';
 import { IssueController } from './issue.controller';
 import { IssueEntity, IssueSchema } from './issue.entity';
@@ -56,7 +56,7 @@ import { IssueService } from './issue.service';
 
 @Module({
   imports: [
-    RiinModule, // OrderService (provide trực tiếp ở module này) cần RiinService/RiinUploadRepository
+    OrbitModule, // OrderService (provide trực tiếp ở module này) cần OrbitService/OrbitUploadRepository
     SystemConfigModule, // OrderService cần SystemConfigService (filter sản phẩm thông báo Telegram khi Paid)
     MongooseModule.forFeature([
       {

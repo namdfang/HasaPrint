@@ -29,7 +29,7 @@ import {
   GetOrderStatisticsDto,
   GetOrderStatisticsResDto,
   GetProductStatisticsResDto,
-  SyncRiinBaseCostResDto,
+  SyncOrbitBaseCostResDto,
   GetStatisticDashboardDto,
   GetStatisticsDto,
   GetStatsChartRangeDto,
@@ -40,6 +40,7 @@ import {
   IDsDto,
   ImageType,
   ImportOrdersDto,
+  ImportOrdersResDto,
   ManualSendToProviderDto,
   MatchOrderDto,
   OrderStatus,
@@ -77,14 +78,14 @@ import { CacheRes } from '@/decorators/cache-res.decorator';
 import { UserDocument } from '@/modules/user/user.entity';
 
 import { OrderService } from './order.service';
-import { RiinBaseCostSyncJob } from '../cronjob/jobs/riin-base-cost-sync.job';
+import { OrbitBaseCostSyncJob } from '../cronjob/jobs/orbit-base-cost-sync.job';
 
 @Controller('orders')
 @ApiTags('orders')
 export class OrderController {
   constructor(
     private readonly orderService: OrderService,
-    private readonly riinBaseCostSyncJob: RiinBaseCostSyncJob,
+    private readonly orbitBaseCostSyncJob: OrbitBaseCostSyncJob,
     @Inject('winston') private readonly logger: Logger,
   ) {}
 
@@ -213,26 +214,26 @@ export class OrderController {
     return { success: true, data: await this.orderService.getProductStatistics(getOrderStatisticsDto, user) };
   }
 
-  @Post('/sync-riin-base-cost')
+  @Post('/sync-orbit-base-cost')
   @Auth([RoleType.Admin])
   @ApiOperation({
-    summary: 'Manually trigger riin base-cost sync (Admin/SuperAdmin) — same logic as the hourly cron',
+    summary: 'Manually trigger orbit base-cost sync (Admin/SuperAdmin) — same logic as the hourly cron',
   })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
-    type: SyncRiinBaseCostResDto,
+    type: SyncOrbitBaseCostResDto,
   })
-  async syncRiinBaseCost(@AuthUser() user: UserDocument): Promise<SyncRiinBaseCostResDto> {
+  async syncOrbitBaseCost(@AuthUser() user: UserDocument): Promise<SyncOrbitBaseCostResDto> {
     this.logger.info({
       message: JSON.stringify({
-        action: 'syncRiinBaseCost',
+        action: 'syncOrbitBaseCost',
         method: 'POST',
-        url: '/orders/sync-riin-base-cost',
+        url: '/orders/sync-orbit-base-cost',
         userId: user._id,
       }),
     });
 
-    return { success: true, data: await this.riinBaseCostSyncJob.syncRiinBaseCost() };
+    return { success: true, data: await this.orbitBaseCostSyncJob.syncOrbitBaseCost() };
   }
 
   @Post('/refetch-trackings')
@@ -376,13 +377,12 @@ export class OrderController {
   })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
-    type: ResDto,
+    type: ImportOrdersResDto,
   })
   async importOrders(
     @Body() importOrdersDto: ImportOrdersDto,
-    @Res() response: FastifyReply,
     @AuthUser() user: UserDocument,
-  ): Promise<void> {
+  ): Promise<ImportOrdersResDto> {
     this.logger.info({
       message: JSON.stringify({
         action: 'importOrders',
@@ -394,30 +394,7 @@ export class OrderController {
       }),
     });
 
-    // if (
-    //   !process.env.IS_PROD &&
-    //   // !user.email.startsWith('thom') &&
-    //   // !user.email.startsWith('pkdamazon') &&
-    //   // !user.email.startsWith('long') &&
-    //   // !user.email.startsWith('kd') &&
-    //   !user.email.startsWith('namdfang')
-    // ) {
-    //   throw new BadRequestException('You are not authorized to import orders');
-    // }
-
-    // return { success: true, data: await this.orderService.importOrders(importOrdersDto, user) };
-
-    const fileData = await this.orderService.importOrders(importOrdersDto, user);
-
-    void response.header('Content-Type', 'text/csv');
-
-    void response.header(
-      'Content-Disposition',
-      `attachment; filename=orders_import_result_${new Date().toISOString()}.csv`,
-    );
-
-    const stream = Readable.from(fileData);
-    void response.send(stream);
+    return { success: true, data: await this.orderService.importOrders(importOrdersDto, user) };
   }
 
   @Post('/download-labels')
@@ -792,7 +769,7 @@ export class OrderController {
 
   @Get(':orderId/design-pushes')
   @Auth([RoleType.Admin])
-  @ApiOperation({ summary: 'Design push detail per file (status, retry count, raw riin response) for an order' })
+  @ApiOperation({ summary: 'Design push detail per file (status, retry count, raw orbit response) for an order' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: GetDesignPushesResDto })
   async getOrderDesignPushes(@Param('orderId') orderId: string, @AuthUser() user: UserDocument) {
@@ -810,7 +787,7 @@ export class OrderController {
 
   @Post(':orderId/design-pushes/retry')
   @Auth([RoleType.Admin])
-  @ApiOperation({ summary: 'Re-run the riin design push for an approved order (recovers stuck/error pushes)' })
+  @ApiOperation({ summary: 'Re-run the orbit design push for an approved order (recovers stuck/error pushes)' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: RetryDesignPushResDto })
   async retryDesignPush(
@@ -836,7 +813,7 @@ export class OrderController {
 
   @Post(':orderId/design-pushes/retry-file')
   @Auth([RoleType.Admin])
-  @ApiOperation({ summary: 'Re-push a single design/mockup file (by riin name) for an approved order' })
+  @ApiOperation({ summary: 'Re-push a single design/mockup file (by orbit name) for an approved order' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: RetryDesignPushResDto })
   async retryDesignPushFile(
@@ -867,7 +844,7 @@ export class OrderController {
 
   @Post(':orderId/design-pushes/cancel-file')
   @Auth([RoleType.Admin])
-  @ApiOperation({ summary: 'Cancel an in-flight riin push for a single file (aborts the upload, removes the record)' })
+  @ApiOperation({ summary: 'Cancel an in-flight orbit push for a single file (aborts the upload, removes the record)' })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: CancelDesignPushResDto })
   async cancelDesignPushFile(

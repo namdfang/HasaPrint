@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Spin, Tag, Tooltip, Modal, Table, Alert, Empty, Popconfirm } from '@/components/compat';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import type { ColumnType } from '@/components/compat';
 import { Check, Copy, KeyRound, Pencil, Plus, Shield, Trash2 } from '@/components/icons';
@@ -215,9 +216,9 @@ const ApiKeysPage: React.FC = () => {
         description={
           <div className="text-sm">
             Secret key chỉ hiển thị <b>một lần duy nhất</b> khi tạo. Lưu vào nơi an toàn (vault, password manager). Tham khảo cách dùng tại{' '}
-            <a href="/developers" target="_blank" rel="noreferrer" className="text-primary">
+            <Link to={PATHS.DEVELOPERS} target="_blank" rel="noreferrer" className="text-primary">
               tài liệu Developer
-            </a>
+            </Link>
             .
           </div>
         }

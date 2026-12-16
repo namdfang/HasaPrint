@@ -12,7 +12,7 @@ import HapixCloneTool from './HapixCloneTool';
 import PeToHsTool from './PeToHsTool';
 import PriceCheckTool from './PriceCheckTool';
 import PvToHsTool from './PvToHsTool';
-import S2bCloneTool from './S2bCloneTool';
+import NexusCloneTool from './NexusCloneTool';
 import SupplierCatalogTool from './SupplierCatalogTool';
 import ToolSettings from './ToolSettings';
 
@@ -23,7 +23,7 @@ const TOOL_META: Record<string, { label: string; component: React.ReactNode }> =
   [ToolType.CotikToHs]: { label: 'Cotik → HS', component: <CotikToHsTool /> },
   [ToolType.PvToHs]: { label: 'PV → HS', component: <PvToHsTool /> },
   [ToolType.HapixClone]: { label: 'Hapix Clone', component: <HapixCloneTool /> },
-  [ToolType.S2bClone]: { label: 'S2b Clone', component: <S2bCloneTool /> },
+  [ToolType.NexusClone]: { label: 'Nexus Clone', component: <NexusCloneTool /> },
   [ToolType.CatalogStudio]: { label: 'Catalog Studio', component: <CatalogStudioTool /> },
   [ToolType.SupplierCatalog]: { label: 'Supplier Catalog', component: <SupplierCatalogTool /> },
 };

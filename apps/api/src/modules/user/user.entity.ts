@@ -221,6 +221,11 @@ export class UserEntity extends DatabaseEntityAbstract {
     ref: 'ProductEntity',
   })
   visibleProductIds?: string[];
+
+  // Quyền dùng Partner API cho Seller/SellerManager (trang API Keys + tài liệu /developers + gọi API bằng key).
+  // Admin/SuperAdmin bật ở form sửa user. Role khác không cần cờ này.
+  @Prop({ type: Boolean, default: false })
+  apiAccess?: boolean;
 }
 
 assertSameType<User, UserEntity>();

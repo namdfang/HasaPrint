@@ -182,7 +182,7 @@ export default function PvToHsTool() {
             sku,
             '2 side',
             'DTF',
-            'Ship By Label',
+            'Customer Label',
             row.number || '1',
             row.designFront,
             row.designBack,
@@ -257,7 +257,7 @@ export default function PvToHsTool() {
         Dán dữ liệu đơn export từ <b>instance PrintVerse khác</b> (TSV có dòng header, copy thẳng từ bảng). Tool tra
         cột <b>Product Code</b> (= Factory SKU / <code>providerSku</code> đã lưu trên variant) ra <b>SKU public</b>{' '}
         của hệ thống hiện tại → xuất form Import Order (23 cột). Print Side luôn <b>2 side</b>, Type Print = DTF,
-        Ship By = Ship By Label.
+        Ship By = Customer Label.
       </p>
 
       <textarea

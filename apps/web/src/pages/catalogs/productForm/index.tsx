@@ -139,7 +139,7 @@ const productFormSchema = z.object({
   }),
   seller: z.any().optional(),
   sellerId: z.any().optional(),
-  // Field HTML tuỳ chọn (editor ở ProductDetail) — có thể điền sẵn từ tool Hapix/S2b Clone, Catalog Studio
+  // Field HTML tuỳ chọn (editor ở ProductDetail) — có thể điền sẵn từ tool Hapix/Nexus Clone, Catalog Studio
   sizeGuide: z.any().optional(),
   printGuide: z.any().optional(),
   importantNotes: z.any().optional(),
@@ -332,7 +332,7 @@ export default function ProductForm() {
     handleGetProductDetail();
   }, []);
 
-  // Create mode với data điền sẵn từ tool Hapix/S2b Clone, Catalog Studio (navigate state.prefill) — shape giống reset ở edit mode
+  // Create mode với data điền sẵn từ tool Hapix/Nexus Clone, Catalog Studio (navigate state.prefill) — shape giống reset ở edit mode
   useEffect(() => {
     const prefill = (location.state as { prefill?: Record<string, unknown> } | null)?.prefill;
     if (!productId && prefill) {

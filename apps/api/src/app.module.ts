@@ -4,7 +4,6 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ServeStaticModule } from '@nestjs/serve-static';
 import { redisStore } from 'cache-manager-redis-yet';
 import { AcceptLanguageResolver, HeaderResolver, I18nModule, QueryResolver } from 'nestjs-i18n';
 import path from 'path';
@@ -34,6 +33,7 @@ import { ExportModule } from './modules/export/export.module';
 import { FolderModule } from './modules/folder-image/folder.module';
 import { LabelMergeModule } from './modules/label-merge/label-merge.module';
 import { SupplierCatalogModule } from './modules/supplier-catalog/supplier-catalog.module';
+import { NexusModule } from './modules/nexus/nexus.module';
 import { ApiKeyModule } from './modules/api-key/api-key.module';
 import { PartnerApiModule } from './modules/partner-api/partner-api.module';
 import { FeedbackModule } from './modules/feedback/feedback.module';
@@ -95,6 +95,7 @@ import { FastifyThrottlerGuard } from './guards/fastify-throttler.guard';
     ExportModule,
     LabelMergeModule,
     SupplierCatalogModule,
+    NexusModule,
     NotificationModule,
     ContentModule,
     ActionModule,
@@ -206,18 +207,6 @@ import { FastifyThrottlerGuard } from './guards/fastify-throttler.guard';
             },
     }),
     ScheduleModule.forRoot(),
-    // disable redoc temporarily
-    ServeStaticModule.forRoot({
-      rootPath: path.resolve('./src/assets'),
-      exclude: ['/api/(.*)'],
-      serveStaticOptions: {
-        setHeaders: (res, filepath) => {
-          if (filepath.endsWith('doc.html')) {
-            res.setHeader('Content-Security-Policy', '');
-          }
-        },
-      },
-    }),
     AmqpModule,
     RedisCacheModule,
     // HealthCheckerModule,

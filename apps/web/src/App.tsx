@@ -53,7 +53,7 @@ function PrivateRoute() {
   }
 
   // Seller/SellerManager không được vào các trang trong SELLER_BLOCKED_PATHS (kể cả gõ URL) → 404
-  if (isSellerBlockedPath(profile.role?.name, location.pathname)) {
+  if (isSellerBlockedPath(profile, location.pathname)) {
     return <Navigate to={PATHS.ERROR_404} replace />;
   }
 
@@ -64,7 +64,7 @@ function PrivateRoute() {
 function SellerBlockedGuard({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const { profile } = useAuthStore();
-  if (isSellerBlockedPath(profile?.role?.name, location.pathname)) {
+  if (isSellerBlockedPath(profile, location.pathname)) {
     return <Navigate to={PATHS.ERROR_404} replace />;
   }
   return <>{children}</>;

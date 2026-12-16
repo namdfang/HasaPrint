@@ -17,11 +17,26 @@ export const PrintType = {
 } as const;
 export type PrintType = (typeof PrintType)[keyof typeof PrintType];
 
+// Customer Label = seller gửi label của khách (đơn có label); Factory Label = xưởng tự mua label (đơn không có label).
 export const ProductShippingMethod = {
-  ShipByLabel: 'Ship By Label',
-  ShipBySeller: 'Ship By Seller',
+  CustomerLabel: 'Customer Label',
+  FactoryLabel: 'Factory Label',
 } as const;
 export type ProductShippingMethod = (typeof ProductShippingMethod)[keyof typeof ProductShippingMethod];
+
+// Tên cũ vẫn nhận ở import / API và tự đổi sang tên mới.
+const PRODUCT_SHIPPING_METHOD_ALIASES: Record<string, ProductShippingMethod> = {
+  'customer label': ProductShippingMethod.CustomerLabel,
+  'ship by label': ProductShippingMethod.CustomerLabel,
+  'factory label': ProductShippingMethod.FactoryLabel,
+  'ship by seller': ProductShippingMethod.FactoryLabel,
+};
+
+export const normalizeProductShippingMethod = (value?: string | null): ProductShippingMethod | undefined =>
+  PRODUCT_SHIPPING_METHOD_ALIASES[(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase()];
+
+export const shippingMethodForLabel = (hasLabel: boolean): ProductShippingMethod =>
+  hasLabel ? ProductShippingMethod.CustomerLabel : ProductShippingMethod.FactoryLabel;
 
 // Loại sản phẩm — dùng để sinh typeCode (TEE01, HOODIE02...) cho SKU public.
 export const ProductType = {

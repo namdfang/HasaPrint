@@ -74,7 +74,7 @@ Hệ thống tự nhận diện theo việc bạn có điền `Label URL` + `Tra
 | `Color`, `Size` | — | Chỉ hiển thị; màu/size thật đã nằm trong SKU |
 | `Print Sides` | ✅* | **Khớp hệt** tên option của sản phẩm (vd áo: `Blank`/`Front`/`Back`/`2 Side`; denim: `No Print`/`1 Side`/`2 Side`/`3 Side`). **Cũng quyết định số mặt in** (đã gộp `Print area`): `2 Side`/`3 Side` ⇒ cần cả Front + Back artwork |
 | `Print Method` | ✅* | Khớp hệt (vd áo: `DTG`/`DTF`). Sản phẩm **không có** trục này (vd denim) → để trống |
-| `Fulfillment` | ✅* | Khớp hệt (vd `Ship By Label`/`Ship By Seller`) — ảnh hưởng phí ship |
+| `Fulfillment` | ✅* | `Customer Label` (có label) hoặc `Factory Label` (không có label); để trống thì tự điền theo label. Tên cũ `Ship By Label`/`Ship By Seller` vẫn nhận |
 | `Qty` | ✅ | Số nguyên ≥ 1 |
 | `Design Front` | ✅** | URL hợp lệ |
 | `Design Back` | ✅** | URL hợp lệ (bắt buộc khi Print Side là loại 2 mặt) |
@@ -116,7 +116,7 @@ Email | Phone | Label URL | Tracking Code | Notes
 
 1. Bấm **Upload File** (chọn 1 file mẫu) hoặc **Paste Orders**.
 2. Xem **bảng preview**: ô đỏ = lỗi validate (SKU/quantity/địa chỉ…). SKU khớp sẽ hiện tên provider.
-3. Sửa hết ô đỏ → bấm **Import**. Hệ thống xử lý và **tải về 1 file CSV kết quả**: cột `Result` ghi `Success: <mã đơn>` hoặc `Error: <lý do>` cho từng đơn.
+3. Sửa hết ô đỏ → bấm **Import**. Kết quả hiện ngay trên màn hình (không tải file): đơn lỗi màu đỏ ở trên kèm lý do, đơn thành công màu xanh ở dưới kèm mã đơn.
 4. Có lỗi → sửa đúng dòng đó rồi import lại (chỉ các đơn lỗi).
 
 ---

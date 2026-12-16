@@ -207,11 +207,11 @@ function MediaPanel({
   action?: React.ReactNode;
   onCancelPush?: () => void; // hiện nút "Hủy đẩy" trên banner khi file đang đẩy
   onPushFile?: () => void; // hiện nút "Đẩy lên hệ thống mới" trên banner khi có bản in nhưng chưa đẩy/đẩy lỗi
-  onRefreshName?: () => void; // random base mới cho CẢ item (mockup + mọi design) — vd riin báo trùng tên
+  onRefreshName?: () => void; // random base mới cho CẢ item (mockup + mọi design) — vd orbit báo trùng tên
   onEditName?: () => void; // mở dialog tự nhập base mới cho CẢ item
   showNotPushed?: boolean; // file diện đẩy nhưng chưa có bản in/record -> hiện nhãn "Chưa đẩy" rõ ràng (màn soát chính)
 }) {
-  // File đã đẩy hệ thống ngoài -> MẶC ĐỊNH hiển thị ảnh từ response riin (thumbnail nhanh, click mở imageUrl
+  // File đã đẩy hệ thống ngoài -> MẶC ĐỊNH hiển thị ảnh từ response orbit (thumbnail nhanh, click mở imageUrl
   // tab mới) — đúng cái hệ thống ngoài đang giữ; nút toggle chuyển về xem ảnh gốc khách.
   const remote = img.printReady?.pushed && img.printReady.remoteUrl ? img.printReady : null;
   const [showOriginal, setShowOriginal] = useState(false);
@@ -465,7 +465,7 @@ function DesignPushDialog({
   onFiles?: (files: DesignPushFile[]) => void;
 }) {
   const [data, setData] = useState<{
-    account?: string; // tài khoản riin active — mọi trạng thái trong dialog tính theo tài khoản này
+    account?: string; // tài khoản orbit active — mọi trạng thái trong dialog tính theo tài khoản này
     designPushStatus?: string;
     designPushError?: string;
     designPushProgress?: string;
@@ -567,7 +567,7 @@ function DesignPushDialog({
               {data?.account && (
                 <span
                   className="ml-2 rounded bg-surface-subtle px-1.5 py-0.5 text-[10px] font-semibold text-ink-secondary ring-1 ring-surface-border"
-                  title="Tài khoản riin đang active — trạng thái đẩy trong dialog tính theo tài khoản này (đổi trong Tools > Settings)"
+                  title="Tài khoản orbit đang active — trạng thái đẩy trong dialog tính theo tài khoản này (đổi trong Tools > Settings)"
                 >
                   TK: {data.account}
                 </span>
@@ -931,7 +931,7 @@ export default function OrderReviewModal({ open, orderIds, onClose, onDone }: Or
   const total = orderIds.length;
 
   // Đồng bộ trạng thái đẩy TỪNG FILE vào banner màn soát (match theo remoteName của bản in):
-  // Uploading -> banner vàng "Đang đẩy", Failed -> đỏ nhạt, Success -> xanh lá + nhận luôn ảnh/link từ riin.
+  // Uploading -> banner vàng "Đang đẩy", Failed -> đỏ nhạt, Success -> xanh lá + nhận luôn ảnh/link từ orbit.
   const applyPushFiles = useCallback((files: DesignPushFile[]) => {
     const byName = new Map(files.map((f) => [f.name, f]));
     const patch = (d: ReviewImage): ReviewImage => {

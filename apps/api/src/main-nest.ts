@@ -13,7 +13,6 @@ import helmet from 'helmet';
 import { I18nService } from 'nestjs-i18n';
 
 import { AppModule } from './app.module';
-import { setupSwagger } from './setup-swagger';
 import { ApiConfigService } from './shared/services';
 import { SharedModule } from './shared/shared.module';
 
@@ -126,10 +125,6 @@ export async function bootstrap(): Promise<NestFastifyApplication> {
   }
 
   app.useGlobalPipes(new ZodValidationPipe());
-
-  if (configService.documentationEnabled) {
-    setupSwagger(app);
-  }
 
   // Starts listening for shutdown hooks
   if (!configService.isDevelopment) {

@@ -81,6 +81,9 @@ export const UserZod = BaseEntityZod.extend({
   // Giới hạn catalog cho Seller: chỉ thấy (và chỉ đặt đơn được) các product trong danh sách.
   // Rỗng/không set -> thấy toàn bộ catalog như cũ. Admin/SuperAdmin gán. Chỉ áp dụng với role Seller.
   visibleProductIds: z.array(IDZod).optional(),
+
+  // Quyền dùng Partner API cho Seller/SellerManager (canUseApi). Admin/SuperAdmin bật.
+  apiAccess: z.boolean().optional(),
 });
 export type User = z.infer<typeof UserZod>;
 
@@ -119,6 +122,7 @@ export const UpdateUserZod = z.object({
   managedUserIds: UserZod.shape.managedUserIds,
   managedProductIds: UserZod.shape.managedProductIds,
   visibleProductIds: UserZod.shape.visibleProductIds,
+  apiAccess: UserZod.shape.apiAccess,
 });
 export class UpdateUserDto extends createZodDto(extendApi(UpdateUserZod)) {}
 export const UpdateUserResZod = ResZod.extend({

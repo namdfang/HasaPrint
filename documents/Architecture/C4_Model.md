@@ -111,7 +111,7 @@ graph TB
 | Container | Tech Stack | Vai trò | Deployment |
 |-----------|-----------|---------|------------|
 | **Web App** | React 18, Vite 4, TypeScript, shadcn/ui, Zustand, Tailwind | SPA admin panel — UI cho tất cả actors | Docker / Static hosting |
-| **API Server** | NestJS 10, Fastify, Mongoose, Passport JWT, Zod, Swagger | REST API + background processors + RabbitMQ consumers | PM2 / Docker |
+| **API Server** | NestJS 10, Fastify, Mongoose, Passport JWT, Zod (không mở Swagger — đã gỡ hẳn) | REST API + background processors + RabbitMQ consumers | PM2 / Docker |
 | **MongoDB** | MongoDB (cloud/self-hosted) | Primary data store — orders, products, users, transactions... | Managed / Self-hosted |
 | **Redis** | Redis Alpine | Cache layer + BullMQ job queue backing store + session tokens | Docker Compose |
 | **RabbitMQ** | RabbitMQ 3 (management) | Message broker — async event processing | Docker Compose |

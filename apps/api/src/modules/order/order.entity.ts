@@ -183,11 +183,11 @@ export class OrderEntity extends DatabaseEntityAbstract {
   @Prop()
   reviewedAt?: Date;
 
-  // Đẩy design/mockup lên hệ thống fulfillment ngoài (riin) khi đơn full "Đi đơn" — chạy nền vì upload rất chậm.
+  // Đẩy design/mockup lên hệ thống fulfillment ngoài (orbit) khi đơn full "Đi đơn" — chạy nền vì upload rất chậm.
   @Prop({ index: true })
   designPushStatus?: string; // 'Uploading' | 'Done' | 'Error'
 
-  // Tài khoản riin của LƯỢT ĐẨY GẦN NHẤT (thiếu = 'main'). Khác tài khoản active -> trạng thái đẩy cấp đơn
+  // Tài khoản orbit của LƯỢT ĐẨY GẦN NHẤT (thiếu = 'main'). Khác tài khoản active -> trạng thái đẩy cấp đơn
   // bị ẩn khi trả về FE (coi như chưa đẩy trên tài khoản active); switch ngược lại thì hiện lại bình thường.
   @Prop()
   designPushAccount?: string;

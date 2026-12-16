@@ -1,12 +1,13 @@
 import type { CanActivate, ExecutionContext } from '@nestjs/common';
-import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
-import { API_KEY_HEADERS, ApiKeyEnv, PartnerApiErrorCode } from 'shared';
+import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import { API_KEY_HEADERS, ApiKeyEnv, canUseApi, PartnerApiErrorCode } from 'shared';
 import { Logger } from 'winston';
 
 import { ApiConfigService } from '@/shared/services';
 
 import { ApiKeyService } from '../../api-key/api-key.service';
 import { RedisCacheService } from '../../redis-cache/redis-cache.service';
+import { UserService } from '../../user/user.service';
 import { computeHmacSignature, constantTimeEqual, normalizeQueryString } from '../helpers/hmac.helper';
 
 interface FastifyLikeRequest {
@@ -35,6 +36,7 @@ export class HmacAuthGuard implements CanActivate {
     private readonly apiKeyService: ApiKeyService,
     private readonly redisCacheService: RedisCacheService,
     private readonly configService: ApiConfigService,
+    private readonly userService: UserService,
     @Inject('winston') private readonly logger: Logger,
   ) {}
 
@@ -120,6 +122,15 @@ export class HmacAuthGuard implements CanActivate {
       });
       throw new UnauthorizedException(
         buildErrorPayload(PartnerApiErrorCode.InvalidSignature, 'Signature mismatch'),
+      );
+    }
+
+    // Seller bị tắt quyền API → key cũ cũng không gọi được (cache user:{id} bị xóa khi admin đổi quyền).
+    const owner = await this.userService.getUserById(apiKey.userId).catch(() => null);
+
+    if (!canUseApi(owner)) {
+      throw new ForbiddenException(
+        buildErrorPayload(PartnerApiErrorCode.ApiAccessDisabled, 'API access is not enabled for this account'),
       );
     }
 

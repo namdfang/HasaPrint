@@ -110,5 +110,40 @@
     "shippingInfo": "Shipping info",
     "label": "Label",
     "history": "History"
+  },
+  "nexus": {
+    "menu": "Nexus",
+    "push": "Push to Nexus",
+    "pay": "Pay on Nexus",
+    "sync": "Sync Nexus status",
+    "cancel": "Cancel on Nexus",
+    "payConfirmTitle": "Pay {{count}} order(s) on Nexus?",
+    "payConfirmBody": "The amount is deducted from the Nexus wallet balance. After payment, the label and tracking number are uploaded to Nexus automatically.",
+    "payConfirmOk": "Pay now",
+    "cancelConfirmTitle": "Cancel {{count}} order(s) on Nexus?",
+    "cancelConfirmBody": "Only unpaid Nexus orders are canceled. You can push them again afterwards.",
+    "pushQueued": "Pushing {{count}} order(s) to Nexus in the background",
+    "paid": "Paid {{count}} order(s) on Nexus: ¥{{amount}}",
+    "paidBalance": "Nexus balance left: ¥{{balance}}",
+    "labelRetry": "Uploading labels again for paid orders",
+    "canceled": "Canceled {{count}} order(s) on Nexus",
+    "synced": "Nexus status updated",
+    "skipped": "{{count}} order(s) skipped",
+    "status": {
+      "pushing": "Pushing",
+      "failed": "Push failed",
+      "unpaid": "Awaiting payment",
+      "labelUploading": "Uploading label",
+      "labelFailed": "Label failed",
+      "paid": "Paid",
+      "inReview": "In review",
+      "shipped": "Shipped",
+      "canceled": "Canceled"
+    },
+    "tip": {
+      "order": "Nexus order",
+      "amount": "Amount",
+      "error": "Error"
+    }
   }
 }

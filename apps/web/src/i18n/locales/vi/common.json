@@ -66,6 +66,7 @@
     "topUp": "Nạp tiền",
     "owedTitle": "Đang nợ {{amount}} — Nạp tiền",
     "account": "Tài khoản",
+    "apiKeys": "API key",
     "signOut": "Đăng xuất",
     "signOutTitle": "Đăng xuất khỏi HasaPrint?",
     "signOutDescription": "Bạn sẽ cần đăng nhập lại để quản lý đơn hàng.",

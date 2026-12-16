@@ -124,7 +124,7 @@ export class LineItemEntity extends DatabaseEntityAbstract {
   printReadyImageIds?: Record<string, string>;
 
   // Soát đơn: override phần "gốc" của tên file đẩy hệ thống ngoài (mặc định tự tính từ barcode) — set khi admin
-  // bấm Refresh (random mới) hoặc Sửa tên tay (vd riin báo trùng/lỗi tên). Có giá trị -> mọi mặt design + mockup
+  // bấm Refresh (random mới) hoặc Sửa tên tay (vd orbit báo trùng/lỗi tên). Có giá trị -> mọi mặt design + mockup
   // của item CÙNG đổi theo (base + hậu tố FRONT/BACK/.../MU) cho lượt đẩy kế tiếp.
   @Prop()
   remoteNameBase?: string;

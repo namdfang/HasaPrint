@@ -5,7 +5,7 @@ export enum ToolType {
   CotikToHs = 'cotik-to-hs',
   PvToHs = 'pv-to-hs',
   HapixClone = 'hapix-clone',
-  S2bClone = 's2b-clone',
+  NexusClone = 'nexus-clone',
   CatalogStudio = 'catalog-studio',
   SupplierCatalog = 'supplier-catalog',
 }
@@ -13,4 +13,4 @@ export enum ToolType {
 export const TOOL_TYPES = Object.values(ToolType);
 
 // Tool chỉ SuperAdmin dùng được — không cấp cho user khác qua `tool_visibility`
-export const SUPER_ADMIN_ONLY_TOOLS: ToolType[] = [ToolType.S2bClone, ToolType.SupplierCatalog];
+export const SUPER_ADMIN_ONLY_TOOLS: ToolType[] = [ToolType.NexusClone, ToolType.SupplierCatalog];

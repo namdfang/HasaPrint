@@ -1,10 +1,12 @@
 # Supplier Catalog (kho sản phẩm nhà cung cấp → catalog chính)
 
-Tab **Tools → Supplier Catalog** (`ToolType.SupplierCatalog`, chỉ SuperAdmin, nằm trong `SUPER_ADMIN_ONLY_TOOLS`). Kéo toàn bộ sản phẩm kho Mỹ của nhà cung cấp s2bdiy.com về **kho riêng** (3 collection, tách khỏi `products`), gộp listing thành nhóm, cho xem trước rồi **đẩy lên catalog chính** thành 1 product HasaPrint.
+Tab **Tools → Supplier Catalog** (`ToolType.SupplierCatalog`, chỉ SuperAdmin, nằm trong `SUPER_ADMIN_ONLY_TOOLS`). Kéo toàn bộ sản phẩm kho Mỹ của nhà cung cấp Nexus về **kho riêng** (3 collection, tách khỏi `products`), gộp listing thành nhóm, cho xem trước rồi **đẩy lên catalog chính** thành 1 product HasaPrint.
 
 > **Không lộ nguồn.** Mọi thứ lên catalog đều là tiếng Anh, không có tên/mã/URL/tên file/tên xưởng/địa chỉ của nguồn. Xưởng chỉ hiện bằng mã HasaPrint `F<n> (<bang>)`. Tên gốc tiếng Trung (`sourceName`) và URL ảnh nguồn chỉ nằm trong kho riêng, chỉ SuperAdmin thấy ở tab này.
 
-Code: BE `apps/api/src/modules/supplier-catalog/` (`s2b.source.ts` = gọi API nguồn + tách tên + dịch; `supplier-catalog.service.ts` = sync/nhóm/dựng product/đẩy), DTO `packages/shared/dtos/supplier-catalog.dto.ts`, FE `apps/web/src/pages/tools/SupplierCatalogTool.tsx` + `services/supplierCatalog.ts`, i18n `locales/{en,vi}/supplierCatalog.json`.
+Host nguồn chỉ nằm trong env server: `NEXUS_WEB_URL` (API public) và `NEXUS_IMAGE_HOSTS` (host ảnh được tải về CDN) — thiếu `NEXUS_WEB_URL` thì sync báo lỗi.
+
+Code: BE `apps/api/src/modules/supplier-catalog/` (`nexus.source.ts` = gọi API nguồn + tách tên + dịch; `supplier-catalog.service.ts` = sync/nhóm/dựng product/đẩy), DTO `packages/shared/dtos/supplier-catalog.dto.ts`, FE `apps/web/src/pages/tools/SupplierCatalogTool.tsx` + `services/supplierCatalog.ts`, i18n `locales/{en,vi}/supplierCatalog.json`.
 
 ## Dữ liệu
 
@@ -14,7 +16,7 @@ Code: BE `apps/api/src/modules/supplier-catalog/` (`s2b.source.ts` = gọi API n
 | `supplierListings` | 1 listing nguồn: `sourceId`, `sourceName` (tên gốc, chỉ nội bộ), `groupKey`, `printSide`, `nameSize`, `title`/`description`/`sizeGuide` (đã dịch + làm sạch), `colors`/`sizes`/`saleable`, `items` (**factory SKU từng tổ hợp** `itemCode`), `priceCny`, `comboPrices` (giá từng màu×size), `rate24h`/`rate48h` (**tỷ lệ 0–1**), `productionDays`, `images`, `printSpecs` (px/DPI từng vùng in), `shipBySellerCny`, `issues`, `status` active/removed. |
 | `supplierGroups` | Nhóm = 1 product tương lai: `title` (+ `titleEdited`), `status` draft/published/ignored, `manual` (đã gộp/tách tay → sync không xếp lại), `categoryId`/`providerId`/`productId`, `skuMap`, `pushedPrices`, `pushedListingIds`, `changes`, `lastPushedAt`. |
 
-**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn.
+**`skuMap`** (lưu lúc đẩy): mỗi dòng `{ sku, printSide, listingId, sourceId, colorId, sizeId, itemCode, priceCny }` — từ SKU public seller đặt (vd `TEE04-BLACK-S-F15`) + mặt in tra ra đúng listing/xưởng/**factory SKU** để đi đơn. Nút **Nexus → Đẩy lên Nexus** ở trang Orders dùng bảng này để map item sang phôi Nexus (`sourceId` = basic product, `colorId`, `sizeId`) — xem `NexusIntegration.md`.
 
 ## Đồng bộ (`POST /supplier-catalog/sync`, chạy nền)
 
@@ -34,7 +36,7 @@ Tiến độ lưu Redis `supplier_sync:status` (FE hỏi 3s/lần); `running` l�
 - **Trục variant** `Color × Size × Factory` (`FACTORY_OPTION_NAME`) — **luôn có hậu tố xưởng** trong SKU public: `{TYPECODE}-{COLOR}-{SIZE}-{F<n>}`. Xưởng xếp: **CA trước** (xưởng đầu = mặc định trên trang khách), rồi theo tỷ lệ giao 24h, rồi theo mã. Seller bắt buộc chọn xưởng (là 1 trục variant).
 - **Mặt in** → modifier `printSide` (`1 side` = 0, `2 side`/`+ sleeves` = chênh lệch **lớn nhất** giữa các xưởng). Variant lấy giá của mặt in nền ở từng xưởng. Mặt trước/mặt sau cùng là `1 side` → giữ listing mặt trước; trùng thật (cùng hạng) → giữ giá rẻ hơn + 1 cảnh báo/xưởng.
 - **Giá**: `price = round2(CNY ÷ 6.7 + 2.5)`, `providerPrice = round2(CNY ÷ 6.7)` (`SUPPLIER_CNY_PER_USD`, `SUPPLIER_MARKUP_USD`). Giá cam trong preview = ước tính (chưa có giá từng tổ hợp) — nút **Làm mới giá**; lúc đẩy luôn lấy giá từng tổ hợp.
-- **Ship**: `Ship By Label` = 0 luôn có; `Ship By Seller` chỉ khi nguồn có tuyến tự ship (phí = rẻ nhất).
+- **Ship**: `Customer Label` = 0 luôn có; `Factory Label` chỉ khi nguồn có tuyến tự ship (phí = rẻ nhất).
 - `factoryInfo` của product: `[{ name: 'F15 (CA)', rate24h: 0.86, productionDays: '1-2', shipFrom: '<số nhà>, Ontario, CA 91761' }]` — trang chi tiết khách hiện khối **Factory performance**, mỗi xưởng kèm "ships from …" (xem `Catalogs.md` §5).
 - Print Guide = bảng px/DPI theo vùng in của listing có nhiều vùng nhất; Size Guide từ bảng thông số nguồn; tối đa 10 ảnh.
 - **File mẫu thiết kế**: nguồn không có file mẫu nào (`pod_templates` rỗng ở cả 559 listing, kiểm 12/2026). Khi đẩy, HasaPrint tự dựng mỗi vùng in 1 PNG nền trong suốt đúng kích thước lớn nhất + DPI, có lớp canh hình (`hs-template-<mặt>-<w>x<h>-guide.png`: viền khổ in xanh, vùng an toàn 5% nét đứt xanh lá, đường tâm, nhãn mặt/kích thước/DPI; upload kiểu `Mockup`, bỏ qua vùng <200 hoặc >10000 px). Không còn tạo canvas trống. Lưu `supplierGroups.designTemplates[].guideUrl` để lần đẩy sau dùng lại, và nối mục **Design templates** (1 link mỗi mặt + hướng dẫn) vào cuối Print Guide.
@@ -74,5 +76,4 @@ Thanh đồng bộ (tiến độ / lần cuối / lỗi + nút **Sync now**) · 
 
 ## Chưa làm
 
-- Đi đơn tự động theo `skuMap` (chọn listing/factory SKU khi đẩy đơn sang xưởng) — hiện chỉ lưu sẵn bảng tra.
 - Sync định kỳ (cron) — hiện bấm tay.
