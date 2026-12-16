@@ -6,6 +6,7 @@ const ERROR_CODES: Array<{ code: string; http: number; mean: string }> = [
   { code: 'INVALID_SIGNATURE', http: 401, mean: 'HMAC signature mismatch.' },
   { code: 'TIMESTAMP_OUT_OF_RANGE', http: 401, mean: 'X-Timestamp lệch >5 phút so với server time.' },
   { code: 'NONCE_REPLAY', http: 401, mean: 'Nonce đã được dùng trước đó.' },
+  { code: 'API_ACCESS_DISABLED', http: 403, mean: 'Tài khoản chưa được bật quyền dùng API (liên hệ HasaPrint để mở).' },
   { code: 'FORBIDDEN_SCOPE', http: 403, mean: 'Key không có quyền (scope) cho endpoint này.' },
   { code: 'RATE_LIMITED', http: 429, mean: 'Vượt rate limit. Đợi và retry.' },
   { code: 'VALIDATION_ERROR', http: 400, mean: 'Request body / params không hợp lệ.' },

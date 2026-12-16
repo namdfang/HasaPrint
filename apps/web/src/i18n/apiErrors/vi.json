@@ -316,5 +316,6 @@
   "Fulfillment \"{{value}}\" is not valid. Use Customer Label or Factory Label.": "Fulfillment \"{{value}}\" không hợp lệ. Chỉ dùng Customer Label hoặc Factory Label.",
   "Orders with a shipping label must use Customer Label.": "Đơn có label chỉ được dùng Customer Label.",
   "Orders without a shipping label must use Factory Label.": "Đơn không có label chỉ được dùng Factory Label.",
-  "Product {{name}} does not support {{method}}. Available: {{options}}": "Sản phẩm {{name}} không hỗ trợ {{method}}. Chọn được: {{options}}"
+  "Product {{name}} does not support {{method}}. Available: {{options}}": "Sản phẩm {{name}} không hỗ trợ {{method}}. Chọn được: {{options}}",
+  "API access is not enabled for this account": "Tài khoản này chưa được bật quyền dùng API"
 }

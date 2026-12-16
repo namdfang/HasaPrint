@@ -66,6 +66,7 @@
     "topUp": "Top up",
     "owedTitle": "Owed {{amount}} — Top up",
     "account": "Account",
+    "apiKeys": "API keys",
     "signOut": "Sign out",
     "signOutTitle": "Sign out of HasaPrint?",
     "signOutDescription": "You'll need to sign in again to manage your orders.",

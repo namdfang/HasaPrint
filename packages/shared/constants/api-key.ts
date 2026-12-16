@@ -1,3 +1,5 @@
+import { RoleType } from '../enums/role-type';
+
 export enum ApiKeyEnv {
   Test = 'test',
   Live = 'live',
@@ -39,6 +41,19 @@ export enum PartnerApiErrorCode {
   PaymentPending = 'PAYMENT_PENDING',
   OrderImmutable = 'ORDER_IMMUTABLE',
   InternalError = 'INTERNAL_ERROR',
+  ApiAccessDisabled = 'API_ACCESS_DISABLED',
+}
+
+// Seller/SellerManager chỉ dùng được Partner API (trang API Keys, tài liệu, gọi API) khi được bật apiAccess;
+// role nội bộ (Admin, SuperAdmin...) luôn dùng được.
+export function canUseApi(user?: { role?: { name?: string } | null; apiAccess?: boolean | null } | null): boolean {
+  const roleName = user?.role?.name;
+
+  if (roleName === RoleType.Seller || roleName === RoleType.SellerManager) {
+    return user?.apiAccess === true;
+  }
+
+  return Boolean(roleName);
 }
 
 export const HMAC_TIMESTAMP_WINDOW_SECONDS = 300;

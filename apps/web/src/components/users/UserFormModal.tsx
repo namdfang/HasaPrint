@@ -40,6 +40,7 @@ const buildUserSchema = (isEdit: boolean) =>
     managedUserIds: z.array(z.string()).optional(),
     managedProductIds: z.array(z.string()).optional(),
     visibleProductIds: z.array(z.string()).optional(),
+    apiAccess: z.boolean().optional(),
     password: isEdit ? z.string().optional() : z.string().min(1, 'Please input your password'),
   });
 
@@ -60,6 +61,7 @@ const emptyValues: UserFormValues = {
   managedUserIds: [],
   managedProductIds: [],
   visibleProductIds: [],
+  apiAccess: false,
   password: '',
 };
 
@@ -174,6 +176,7 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
         managedUserIds: dataDefault.managedUserIds ?? [],
         managedProductIds: dataDefault.managedProductIds ?? [],
         visibleProductIds: dataDefault.visibleProductIds ?? [],
+        apiAccess: dataDefault.apiAccess ?? false,
       });
     } else {
       form.reset(emptyValues);
@@ -506,6 +509,29 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
               )}
             />
           )}
+
+          {isAdminUser &&
+            !!dataDefault &&
+            [RoleType.Seller, RoleType.SellerManager].includes(
+              roles.find((r: any) => r._id === form.watch('roleId'))?.name as RoleType,
+            ) && (
+              <FormField
+                control={form.control}
+                name="apiAccess"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between gap-4">
+                      <FormLabel>Dùng API (Partner API)</FormLabel>
+                      <Switch checked={!!field.value} onChange={field.onChange} />
+                    </div>
+                    <p className="text-xs text-ink-tertiary">
+                      Bật để seller thấy nút API Keys, tự tạo key và đọc tài liệu API. Tắt → các key đã tạo cũng bị từ
+                      chối.
+                    </p>
+                  </FormItem>
+                )}
+              />
+            )}
 
           <FormField
             control={form.control}

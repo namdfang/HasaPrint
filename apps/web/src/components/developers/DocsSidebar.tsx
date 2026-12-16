@@ -1,6 +1,8 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 
+import { PATHS } from '@/constants/paths';
+
 import MethodBadge from './MethodBadge';
 
 type DocLink =
@@ -78,12 +80,12 @@ const DocsSidebar: React.FC = () => {
       </nav>
 
       <div className="px-5 py-4 border-t border-stone-700 mt-4">
-        <a
-          href="https://hasaprint.com/app/account/api-keys"
+        <Link
+          to={PATHS.ACCOUNT_API_KEYS}
           className="block bg-primary-600 hover:bg-primary-500 text-white text-center text-xs font-semibold px-3 py-2 rounded transition-colors"
         >
           Manage API keys →
-        </a>
+        </Link>
       </div>
     </aside>
   );

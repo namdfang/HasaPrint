@@ -1,16 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { Camera, KeyRound, Loader2, Mail, MapPin, Phone, Send, User as UserIcon } from '@/components/icons';
+import {
+  Camera,
+  ExternalLink,
+  KeyRound,
+  Loader2,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+  User as UserIcon,
+} from '@/components/icons';
 
 import { Button, DatePicker, Radio } from '@/components/compat';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
-import { ImageType, RoleType } from 'shared';
+import { canUseApi, ImageType, RoleType } from 'shared';
+
+import { PATHS } from '@/constants/paths';
 
 import { useAuthStore } from '@/store/authStore';
 
@@ -328,6 +341,33 @@ const Account: React.FC = () => {
           </div>
         </form>
       </Form>
+
+      {canUseApi(profile) && (
+        <Section
+          title="API"
+          description="Connect your store or system to HasaPrint with the Partner API."
+          className="mt-5"
+        >
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to={PATHS.ACCOUNT_API_KEYS}
+              className="inline-flex items-center gap-2 rounded-full bg-primary-600 px-5 py-2.5 text-[14px] font-medium text-white transition-colors hover:bg-primary-700"
+            >
+              <KeyRound size={16} />
+              Manage API keys
+            </Link>
+            <Link
+              to={PATHS.DEVELOPERS}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-surface-subtle px-5 py-2.5 text-[14px] font-medium text-ink-primary transition-colors hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
+            >
+              <ExternalLink size={16} />
+              API documentation
+            </Link>
+          </div>
+        </Section>
+      )}
 
       {openChangePassword && (
         <ChangePasswordModal isOpenModal={[openChangePassword, setOpenChangePassword]} modalTitle="Change Password" />

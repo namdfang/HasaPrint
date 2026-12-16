@@ -10,6 +10,7 @@ import {
   ArrowUpRight,
   ChevronDown,
   Coins,
+  KeyRound,
   LogIn,
   LogOut,
   Menu as MenuIcon,
@@ -19,6 +20,7 @@ import {
 } from '@/components/icons';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { canUseApi } from 'shared';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { PATHS } from '../../constants/paths';
 import { isSellerBlockedPath, permissionMap } from '../../constants/role';
@@ -277,7 +279,7 @@ export function TopNav() {
   const canImport =
     !!profile &&
     validatePermission(permissionMap[PATHS.IMPORT_ORDER] ?? []) &&
-    !isSellerBlockedPath(profile.role?.name, PATHS.IMPORT_ORDER);
+    !isSellerBlockedPath(profile, PATHS.IMPORT_ORDER);
   const guestCta =
     location.pathname === PATHS.LOGIN ? { to: PATHS.REGISTER, label: t('topNav.signUp') } : { to: PATHS.LOGIN, label: t('topNav.login') };
   const cta = !profile
@@ -371,6 +373,19 @@ export function TopNav() {
 
             {profile && (
               <>
+                {canUseApi(profile) && (
+                  <Link
+                    to={PATHS.ACCOUNT_API_KEYS}
+                    title={t('topNav.apiKeys')}
+                    aria-label={t('topNav.apiKeys')}
+                    className={cn(
+                      iconBtn,
+                      location.pathname === PATHS.ACCOUNT_API_KEYS && 'bg-black/[0.05] dark:bg-white/[0.08]',
+                    )}
+                  >
+                    <KeyRound size={18} />
+                  </Link>
+                )}
                 <Link
                   to={PATHS.ACCOUNT}
                   title={profile.fullName || profile.email}

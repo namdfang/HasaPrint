@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Button, Tooltip, Modal, Alert, Checkbox } from '@/components/compat';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Copy } from '@/components/icons';
 import { ApiKeyEnv } from 'shared';
+
+import { PATHS } from '@/constants/paths';
 
 interface ShowSecretModalProps {
   isOpen: boolean;
@@ -70,9 +73,9 @@ const ShowSecretModal: React.FC<ShowSecretModalProps> = ({ isOpen, onClose, publ
           Mọi request tới <code>/api/v1/partner/*</code> phải có 4 headers: <code>X-Partner-Key</code>,{' '}
           <code>X-Timestamp</code>, <code>X-Nonce</code>, <code>X-Signature</code> (HMAC-SHA256). Xem hướng dẫn chi
           tiết tại{' '}
-          <a href="/developers/authentication" target="_blank" rel="noreferrer" className="text-primary">
+          <Link to={`${PATHS.DEVELOPERS}/authentication`} target="_blank" rel="noreferrer" className="text-primary">
             Developer Docs
-          </a>
+          </Link>
           .
         </p>
       </div>
