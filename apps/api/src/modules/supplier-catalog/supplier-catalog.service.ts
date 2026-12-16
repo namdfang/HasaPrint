@@ -1095,8 +1095,8 @@ export class SupplierCatalogService {
     const sellerCny = defaultListings.map((listing) => listing.shipBySellerCny).filter((fee): fee is number => fee !== null && fee !== undefined);
     const shipBySellerUsd = sellerCny.length ? cnyToUsd(Math.min(...sellerCny)) : null;
     const shippingMethods = [
-      { name: ProductShippingMethod.ShipByLabel, shippingFee: 0 },
-      ...(shipBySellerUsd === null ? [] : [{ name: ProductShippingMethod.ShipBySeller, shippingFee: shipBySellerUsd }]),
+      { name: ProductShippingMethod.CustomerLabel, shippingFee: 0 },
+      ...(shipBySellerUsd === null ? [] : [{ name: ProductShippingMethod.FactoryLabel, shippingFee: shipBySellerUsd }]),
     ];
 
     const description = lead

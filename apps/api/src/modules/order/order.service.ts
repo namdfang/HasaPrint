@@ -64,6 +64,7 @@ import type {
   IdMessageDto,
   ImportOrderBaseCostDto,
   ImportOrdersDto,
+  ImportOrderResult,
   ImportOrderTrackingsDto,
   ManualSendToProviderDto,
   MatchOrderDto,
@@ -107,15 +108,18 @@ import {
   NEXT_ORDER_STATUS,
   ORDER_CODE_PREFIX,
   WELCOME_DISCOUNT_AMOUNT,
+  ORDER_IMPORT_COLUMNS,
   ORDER_IMPORT_HEADERS,
   ORDER_TRACKING_IMPORT_HEADERS,
   OrderReviewStatus,
   OrderStatisticChartGroupBy,
   OrderStatisticChartType,
   OrderStatus,
+  normalizeProductShippingMethod,
   OrderType,
   PrintSide,
   ProductionLine,
+  ProductShippingMethod,
   ProviderCode,
   ProviderType,
   REVERSED_BULK_SHIP_OUT_ORDERS_HEADERS,
@@ -125,6 +129,7 @@ import {
   ShippingMethod,
   ShippingStatus,
   ShippingType,
+  shippingMethodForLabel,
   Status,
   STATUS_TIME_RANGES,
   ThirdShippingService,
@@ -348,19 +353,6 @@ export class OrderService {
         throw error;
       },
     );
-  }
-
-  // Block import / creating new orders base on time
-  checkOrderBlocking(): void {
-    // Set the timezone to Hanoi (Vietnam)
-    const now = dayjs().tz('Asia/Ho_Chi_Minh');
-
-    if (
-      !process.env.IS_PROD && // Check if the current time is after 22:30
-      (now.hour() < 8 || (now.hour() === 22 && now.minute() >= 30) || now.hour() > 22)
-    ) {
-      throw new ForbiddenException('Order import is not allowed after 20:30 in the Hanoi time zone.');
-    }
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity
@@ -3506,13 +3498,16 @@ export class OrderService {
     const activeArtworkIds: string[] = [];
     const activeMockupIds: string[] = [];
     const defaultOrderStatus = OrderStatus.Pending;
-    let biggestShippingFee = 0;
     let orderExtraItemFee = new Big(0);
     let orderExpeditedFee = new Big(0);
     let totalQuantity = 0;
-    // Quantity SBS đã xử lý qua các line item trước (cộng dồn toàn đơn) — dùng để xác định đơn vị đầu
-    // tiên của TOÀN đơn được miễn extraItemFee, không phải đơn vị đầu của từng line riêng lẻ.
-    let sbsUnitsProcessed = 0;
+    // Dòng của đơn seller shipping (Factory Label) — phí ship + extraItemFee tính sau khi duyệt hết dòng.
+    const sellerShippingLines: Array<{
+      index: number;
+      quantity: number;
+      shippingFee: number;
+      extraItemFeePerUnit: number;
+    }> = [];
     // eslint-disable-next-line sonarjs/cognitive-complexity
     const newLineItems: LineItemEntity[] = lineItems.map((lineItem, index) => {
       const product = products.find((productItem) => productItem._id === lineItem.productId) as ProductDocument;
@@ -3554,17 +3549,35 @@ export class OrderService {
       // Match name không phân biệt hoa/thường ('1 Side' từ paste vẫn ăn delta của '1 side').
       const printSideModifier = this.findModifierByName(product.modifiers?.printSide, lineItem.printSide);
       const printTypeModifier = this.findModifierByName(product.modifiers?.printType, lineItem.printType);
-      const shippingModifier = this.findModifierByName(product.modifiers?.shippingMethod, lineItem.shippingMethod);
+      const shippingModifier = this.findModifierByName(
+        product.modifiers?.shippingMethod,
+        normalizeProductShippingMethod(lineItem.shippingMethod) ?? lineItem.shippingMethod,
+      );
+
+      if (lineItem.shippingMethod && product.modifiers?.shippingMethod?.length && !shippingModifier) {
+        throw new BadRequestException(
+          `Product ${product.title} does not support ${lineItem.shippingMethod}. Available: ${product.modifiers.shippingMethod
+            .map((modifier) => modifier.name)
+            .join(', ')}`,
+        );
+      }
       const printSideDelta = printSideModifier?.priceDelta ?? 0;
       const printTypeDelta = printTypeModifier?.priceDelta ?? 0;
 
-      const variantShippingFee = shippingModifier?.shippingFee ?? (variant.shippingFee || product.shippingFee);
-      let variantPrice = new Big(variant.price).add(printSideDelta).add(printTypeDelta).toNumber();
-      let extraItemFee = 0;
+      const isSellerShipping = shippingType === ShippingType.Normal;
+      // Đơn không có label luôn đi Factory Label — dòng không ghi shippingMethod (đơn tạo tay) vẫn lấy phí Factory Label.
+      const sellerShippingModifier = isSellerShipping
+        ? shippingModifier ??
+          this.findModifierByName(product.modifiers?.shippingMethod, ProductShippingMethod.FactoryLabel)
+        : undefined;
+      const variantShippingFee =
+        (isSellerShipping ? sellerShippingModifier : shippingModifier)?.shippingFee ??
+        (variant.shippingFee || product.shippingFee || 0);
+      const variantPrice = new Big(variant.price).add(printSideDelta).add(printTypeDelta).toNumber();
+      const extraItemFee = 0;
 
-      // Ship By Seller: giá đã gồm ship → trừ ra + extra item.
-      // Ưu tiên field mới lineItem.shippingMethod; fallback option 'SHIPPING TYPE' cũ cho data cũ.
-      if (shippingType === ShippingType.Normal && variantShippingFee >= 5.99) {
+      if (isSellerShipping) {
+        // Fallback option 'SHIPPING TYPE' cũ cho data cũ.
         const variantShippingType =
           lineItem.shippingMethod ?? getOptionValue(variant.options, product.optionNames, 'SHIPPING TYPE');
 
@@ -3572,19 +3585,15 @@ export class OrderService {
           throw new BadRequestException('Ship by seller is not supported for this variant - only ship by Tiktok');
         }
 
-        if (variantShippingType?.toUpperCase().includes('SELLER')) {
-          variantPrice = new Big(variantPrice).sub(variantShippingFee).toNumber();
-          biggestShippingFee = Math.max(biggestShippingFee, variantShippingFee);
-
-          // Đơn vị đầu tiên của TOÀN đơn (cộng dồn qua các line item SBS xử lý trước đó) được miễn phí,
-          // mọi đơn vị sau đó đều bị tính extraItemFee/unit. Giá trị/unit ưu tiên: modifier shippingMethod
-          // của product > extraItemFee cấp variant > extraItemFee cấp product > 0 nếu chưa cấu hình.
-          const extraItemFeePerUnit =
-            shippingModifier?.extraItemFee ?? variant.extraItemFee ?? product.extraItemFee ?? 0;
-          const chargeableUnits = sbsUnitsProcessed === 0 ? Math.max(lineItem.quantity - 1, 0) : lineItem.quantity;
-          extraItemFee = new Big(extraItemFeePerUnit).mul(chargeableUnits).toNumber();
-          sbsUnitsProcessed += lineItem.quantity;
-        }
+        // extraItemFee/món: modifier Factory Label (kể cả override theo user/group, 0 = miễn) > variant > product.
+        // Ở variant/product, 0 nghĩa là chưa cấu hình (mặc định của form) nên đi tiếp xuống cấp dưới.
+        sellerShippingLines.push({
+          index,
+          quantity: lineItem.quantity,
+          shippingFee: variantShippingFee,
+          extraItemFeePerUnit:
+            sellerShippingModifier?.extraItemFee ?? (variant.extraItemFee || product.extraItemFee || 0),
+        });
       }
 
       let variantExpeditedFee = 0;
@@ -3595,12 +3604,6 @@ export class OrderService {
 
       const lineItemSubTotal = new Big(variantPrice).mul(lineItem.quantity);
       orderSubTotal = orderSubTotal.add(lineItemSubTotal);
-      orderExtraItemFee = orderExtraItemFee.add(extraItemFee);
-      console.log(
-        '🚀 ~ OrderService ~ constnewLineItems:LineItemEntity[]=lineItems.map ~ extraItemFee:',
-        extraItemFee,
-        orderExtraItemFee.toNumber(),
-      );
 
       const lineItemTotal = lineItemSubTotal.add(extraItemFee).add(variantExpeditedFee);
       orderExpeditedFee = orderExpeditedFee.add(variantExpeditedFee);
@@ -3626,20 +3629,43 @@ export class OrderService {
         sellerNote: lineItem.sellerNote,
         providerOptionalSku: lineItem.providerOptionalSku,
         // Trục tách khỏi variant + snapshot delta — lưu theo name chuẩn trên product.modifiers
-        // (paste '1 Side'/'dtf'/'ship by label' → lưu '1 side'/'DTF'/'Ship By Label')
+        // (paste '1 Side'/'dtf'/'customer label' → lưu '1 side'/'DTF'/'Customer Label')
         printSide: (printSideModifier?.name ?? lineItem.printSide) as LineItemEntity['printSide'],
         printType: (printTypeModifier?.name ?? lineItem.printType) as LineItemEntity['printType'],
-        shippingMethod: (shippingModifier?.name ?? lineItem.shippingMethod) as LineItemEntity['shippingMethod'],
+        shippingMethod: (shippingModifier?.name ??
+          normalizeProductShippingMethod(lineItem.shippingMethod) ??
+          sellerShippingModifier?.name) as LineItemEntity['shippingMethod'],
         printSideDelta,
         printTypeDelta,
         // index: lineItem.index,
       };
     });
 
-    console.log(
-      '🚀 ~ OrderService ~ constnewLineItems:LineItemEntity[]=lineItems.map ~ biggestShippingFee:',
-      biggestShippingFee,
-    );
+    // Seller shipping: tiền hàng giữ nguyên giá base; đơn cộng phí ship của món đầu (món có phí ship cao nhất)
+    // + extraItemFee cho mỗi món còn lại, kể cả món thứ 2 trở đi trong cùng dòng. Customer Label không cộng gì.
+    let shippingFee = 0;
+
+    if (sellerShippingLines.length > 0) {
+      let firstLine = sellerShippingLines[0];
+
+      for (const line of sellerShippingLines) {
+        if (line.shippingFee > firstLine.shippingFee) {
+          firstLine = line;
+        }
+      }
+
+      shippingFee = firstLine.shippingFee;
+
+      for (const line of sellerShippingLines) {
+        const chargeableUnits = line === firstLine ? line.quantity - 1 : line.quantity;
+        const lineExtraItemFee = new Big(line.extraItemFeePerUnit).mul(chargeableUnits).toNumber();
+        const newLineItem = newLineItems[line.index];
+
+        newLineItem.extraItemFee = lineExtraItemFee;
+        newLineItem.total = new Big(newLineItem.total).add(lineExtraItemFee).toNumber();
+        orderExtraItemFee = orderExtraItemFee.add(lineExtraItemFee);
+      }
+    }
 
     return {
       orderSubTotal,
@@ -3647,7 +3673,7 @@ export class OrderService {
       activeArtworkIds,
       activeMockupIds,
       defaultOrderStatus,
-      shippingFee: biggestShippingFee,
+      shippingFee,
       orderExtraItemFee,
       totalQuantity,
       expeditedFee: orderExpeditedFee,
@@ -3696,8 +3722,6 @@ export class OrderService {
       | undefined;
 
     try {
-      this.checkOrderBlocking();
-
       this.checkForDuplicateVariants(lineItems);
 
       await this.checkForExistingOrder(externalId, user);
@@ -4323,9 +4347,19 @@ export class OrderService {
       // eslint-disable-next-line no-console
       console.log('Invalid import data:', parseResult.error);
 
+      // Lỗi tự viết đã đủ nghĩa → chỉ hiện câu lỗi; lỗi mặc định của zod kèm tên cột seller thấy (không lộ tên field nội bộ).
       throw new Error(
-        'Invalid: ' +
-          parseResult.error.errors.map((error) => '`' + error.path.join('.') + '` ' + error.message).join('; '),
+        parseResult.error.errors
+          .map((error) => {
+            if (error.code === 'custom') {
+              return error.message;
+            }
+
+            const column = ORDER_IMPORT_COLUMNS.find((item) => item.key === error.path[0])?.header;
+
+            return column ? `${column}: ${error.message}` : error.message;
+          })
+          .join('; '),
       );
     }
 
@@ -4536,6 +4570,8 @@ export class OrderService {
 
     // Chuẩn hoá printSide về enum theo số mặt ('2 Side' -> '2 side', 'Front'/'Back' -> '1 side').
     const printSide = OrderService.normalizePrintSide(importOrder.printSide);
+    // Có label → Customer Label, không có label → Factory Label (giá trị ghi sai đã bị ExcelImportOrderZod chặn).
+    const fulfillShipping = shippingMethodForLabel(importOrder.shippingType === ShippingType.Label);
 
     if (existedOrder) {
       existedOrder.lineItems.push({
@@ -4554,7 +4590,7 @@ export class OrderService {
         // Trục tách khỏi variant (Color × Size) — nhập từ cột riêng
         printSide,
         printType: importOrder.printType as CreateLineItemDto['printType'],
-        shippingMethod: importOrder.fulfillShipping as CreateLineItemDto['shippingMethod'],
+        shippingMethod: fulfillShipping,
       });
     } else {
       let shippingMethod: ShippingMethod = ShippingMethod.Standard;
@@ -4605,7 +4641,7 @@ export class OrderService {
             // Trục tách khỏi variant (Color × Size) — nhập từ cột riêng
             printSide,
             printType: importOrder.printType as CreateLineItemDto['printType'],
-            shippingMethod: importOrder.fulfillShipping as CreateLineItemDto['shippingMethod'],
+            shippingMethod: fulfillShipping,
           },
         ],
         isCombined,
@@ -4775,7 +4811,7 @@ export class OrderService {
             await this.formatSingleOrder(formattedOrders, order, variants, stores, user);
             resolve(true);
           } catch (error) {
-            order.result = 'Format Error: ' + (error as Error).message;
+            order.result = (error as Error).message;
             resolve((error as Error).message);
           }
         }),
@@ -4792,9 +4828,7 @@ export class OrderService {
     return formattedOrders;
   }
 
-  async importOrders(importOrdersDto: ImportOrdersDto, user: UserDocument): Promise<Buffer> {
-    this.checkOrderBlocking();
-
+  async importOrders(importOrdersDto: ImportOrdersDto, user: UserDocument): Promise<ImportOrderResult[]> {
     const { fileContent, targetUserId, orderDate } = importOrdersDto;
 
     // "Nhập hộ": chỉ SuperAdmin được chọn user khác + ngày khác để đơn coi như do user đó tự lên vào ngày đó.
@@ -4845,6 +4879,19 @@ export class OrderService {
 
     // console.log(JSON.stringify(formattedOrders, null, 2));
 
+    // Gom kết quả theo Order ID (1 đơn có thể nhiều dòng); lỗi từng dòng (format) đã ghi ở row.result.
+    const results = new Map<string, ImportOrderResult>();
+
+    for (const row of orders) {
+      const item = results.get(row.externalId) ?? { externalId: row.externalId, success: false, errors: [] };
+
+      if (row.result) {
+        item.errors.push(row.result);
+      }
+
+      results.set(row.externalId, item);
+    }
+
     for (const order of formattedOrders) {
       try {
         // eslint-disable-next-line no-await-in-loop
@@ -4861,19 +4908,20 @@ export class OrderService {
           );
         }
 
-        orders.find((item) => item.externalId === order.externalId)!.result = 'Success: ' + newOrder.code;
+        results.get(order.externalId)!.orderCode = newOrder.code;
       } catch (error) {
-        console.log('🚀 ~ OrderService ~ importOrders ~ error:', error);
-        orders.find((item) => item.externalId === order.externalId)!.result = 'Error: ' + (error as Error).message;
+        results.get(order.externalId)!.errors.push((error as Error).message);
       }
     }
 
-    const renamedOrders = orders.map((item) => this.reverseRenameOrder(item));
-
-    const csvString = csvFormat(renamedOrders);
-    console.log('🚀 ~ OrderService ~ importOrders ~ csvString:', csvString);
-
-    return Buffer.from(csvString, 'utf8');
+    // Đơn lỗi trước, đơn thành công sau. Đơn đã tạo nhưng có dòng lỗi (dòng đó bị bỏ) vẫn tính là lỗi.
+    return [...results.values()]
+      .map((item) => ({
+        ...item,
+        errors: [...new Set(item.errors)],
+        success: Boolean(item.orderCode) && item.errors.length === 0,
+      }))
+      .sort((a, b) => Number(a.success) - Number(b.success));
   }
 
   // eslint-disable-next-line sonarjs/cognitive-complexity

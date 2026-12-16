@@ -6,6 +6,7 @@ import { ApiKeyEnv, ApiScope, PartnerApiErrorCode } from '../constants/api-key';
 import { NAME_MAX_LENGTH, NAME_MIN_LENGTH, NOTE_MAX_LENGTH, NOTE_MIN_LENGTH, QUANTITY_MAX } from '../constants/common-length';
 import { IDZod } from '../constants/common-zod';
 import { OrderStatus } from '../constants/order';
+import { normalizeProductShippingMethod, ProductShippingMethod } from '../enums/variation';
 
 const PAGE_MAX = 100;
 
@@ -145,13 +146,16 @@ export const CreatePartnerOrderZod = z
     externalRef: z.string().trim().min(1).max(100),
     lineItems: z.array(PartnerLineItemInputZod).min(1, 'At least 1 line item required').max(50, 'Max 50 line items per order'),
     shippingAddress: PartnerShippingAddressZod,
-    shippingLabelUrl: z.string().url({ message: 'shippingLabelUrl must be a valid URL pointing to a PDF or image' }),
+    // Có label → Customer Label; không có label → Factory Label (xưởng mua label, cộng phí ship).
+    shippingLabelUrl: z.string().url({ message: 'shippingLabelUrl must be a valid URL pointing to a PDF or image' }).optional(),
     trackingNumber: z
       .string()
       .trim()
       .min(NAME_MIN_LENGTH, `trackingNumber must be at least ${NAME_MIN_LENGTH} chars`)
       .max(NAME_MAX_LENGTH, `trackingNumber too long (max ${NAME_MAX_LENGTH})`)
-      .transform((v) => v.replace(/\s/g, '')),
+      .transform((v) => v.replace(/\s/g, ''))
+      .optional(),
+    shippingType: z.string().trim().optional(),
     shippingMethod: z.string().optional(),
     note: z.string().max(NOTE_MAX_LENGTH).optional(),
   })
@@ -166,12 +170,49 @@ export const CreatePartnerOrderZod = z
     }
 
     // trackingNumber không chứa "+" (giống ExcelImport rule)
-    if (data.trackingNumber.includes('+')) {
+    if (data.trackingNumber?.includes('+')) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['trackingNumber'],
         message: 'trackingNumber cannot contain "+" symbol',
       });
+    }
+
+    if (data.shippingLabelUrl && !data.trackingNumber) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['trackingNumber'],
+        message: 'trackingNumber is required when shippingLabelUrl is provided',
+      });
+    }
+
+    if (data.trackingNumber && !data.shippingLabelUrl) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['shippingLabelUrl'],
+        message: 'shippingLabelUrl is required when trackingNumber is provided',
+      });
+    }
+
+    if (data.shippingType) {
+      const shippingType = normalizeProductShippingMethod(data.shippingType);
+      const expected = data.shippingLabelUrl ? ProductShippingMethod.CustomerLabel : ProductShippingMethod.FactoryLabel;
+
+      if (!shippingType) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['shippingType'],
+          message: `shippingType must be '${ProductShippingMethod.CustomerLabel}' or '${ProductShippingMethod.FactoryLabel}'`,
+        });
+      } else if (shippingType !== expected) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['shippingType'],
+          message: data.shippingLabelUrl
+            ? `Orders with shippingLabelUrl must use '${ProductShippingMethod.CustomerLabel}'`
+            : `Orders without shippingLabelUrl must use '${ProductShippingMethod.FactoryLabel}'`,
+        });
+      }
     }
 
     // Duplicate variantCode trong cùng order (giống checkForDuplicateVariants)
@@ -253,6 +294,7 @@ export const PartnerOrderZod = z.object({
   paymentStatus: z.enum(['paid', 'pending', 'failed']),
   total: z.number(),
   currency: z.string().default('USD'),
+  shippingType: z.string().optional(),
   shippingMethod: z.string().optional(),
   shippingAddress: PartnerShippingAddressZod.optional(),
   lineItems: PartnerLineItemOutZod.array(),

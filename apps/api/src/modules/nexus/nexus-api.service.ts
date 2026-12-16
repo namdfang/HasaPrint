@@ -28,6 +28,17 @@ export interface INexusBasicProduct {
   colors?: Array<{ id: number; name?: string; en_name?: string }>;
   sizes?: Array<{ id: number; name?: string; en_name?: string }>;
   items?: Array<{ id: number; code?: string; color_id: number; size_id: number }>;
+  desc?: string; // HTML mô tả phôi, có dòng «建议图片像素» = kích thước design khuyên dùng
+  // Kích thước design khuyên dùng (px) tách từ desc; null khi phôi không ghi.
+  designWidth?: number | null;
+  designHeight?: number | null;
+}
+
+// «【 建议图片像素 】3114x2364px» trong mô tả phôi → { width, height }.
+export function parseDesignPixels(desc?: string): { width: number; height: number } | null {
+  const match = desc?.match(/建议图片像素\D{0,40}(\d{3,5})\s*[*Xx×]\s*(\d{3,5})/);
+
+  return match ? { width: Number(match[1]), height: Number(match[2]) } : null;
 }
 
 export interface INexusOrderDetail {
@@ -156,6 +167,10 @@ export class NexusApiService {
     }
 
     const { data } = await this.request<INexusBasicProduct>({ method: 'GET', url: `basicProduct/${id}` });
+    const pixels = parseDesignPixels(data.desc);
+
+    data.designWidth = pixels?.width ?? null;
+    data.designHeight = pixels?.height ?? null;
 
     this.basicProducts.set(id, { value: data, expiresAt: Date.now() + 3600 * 1000 });
 

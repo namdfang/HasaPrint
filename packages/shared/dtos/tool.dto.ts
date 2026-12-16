@@ -184,7 +184,7 @@ export const ToolNexusCategoryZod = z.object({
 export type ToolNexusCategory = z.infer<typeof ToolNexusCategoryZod>;
 
 export const ToolNexusShippingZod = z.object({
-  // Phí Ship By Seller (USD) = tuyến rẻ nhất đi US không phải tuyến dùng label của seller; null = nexus không có tuyến nào
+  // Phí Factory Label (USD) = tuyến rẻ nhất đi US không phải tuyến dùng label của seller; null = nexus không có tuyến nào
   sellerFee: z.number().nullable(),
   sellerRoute: z.string().nullable(),
   shippingTime: z.tuple([z.number(), z.number()]).nullable(),

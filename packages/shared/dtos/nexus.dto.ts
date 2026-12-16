@@ -146,6 +146,7 @@ export const NexusImportRowZod = z.object({
   // Kết quả tra phôi
   basicProductId: z.number().optional(),
   productName: z.string().optional(),
+  designPixels: z.string().optional(), // kích thước design khuyên dùng của phôi, vd 3114x2364
   nexusSize: z.string().optional(),
   nexusColor: z.string().optional(),
   itemCode: z.string().optional(),

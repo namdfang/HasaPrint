@@ -635,7 +635,7 @@ interface NexusLogistic {
   day_to?: number;
 }
 
-// Ship By Seller = tuyến rẻ nhất xưởng tự mua label (bỏ tuyến label của seller: 面单 / 在线, tự lấy, FBA, nội địa TQ)
+// Factory Label = tuyến rẻ nhất xưởng tự mua label (bỏ tuyến label của seller: 面单 / 在线, tự lấy, FBA, nội địa TQ)
 export async function nexusShipping(
   sourceId: number,
   colorId: number,

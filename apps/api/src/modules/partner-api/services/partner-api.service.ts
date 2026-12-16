@@ -15,10 +15,22 @@ import type {
   PartnerOrder,
   PartnerVariant,
 } from 'shared';
-import { ApiKeyEnv, CreatePartnerOrderZod, FileType, ImageType, OrderStatus, PartnerApiErrorCode, ProviderCode, Status } from 'shared';
+import {
+  ApiKeyEnv,
+  CreatePartnerOrderZod,
+  FileType,
+  ImageType,
+  normalizeProductShippingMethod,
+  OrderStatus,
+  PartnerApiErrorCode,
+  ProviderCode,
+  ShippingType,
+  shippingMethodForLabel,
+  Status,
+} from 'shared';
 import { Logger } from 'winston';
 
-import { parseUrls } from '@/utils';
+import { getVisibleProductScope, parseUrls } from '@/utils';
 
 import { LineItemRepository } from '../../order-item/order-item.repository';
 import type { OrderDocument } from '../../order/order.entity';
@@ -428,13 +440,15 @@ export class PartnerApiService {
     });
 
     // 1.2b Check trackingNumber trùng — unique constraint { tracking.trackingNumber, cancelCode } global.
-    const trackingNumbers = orders.map((o) => o.trackingNumber).filter(Boolean);
+    const trackingNumbers = orders.map((o) => o.trackingNumber).filter((tracking): tracking is string => !!tracking);
 
     if (trackingNumbers.length > 0) {
       // Duplicate trong batch
       const trackingSeen = new Map<string, number>();
 
       orders.forEach((o, idx) => {
+        if (!o.trackingNumber) return;
+
         const prev = trackingSeen.get(o.trackingNumber);
 
         if (prev !== undefined) {
@@ -462,7 +476,7 @@ export class PartnerApiService {
       );
 
       orders.forEach((o, idx) => {
-        if (usedTrackings.has(o.trackingNumber)) {
+        if (o.trackingNumber && usedTrackings.has(o.trackingNumber)) {
           this.pushIssue(validationErrors, idx, o.externalRef, {
             field: 'trackingNumber',
             code: 'DUPLICATE_TRACKING_NUMBER',
@@ -515,9 +529,14 @@ export class PartnerApiService {
     // Cũng cần product code để check collar artwork
     const productIds = [...new Set(variants.map((v: any) => v.productId).filter(Boolean))];
     const products = productIds.length
-      ? await this.productRepository.findAll({ _id: { $in: productIds } }, { select: ['_id', 'code', 'modifiers'] })
+      ? await this.productRepository.findAll(
+          { _id: { $in: productIds } },
+          { select: ['_id', 'code', 'title', 'modifiers'] },
+        )
       : [];
     const productById = new Map(products.map((p: any) => [p._id, p]));
+    // Seller bị giới hạn catalog (visibleProductIds) → báo ngay ở bước validate thay vì lỗi 409 lúc tạo đơn.
+    const visibleProductScope = getVisibleProductScope(user);
     // (orderIdx:liIdx) -> printSide đã chuẩn hoá theo modifier của product
     const printSideMap = new Map<string, string>();
 
@@ -531,6 +550,16 @@ export class PartnerApiService {
         const product: any = productById.get(variant.productId);
         const providerCode = provider?.code;
         const productCode = product?.code;
+
+        if (visibleProductScope && !visibleProductScope.includes(String(variant.productId))) {
+          this.pushIssue(validationErrors, idx, o.externalRef, {
+            field: `lineItems[${liIdx}].variantCode`,
+            code: 'PRODUCT_NOT_AVAILABLE',
+            message: `Sản phẩm '${product?.title ?? li.variantCode}' không mở cho tài khoản này`,
+          });
+
+          return;
+        }
 
         const printSide = this.resolvePrintSide(product?.modifiers?.printSide, li);
 
@@ -556,6 +585,20 @@ export class PartnerApiService {
               message: `printType '${li.printType}' không hợp lệ. Giá trị cho phép: ${printTypes.map((option) => option.name).join(', ')}`,
             });
           }
+        }
+
+        const shippingOptions: Array<{ name: string }> = product?.modifiers?.shippingMethod ?? [];
+        const shippingType = shippingMethodForLabel(!!o.shippingLabelUrl);
+
+        if (
+          shippingOptions.length &&
+          !shippingOptions.some((option) => normalizeProductShippingMethod(option.name) === shippingType)
+        ) {
+          this.pushIssue(validationErrors, idx, o.externalRef, {
+            field: o.shippingLabelUrl ? 'shippingLabelUrl' : `lineItems[${liIdx}].variantCode`,
+            code: 'SHIPPING_TYPE_NOT_SUPPORTED',
+            message: `Sản phẩm này không hỗ trợ ${shippingType}. Giá trị cho phép: ${shippingOptions.map((option) => option.name).join(', ')}`,
+          });
         }
 
         const hasFront = !!li.frontArtworkUrl;
@@ -710,21 +753,26 @@ export class PartnerApiService {
     });
 
     // ============ PHASE 2b: PRE-DOWNLOAD SHIPPING LABELS ============
+    // Đơn không có label (Factory Label) bỏ qua bước tải label.
     const labelResults = await Promise.allSettled(
       orders.map((o) =>
-        this.uploadService.downloadAndUploadFile(
-          resolveImageUrl(o.shippingLabelUrl),
-          FileType.LabelFile,
-          o.externalRef,
-          user,
-          '',
-        ),
+        o.shippingLabelUrl
+          ? this.uploadService.downloadAndUploadFile(
+              resolveImageUrl(o.shippingLabelUrl),
+              FileType.LabelFile,
+              o.externalRef,
+              user,
+              '',
+            )
+          : Promise.resolve(null),
       ),
     );
 
     const labelIdMap = new Map<number, string>();
 
     labelResults.forEach((result, idx) => {
+      if (result.status === 'fulfilled' && !result.value) return;
+
       if (result.status === 'rejected') {
         const reason = (result.reason as Error)?.message || 'Download failed';
         this.pushIssue(validationErrors, idx, orders[idx].externalRef, {
@@ -784,12 +832,14 @@ export class PartnerApiService {
             sellerNote: li.sellerNote,
             printSide: printSideMap.get(`${idx}:${liIdx}`),
             printType: li.printType,
+            shippingMethod: shippingMethodForLabel(!!o.shippingLabelUrl),
           });
         });
 
         const internalDto: any = {
           externalId: o.externalRef,
           sellerNote: o.note,
+          shippingType: o.shippingLabelUrl ? ShippingType.Label : ShippingType.Normal,
           shippingMethod: o.shippingMethod,
           shippingAddress: o.shippingAddress,
           lineItems: internalLineItems,
@@ -961,6 +1011,7 @@ export class PartnerApiService {
       paymentStatus: (order as any).isPaid ? 'paid' : 'pending',
       total: (order as any).total || 0,
       currency: 'USD',
+      shippingType: shippingMethodForLabel((order as any).shippingType !== ShippingType.Normal),
       shippingMethod: (order as any).shippingMethod,
       shippingAddress: (order as any).shippingAddress,
       lineItems: shapedLineItems,

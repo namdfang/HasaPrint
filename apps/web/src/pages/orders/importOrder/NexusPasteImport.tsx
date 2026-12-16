@@ -287,6 +287,11 @@ export default function NexusPasteImport({ open, onClose }: NexusPasteImportProp
                     <div className="text-[11px] text-ink-tertiary">
                       {[row.nexusColor || row.color, row.nexusSize || row.size, row.itemCode].filter(Boolean).join(' · ')}
                     </div>
+                    {row.designPixels && (
+                      <div className="text-[11px] text-ink-tertiary">
+                        {t('importOrder.nexus.designPixels', { size: row.designPixels })}
+                      </div>
+                    )}
                   </td>
                   <td className="px-3 py-2 font-mono text-[11px] text-ink-secondary">{row.sku ?? '—'}</td>
                   <td className="px-3 py-2 text-ink-primary">{row.quantity}</td>

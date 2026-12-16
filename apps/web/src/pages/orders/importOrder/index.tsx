@@ -358,11 +358,11 @@ export default function ImportOrder() {
     };
     const sample = [
       {
-        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-LBL-M', 'Qty': 1, 'Print Sides': '1 side', 'Fulfillment': 'Ship By Seller',
+        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-LBL-M', 'Qty': 1, 'Print Sides': '1 side', 'Fulfillment': 'Factory Label',
         'Design Front': design, 'Mockup 1': mockup, ...recipient, 'Notes': 'PKD1',
       },
       {
-        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-VBL-L', 'Qty': 1, 'Print Sides': '2 side', 'Fulfillment': 'Ship By Seller',
+        'Order Number': 'HS-3001', 'Product SKU': 'HS-DJ01-VBL-L', 'Qty': 1, 'Print Sides': '2 side', 'Fulfillment': 'Factory Label',
         'Design Front': design, 'Design Back': designBack, 'Mockup 1': mockup, ...recipient, 'Notes': 'PKD1',
       },
     ];

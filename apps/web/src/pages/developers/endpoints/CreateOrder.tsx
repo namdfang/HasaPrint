@@ -24,6 +24,7 @@ const BODY = `{
       },
       "shippingLabelUrl": "https://your-cdn.com/shipping-label.pdf",
       "trackingNumber": "1Z999AA10123456784",
+      "shippingType": "Customer Label",
       "shippingMethod": "Standard",
       "note": "Gift wrap please"
     }
@@ -150,8 +151,9 @@ const CreateOrder: React.FC = () => (
       { name: 'orders[].shippingAddress.zip', type: 'string', required: true, description: 'Zip Code' },
       { name: 'orders[].shippingAddress.phone', type: 'string', required: false, description: 'Phone' },
       { name: 'orders[].shippingAddress.email', type: 'email', required: false, description: 'Email' },
-      { name: 'orders[].shippingLabelUrl', type: 'URL', required: true, description: 'Shipping label url' },
-      { name: 'orders[].trackingNumber', type: 'string', required: true, description: 'Tracking number' },
+      { name: 'orders[].shippingLabelUrl', type: 'URL', required: false, description: "Customer's shipping label url. Sent → Customer Label order; omitted → Factory Label order (the factory buys the label, shipping fee is added)" },
+      { name: 'orders[].trackingNumber', type: 'string', required: false, description: 'Tracking number of the label. Required when shippingLabelUrl is sent' },
+      { name: 'orders[].shippingType', type: 'string', required: false, description: "Optional. 'Customer Label' (only with shippingLabelUrl) or 'Factory Label' (only without it); omit to set it from the label" },
       { name: 'orders[].shippingMethod', type: 'string', description: 'Shipping method, default: Standard' },
       { name: 'orders[].note', type: 'string', description: 'Optional, max 1000' },
     ]}

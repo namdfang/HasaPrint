@@ -154,7 +154,7 @@ export default function PeToHsTool() {
               sku,
               printSide,
               'DTF',
-              'Ship By Label',
+              'Customer Label',
               col(PE_COL.quantity) || '1',
               col(PE_COL.frontDes),
               col(PE_COL.backDes),
@@ -210,7 +210,7 @@ export default function PeToHsTool() {
       <p className="text-sm text-ink-secondary">
         Paste form fulfill <b>PrintEra</b> (28 cột, tab-separated — có/không dòng header đều được). Tool decode{' '}
         <b>Variant ID</b> qua API PrintEra ra loại sản phẩm + color + size, tra SKU HasaPrint tương ứng và xuất form
-        Import Order (23 cột). Print Side suy từ Front/Back des; Type Print = DTF, Ship By = Ship By Label.
+        Import Order (23 cột). Print Side suy từ Front/Back des; Type Print = DTF, Ship By = Customer Label.
       </p>
       <Textarea
         value={input}

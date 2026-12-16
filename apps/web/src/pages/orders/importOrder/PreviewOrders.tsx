@@ -12,6 +12,7 @@ import {
   type ProductModifiers,
   type PriceModifier,
   type ShippingModifier,
+  type ImportOrderResult,
 } from 'shared';
 import CopyButton from '../../../components/common/CopyButton';
 import { translateApiError } from '@/i18n/apiError';
@@ -93,7 +94,7 @@ export default function PreviewOrders({
   const { t } = useTranslation();
   const existing = variantsProductInfo?.existing ?? [];
 
-  const [importResult, setImportResult] = useState<{ orderId: string; result: string }[]>([]);
+  const [importResult, setImportResult] = useState<ImportOrderResult[]>([]);
   const [isOpenResultImport, setIsOpenResultImport] = useState(false);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState<'all' | 'error'>('all');
@@ -319,32 +320,6 @@ export default function PreviewOrders({
     },
   ];
 
-  function download(filename: string, text: string) {
-    const blob = new Blob([text], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const element = document.createElement('a');
-    element.setAttribute('href', url);
-    element.setAttribute('download', filename);
-    element.style.display = 'none';
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-    URL.revokeObjectURL(url);
-  }
-
-  const extractDataFromCsv = (data: string) => {
-    const rows = data.split('\n');
-    const results: { orderId: string; result: string }[] = [];
-    rows.forEach((row, index) => {
-      if (index > 0) {
-        const cells = row.split(',');
-        results.push({ orderId: cells[0], result: cells.pop() || '' });
-      }
-    });
-    setImportResult(results);
-    setIsOpenResultImport(true);
-  };
-
   const handleSubmit = async () => {
     setLoading(true);
     try {
@@ -353,32 +328,20 @@ export default function PreviewOrders({
         targetUserId,
         orderDate: orderDate ? orderDate.toDate() : undefined,
       });
-      extractDataFromCsv(resp.data);
-      download('import result orders.csv', resp.data);
-      toast.success(t('importOrder.toast.success'));
+      const results: ImportOrderResult[] = resp.data.data ?? [];
+      const failed = results.filter((item) => !item.success).length;
+      setImportResult(results);
+      setIsOpenResultImport(true);
+      if (failed) toast.error(t('importOrder.preview.toastFailed', { failed, total: results.length }));
+      else toast.success(t('importOrder.toast.success'));
     } catch (error) {
       handleAxiosError(error);
     }
     setLoading(false);
   };
 
-  const columnResults = [
-    {
-      title: 'Order Number',
-      dataIndex: 'orderId',
-      key: 'orderId',
-      align: 'left',
-      width: 200,
-      render: (text: string) => (
-        <div>
-          <p className="text-left font-semibold">
-            <CopyButton content={text || ''} size={14} /> {text}
-          </p>
-        </div>
-      ),
-    },
-    { title: t('importOrder.preview.result'), dataIndex: 'result', key: 'result', align: 'center', width: 200 },
-  ];
+  const failedResults = importResult.filter((item) => !item.success);
+  const successResults = importResult.filter((item) => item.success);
 
   return (
     <div>
@@ -514,15 +477,47 @@ export default function PreviewOrders({
         }}
         width={800}
       >
-        <Table
-          scroll={{ x: 400 }}
-          columns={columnResults as ColumnType<any>[]}
-          dataSource={importResult}
-          className="font-normal"
-          loading={loading}
-          pagination={false}
-          bordered
-        />
+        <div className="flex flex-wrap gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600 ring-1 ring-red-100">
+            <AlertTriangle size={14} />
+            {t('importOrder.preview.resultFailed', { n: failedResults.length })}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-600 ring-1 ring-emerald-100">
+            <CheckCircle2 size={14} />
+            {t('importOrder.preview.resultSuccess', { n: successResults.length })}
+          </span>
+        </div>
+        <div className="mt-3 max-h-[60vh] space-y-2 overflow-y-auto">
+          {failedResults.map((item) => (
+            <div
+              key={item.externalId}
+              className="rounded-xl bg-red-50 p-3 ring-1 ring-red-100 dark:bg-red-500/10 dark:ring-red-500/20"
+            >
+              <div className="flex items-center gap-2 text-sm font-semibold text-red-700 dark:text-red-400">
+                <AlertTriangle size={16} />
+                <CopyButton content={item.externalId} size={14} />
+                <span>{item.externalId}</span>
+                {item.orderCode && <span className="font-normal text-red-600/80">→ {item.orderCode}</span>}
+              </div>
+              <ul className="mt-1 list-disc space-y-0.5 pl-9 text-[13px] text-red-700 dark:text-red-300">
+                {item.errors.map((message) => (
+                  <li key={message}>{translateApiError(message)}</li>
+                ))}
+              </ul>
+            </div>
+          ))}
+          {successResults.map((item) => (
+            <div
+              key={item.externalId}
+              className="flex items-center gap-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700 ring-1 ring-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400 dark:ring-emerald-500/20"
+            >
+              <CheckCircle2 size={16} />
+              <CopyButton content={item.externalId} size={14} />
+              <span>{item.externalId}</span>
+              <span className="font-normal">→ {item.orderCode}</span>
+            </div>
+          ))}
+        </div>
       </Modal>
     </div>
   );

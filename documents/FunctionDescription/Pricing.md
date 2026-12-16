@@ -53,7 +53,7 @@ components/pricing/
 ├── PriceGroupItemTable.tsx        → Bảng variant prices trong 1 group + nút "Modifier Prices"
 ├── SelectVariantModal.tsx         → Modal chọn product → provider → variants + set giá (dùng chung cho Price Group & Customer Override)
 ├── CustomerPriceTable.tsx         → Bảng customer overrides phân cấp (User → Product → Variant) với inline editing + nút "Modifiers" mỗi user
-├── ModifierPriceEditor.tsx        → Form chỉnh delta Print Side/Type + phí Ship By Label/Seller theo product (presentational)
+├── ModifierPriceEditor.tsx        → Form chỉnh delta Print Side/Type + phí Customer/Factory Label theo product (presentational)
 └── ModifierPriceModal.tsx         → Modal chọn product → override modifier (dùng chung scope customer/group)
 
 components/users/
@@ -343,7 +343,9 @@ resolvePrice(userId, variantId)
 
 **Dùng ở preview import đơn:** `product-variant.service.getProductVariantsByCodes` (endpoint validate SKU/code khi import) ngoài resolve giá base theo user, nay còn `resolveModifiers(userId, productIds)` rồi **merge lên `product.modifiers`** (mergeByName) → gắn `modifiers` (effective) vào từng variant trả về. Nhờ đó `PreviewOrders.tsx` tính được delta Print Side/Type Print + phí Ship By và cột Total tạm tính (xem `AllOrders.md` §12). Response không strip field lạ nên `modifiers` truyền thẳng như `productName`/`image`/`defaultPrice`.
 
-Ở `order.service.createOrder` (path tạo đơn thật, gồm cả import/paste vì import gọi `createOrder`), `processLineItems`: sau khi resolve giá base variant, gọi `resolveModifiers` rồi `applyModifierOverride` overlay lên `product.modifiers` in-memory → delta/phí ship tự thành giá theo user. **Lưu ý:** `findProducts` phải `select` cả field `modifiers` (đã bổ sung) — trước đây thiếu nên cả modifier mặc định lẫn override đều bị bỏ khi tính đơn. Việc match theo `name`: `lineItem.printSide/printType/shippingMethod` so với tên modifier (no print/1 side/2 side, DTG/DTF/Embroidery, Ship By Label/Ship By Seller) **không phân biệt hoa/thường, gộp khoảng trắng** (`findModifierByName` — paste `1 Side`/`dtf`/`ship by label` vẫn ăn delta/phí); giá trị lưu vào lineItem được **chuẩn hoá về đúng name trên `product.modifiers`**. FE preview import (`PreviewOrders.priceInfo`) match cùng luật (`sameModName`). Path **edit order** hiện không cộng modifier delta (kể cả mặc định) nên không áp modifier override. Modifier override **không cache riêng**; khi upsert/delete sẽ invalidate cache giá base của owner (user, hoặc tất cả user trong group).
+**Giá đơn theo loại ship (12/2026, `order.service.processLineItems`):** **Customer Label** (đơn có label) = Σ giá base × qty (+ label fee, hiện 0). **Factory Label / seller shipping** (đơn không có label, `shippingType = Normal`) = Σ giá base × qty + **phí ship của món đầu** + **extraItemFee cho mỗi món còn lại** (món thứ 2 trở đi, tính cả các món sau trong cùng dòng). Giá base = giá variant (đã resolve theo user/group) + delta Print Side/Type Print — **không** trừ phí ship ra khỏi giá. Món đầu = dòng có phí ship cao nhất (đơn nhiều sản phẩm khác nhau); đơn lưu `shippingFee` của món đó, `extraItemFee` tổng, line item lưu `extraItemFee` của dòng. Phí ship/món: modifier Factory Label (sau override theo user/group) > `variant.shippingFee` > `product.shippingFee`. extraItemFee/món: modifier Factory Label `extraItemFee` (override theo user/group, 0 = miễn) > `variant.extraItemFee` > `product.extraItemFee` > 0; ở variant/product, 0 coi là chưa cấu hình nên đi tiếp xuống cấp dưới. Ví dụ áo $6, ship $6, extra $1: 1 áo = $12, 2 áo = $19, 3 áo = $26. Áp cho mọi đường tạo đơn (manual, import/paste, partner API). Path edit/match order không tính lại phí ship.
+
+Ở `order.service.createOrder` (path tạo đơn thật, gồm cả import/paste vì import gọi `createOrder`), `processLineItems`: sau khi resolve giá base variant, gọi `resolveModifiers` rồi `applyModifierOverride` overlay lên `product.modifiers` in-memory → delta/phí ship tự thành giá theo user. **Lưu ý:** `findProducts` phải `select` cả field `modifiers` (đã bổ sung) — trước đây thiếu nên cả modifier mặc định lẫn override đều bị bỏ khi tính đơn. Việc match theo `name`: `lineItem.printSide/printType/shippingMethod` so với tên modifier (no print/1 side/2 side, DTG/DTF/Embroidery, Customer Label/Factory Label — tên cũ Ship By Label/Seller được `normalizeProductShippingMethod` đổi sang tên mới) **không phân biệt hoa/thường, gộp khoảng trắng** (`findModifierByName` — paste `1 Side`/`dtf`/`customer label` vẫn ăn delta/phí); giá trị lưu vào lineItem được **chuẩn hoá về đúng name trên `product.modifiers`**. FE preview import (`PreviewOrders.priceInfo`) match cùng luật (`sameModName`). Path **edit order** hiện không cộng modifier delta (kể cả mặc định) nên không áp modifier override. Modifier override **không cache riêng**; khi upsert/delete sẽ invalidate cache giá base của owner (user, hoặc tất cả user trong group).
 
 ---
 
@@ -402,7 +404,7 @@ resolvePrice(userId, variantId)
 
 ## 8. Modifier Price Override (per owner × product)
 
-Override giá **modifier** (Print Side/Type delta, Ship By Label/Seller phí) riêng theo **user** hoặc **price group**, theo từng **product**. Modifier là cấp product nên override lưu theo cặp `(scope, ownerId, productId)`.
+Override giá **modifier** (Print Side/Type delta, Customer/Factory Label phí) riêng theo **user** hoặc **price group**, theo từng **product**. Modifier là cấp product nên override lưu theo cặp `(scope, ownerId, productId)`.
 
 ### Collection `modifier_prices`
 

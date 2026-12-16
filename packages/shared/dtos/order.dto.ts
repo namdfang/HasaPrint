@@ -23,6 +23,7 @@ import {
   NameZod,
   NOTE_MAX_LENGTH,
   NOTE_MIN_LENGTH,
+  normalizeProductShippingMethod,
   optionalStringTransform,
   OptionalURLZod,
   OrderStatisticChartGroupBy,
@@ -33,6 +34,7 @@ import {
   PRIORITY_MAX,
   PRIORITY_MIN,
   ProductionLine,
+  ProductShippingMethod,
   ProviderCode,
   QUANTITY_MAX,
   ShippingMethod,
@@ -978,6 +980,31 @@ export const ExcelImportOrderZod = z
       });
     }
 
+    // Có label → chỉ được Customer Label; không có label → chỉ được Factory Label. Để trống thì hệ thống tự điền.
+    if (data.fulfillShipping) {
+      const fulfillment = normalizeProductShippingMethod(data.fulfillShipping);
+
+      if (!fulfillment) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Fulfillment "${data.fulfillShipping}" is not valid. Use Customer Label or Factory Label.`,
+          path: ['fulfillShipping'],
+        });
+      } else if (isLabelShipping && fulfillment !== ProductShippingMethod.CustomerLabel) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Orders with a shipping label must use Customer Label.',
+          path: ['fulfillShipping'],
+        });
+      } else if (isNormalShipping && fulfillment !== ProductShippingMethod.FactoryLabel) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Orders without a shipping label must use Factory Label.',
+          path: ['fulfillShipping'],
+        });
+      }
+    }
+
     // if (!data.storeName) {
     //   ctx.addIssue({
     //     code: z.ZodIssueCode.custom,
@@ -1213,6 +1240,18 @@ export const ImportOrdersZod = z.object({
   orderDate: z.coerce.date().optional(),
 });
 export class ImportOrdersDto extends createZodDto(extendApi(ImportOrdersZod)) {}
+
+// Kết quả import theo từng Order ID: web hiển thị đơn lỗi (đỏ) trước, đơn thành công (xanh) sau.
+export const ImportOrderResultZod = z.object({
+  externalId: z.string(),
+  success: z.boolean(),
+  orderCode: z.string().optional(),
+  errors: z.array(z.string()),
+});
+export type ImportOrderResult = z.infer<typeof ImportOrderResultZod>;
+
+export const ImportOrdersResZod = ResZod.extend({ data: z.array(ImportOrderResultZod) });
+export class ImportOrdersResDto extends createZodDto(extendApi(ImportOrdersResZod)) {}
 
 export const ImportOrderTrackingsZod = z.object({
   fileContent: z.string().max(5000000),

@@ -83,7 +83,9 @@
     "all": "Tất cả ({{n}})",
     "errorsOnly": "Chỉ lỗi ({{n}})",
     "results": "Kết quả import",
-    "result": "Kết quả"
+    "resultFailed": "{{n}} đơn lỗi",
+    "resultSuccess": "{{n}} đơn thành công",
+    "toastFailed": "{{failed}}/{{total}} đơn bị lỗi — xem danh sách"
   },
   "nexus": {
     "cardTitle": "Dán đơn Nexus",
@@ -128,6 +130,7 @@
       "zip": "ZIP",
       "phone": "Điện thoại"
     },
+    "designPixels": "Design {{size}} px",
     "th": {
       "order": "Đơn / tracking",
       "product": "Phôi Nexus",

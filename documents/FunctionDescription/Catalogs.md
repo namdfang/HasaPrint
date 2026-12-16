@@ -84,7 +84,7 @@ Seller có thể bị giới hạn chỉ thấy một danh sách sản phẩm c�
 
 - Field `visibleProductIds: string[]` trên user (Admin/SuperAdmin gán ở form sửa user — ô "Catalog — Sản phẩm được thấy", chỉ hiện khi role đang chọn là **Seller**). Trống → thấy toàn bộ catalog như cũ.
 - BE lọc trong `product.service.getProducts` (`_id ∈ visibleProductIds`, helper `getVisibleProductScope(user)` trong `utils/admin-scope.ts` — chỉ áp với role Seller) + cache key riêng `products:visible:{userId}:...` để không dùng chung cache toàn cục.
-- **Chặn cả đặt đơn**: `order.service.createOrder` từ chối đơn chứa product ngoài danh sách (áp cho manual, import/paste, partner API) — lỗi `Products not available for this account: <tên>`.
+- **Chặn cả đặt đơn**: `order.service.createOrder` từ chối đơn chứa product ngoài danh sách (áp cho manual, import/paste, partner API) — lỗi `Products not available for this account: <tên>`. Partner API báo sớm ở bước validate với mã `PRODUCT_NOT_AVAILABLE` (không tạo đơn nào trong batch).
 - Không chặn trang product detail (endpoint chỉ yêu cầu login, không lọc theo `visibleProductIds`). Đổi danh sách xóa cache `user:{id}` → hiệu lực ngay.
 
 ### Giới hạn catalog theo Admin con / Product Manager (`managedProductIds`)
@@ -248,11 +248,11 @@ Dùng để tạo sản phẩm ở local rồi đưa lên VPS từng cái một 
 - `factoryInfo?`: `[{ name: 'F15 (CA)', rate24h: 0–1 | null, productionDays?: '1-2', shipFrom?: '<số nhà>, Ontario, CA 91761' }]` — chỉ sản phẩm từ Supplier Catalog (`SupplierCatalog.md`); `getProductDetail` project field này. Form sửa không có ô cho field này và gửi `undefined` nên không xoá.
 - `modifiers`: `{ printSide[], printType[], shippingMethod[] }` — bộ chuẩn bật/tắt + giá per product:
   - `printSide` **theo số mặt in**: `no print` / `1 side` / `2 side` / `3 side` (enum `PrintSide`, `enums/variation.ts` — không phân biệt trước/sau; Front/Back cũ = 1 mặt) & `printType` (DTG/DTF/Embroidery): mỗi option có `priceDelta`.
-  - `shippingMethod` (Ship By Label/Seller): mỗi option có `shippingFee` (+ `extraItemFee?`).
+  - `shippingMethod` (`Customer Label` = đơn có label của khách / `Factory Label` = đơn không có label, xưởng mua label; enum `ProductShippingMethod`, tên cũ Ship By Label/Seller đã đổi bằng `apps/api/scripts/migrate-shipping-type-names.js`): mỗi option có `shippingFee` (+ `extraItemFee?`).
 
 > **Print Side đổi từ Blank/Front/Back/2 Side → hệ số mặt (`no print`/`1 side`/`2 side`/`3 side`) (08/2026).** Form `VariationOptions` render danh sách = enum chuẩn **+ tự merge giá trị legacy đang lưu** (đánh dấu `(legacy)` màu copper) để không giá trị nào bị ẩn/mồ côi khi tên không khớp enum — admin tick lại đúng số mặt. Data cũ chuyển bằng `apps/api/scripts/migrate-printside.mjs` (`Blank→no print`, `2 Side→2 side`, `Front/Back→1 side` **chỉ** cho product shirt & washed shirt; dry-run mặc định, `--apply` mới ghi; Front/Back ở product khác được báo cáo để sửa tay).
 
-**Công thức giá** (client `products/ProductDetail.tsx` + backend `order.service.processLineItems`): `finalPrice = basePrice + printSideDelta + printTypeDelta`; ship = `shippingMethod.shippingFee`. Modifier delta mặc định là **flat cấp product**, nhưng **có thể override theo từng user/price-group** (Pricing §8: `modifier_prices` + `resolveModifiers`). Client detail page gọi `/pricing/resolve-modifiers`; order tính giá qua `order.service` overlay override lên `product.modifiers`. `basePrice` cũng resolve theo user qua Pricing.
+**Công thức giá** (client `products/ProductDetail.tsx` + backend `order.service.processLineItems`): `finalPrice = basePrice + printSideDelta + printTypeDelta`; ship = `shippingMethod.shippingFee` (đơn Factory Label: ship món đầu + extraItemFee mỗi món sau — xem `Pricing.md` «Giá đơn theo loại ship»). Modifier delta mặc định là **flat cấp product**, nhưng **có thể override theo từng user/price-group** (Pricing §8: `modifier_prices` + `resolveModifiers`). Client detail page gọi `/pricing/resolve-modifiers`; order tính giá qua `order.service` overlay override lên `product.modifiers`. `basePrice` cũng resolve theo user qua Pricing.
 
 **UI:** `productForm/VariationOptions.tsx` (chọn product type + bật modifier + set delta). Trang chi tiết khách render picker Color/Size + selector riêng cho 3 trục (`products/productVariants/SelectModifierItem.tsx`), tính lại giá realtime, hiển thị **SKU public** (không lộ factory SKU).
 

@@ -40,6 +40,7 @@ import {
   IDsDto,
   ImageType,
   ImportOrdersDto,
+  ImportOrdersResDto,
   ManualSendToProviderDto,
   MatchOrderDto,
   OrderStatus,
@@ -376,13 +377,12 @@ export class OrderController {
   })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
-    type: ResDto,
+    type: ImportOrdersResDto,
   })
   async importOrders(
     @Body() importOrdersDto: ImportOrdersDto,
-    @Res() response: FastifyReply,
     @AuthUser() user: UserDocument,
-  ): Promise<void> {
+  ): Promise<ImportOrdersResDto> {
     this.logger.info({
       message: JSON.stringify({
         action: 'importOrders',
@@ -394,30 +394,7 @@ export class OrderController {
       }),
     });
 
-    // if (
-    //   !process.env.IS_PROD &&
-    //   // !user.email.startsWith('thom') &&
-    //   // !user.email.startsWith('pkdamazon') &&
-    //   // !user.email.startsWith('long') &&
-    //   // !user.email.startsWith('kd') &&
-    //   !user.email.startsWith('namdfang')
-    // ) {
-    //   throw new BadRequestException('You are not authorized to import orders');
-    // }
-
-    // return { success: true, data: await this.orderService.importOrders(importOrdersDto, user) };
-
-    const fileData = await this.orderService.importOrders(importOrdersDto, user);
-
-    void response.header('Content-Type', 'text/csv');
-
-    void response.header(
-      'Content-Disposition',
-      `attachment; filename=orders_import_result_${new Date().toISOString()}.csv`,
-    );
-
-    const stream = Readable.from(fileData);
-    void response.send(stream);
+    return { success: true, data: await this.orderService.importOrders(importOrdersDto, user) };
   }
 
   @Post('/download-labels')

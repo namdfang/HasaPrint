@@ -116,7 +116,6 @@
   "Order {{code}} is not processing - can't refund": "Đơn {{code}} không ở trạng thái Processing, không thể hoàn tiền",
   "Order {{id}} not found": "Không tìm thấy đơn {{id}}",
   "Order already has an issue": "Đơn đã có vấn đề đang mở",
-  "Order import is not allowed after 20:30 in the Hanoi time zone.": "Không thể import đơn sau 20:30 (giờ Hà Nội).",
   "Order is already canceled": "Đơn đã bị huỷ",
   "Order is already done": "Đơn đã hoàn tất",
   "Order is not processing": "Đơn không ở trạng thái Processing",
@@ -313,5 +312,9 @@
   "SKU {{sku}}: product has no {{side}} print area": "SKU {{sku}}: phôi không có vùng in mặt {{side}}",
   "No rows to import": "Không có dòng nào để import",
   "At most {{max}} rows per import": "Mỗi lần import tối đa {{max}} dòng",
-  "Nexus lookup failed: {{reason}}": "Tra phôi trên Nexus thất bại: {{reason}}"
+  "Nexus lookup failed: {{reason}}": "Tra phôi trên Nexus thất bại: {{reason}}",
+  "Fulfillment \"{{value}}\" is not valid. Use Customer Label or Factory Label.": "Fulfillment \"{{value}}\" không hợp lệ. Chỉ dùng Customer Label hoặc Factory Label.",
+  "Orders with a shipping label must use Customer Label.": "Đơn có label chỉ được dùng Customer Label.",
+  "Orders without a shipping label must use Factory Label.": "Đơn không có label chỉ được dùng Factory Label.",
+  "Product {{name}} does not support {{method}}. Available: {{options}}": "Sản phẩm {{name}} không hỗ trợ {{method}}. Chọn được: {{options}}"
 }

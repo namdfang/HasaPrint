@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
-import { csvFormat, csvParse } from 'd3-dsv';
+import { csvFormat } from 'd3-dsv';
 import { type ExcelImportOrder, ORDER_IMPORT_HEADERS, type NexusImportIssue, type NexusImportRow } from 'shared';
 import { Logger } from 'winston';
 
@@ -88,29 +88,19 @@ export class NexusImportService {
     }
 
     const csv = csvFormat(ready.map((row) => this.toImportRecord(row)));
-    const output = await this.orderService.importOrders({ fileContent: csv }, user);
-    const results = new Map<string, string>();
-
-    for (const record of csvParse(output.toString('utf8'))) {
-      const externalId = record[ORDER_IMPORT_HEADERS.externalId];
-      const result = record[ORDER_IMPORT_HEADERS.result];
-
-      if (externalId && result && !results.has(externalId)) {
-        results.set(externalId, result);
-      }
-    }
-
+    const results = new Map(
+      (await this.orderService.importOrders({ fileContent: csv }, user)).map((item) => [item.externalId, item]),
+    );
     const createdIds = new Set<string>();
 
     for (const row of ready) {
-      const result = results.get(row.externalId) ?? 'Error: no result';
-      const success = /^Success:\s*(\S+)/.exec(result);
+      const result = results.get(row.externalId);
 
-      row.imported = Boolean(success);
-      row.orderCode = success?.[1];
-      row.result = success ? undefined : result.replace(/^(Format )?Error:\s*/, '');
+      row.imported = Boolean(result?.orderCode);
+      row.orderCode = result?.orderCode;
+      row.result = result?.success ? undefined : result?.errors.join('; ') || 'no result';
 
-      if (success) {
+      if (row.imported) {
         createdIds.add(row.externalId);
       }
     }
@@ -262,7 +252,12 @@ export class NexusImportService {
   private async lookupCode(code: string): Promise<INexusBasicProduct | null> {
     const saved = await this.nexusProductCodeRepository.findOne({ code });
 
-    if (saved && Date.now() - new Date(saved.checkedAt).getTime() < CODE_CACHE_DAYS * 86_400_000) {
+    // Bản lưu trước khi có designWidth (undefined) coi như cũ để tra lại một lần lấy kích thước design.
+    if (
+      saved &&
+      saved.product.designWidth !== undefined &&
+      Date.now() - new Date(saved.checkedAt).getTime() < CODE_CACHE_DAYS * 86_400_000
+    ) {
       return saved.product;
     }
 
@@ -297,6 +292,8 @@ export class NexusImportService {
         colors: product.colors,
         sizes: product.sizes,
         items: product.items,
+        designWidth: product.designWidth ?? null,
+        designHeight: product.designHeight ?? null,
       },
       checkedAt: new Date(),
     };
@@ -321,6 +318,8 @@ export class NexusImportService {
 
     row.basicProductId = product.id;
     row.productName = product.en_name || product.name;
+    row.designPixels =
+      product.designWidth && product.designHeight ? `${product.designWidth}x${product.designHeight}` : undefined;
 
     // Mã item Nexus ở cuối SKU người bán (vd 8QKNMD-JEHKW7) xác định đúng màu + size; không có thì dò theo size/màu.
     let item = referenceCode ? items.find((candidate) => candidate.code?.toUpperCase() === referenceCode) : undefined;

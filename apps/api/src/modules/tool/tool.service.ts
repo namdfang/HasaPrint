@@ -984,7 +984,7 @@ export class ToolService {
     ].join('');
   }
 
-  // Ship By Seller = tuyến rẻ nhất giao tới US không dùng label của seller: bỏ tuyến nội địa TQ / hàng lô FBA /
+  // Factory Label = tuyến rẻ nhất giao tới US không dùng label của seller: bỏ tuyến nội địa TQ / hàng lô FBA /
   // tự lấy hàng (自提), tuyến tên có 面单 (label tự upload) và 在线 (đặt/đồng bộ label trên sàn TikTok/Temu/Shein)
   private async nexusShipping(
     id: string,

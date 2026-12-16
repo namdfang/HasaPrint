@@ -83,7 +83,9 @@
     "all": "All ({{n}})",
     "errorsOnly": "Errors only ({{n}})",
     "results": "Import results",
-    "result": "Result"
+    "resultFailed": "{{n}} failed",
+    "resultSuccess": "{{n}} succeeded",
+    "toastFailed": "{{failed}}/{{total}} orders failed — see the list"
   },
   "nexus": {
     "cardTitle": "Paste Nexus orders",
@@ -128,6 +130,7 @@
       "zip": "ZIP",
       "phone": "Phone"
     },
+    "designPixels": "Design {{size}} px",
     "th": {
       "order": "Order / tracking",
       "product": "Nexus product",

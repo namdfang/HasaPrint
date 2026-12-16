@@ -330,8 +330,8 @@ export default function NexusCloneTool() {
           printSide: [],
           printType: [],
           shippingMethod: [
-            { name: ProductShippingMethod.ShipByLabel, shippingFee: labelFee ?? 0 },
-            ...(sellerFee !== null ? [{ name: ProductShippingMethod.ShipBySeller, shippingFee: sellerFee }] : []),
+            { name: ProductShippingMethod.CustomerLabel, shippingFee: labelFee ?? 0 },
+            ...(sellerFee !== null ? [{ name: ProductShippingMethod.FactoryLabel, shippingFee: sellerFee }] : []),
           ],
         },
         shippingFee: sellerFee ?? labelFee,
@@ -461,11 +461,11 @@ export default function NexusCloneTool() {
             <p className="text-[13px] font-semibold text-ink-primary">Shipping Method (USD)</p>
             <div className="flex flex-wrap items-center gap-4 text-[13px]">
               <label className="flex items-center gap-2">
-                {ProductShippingMethod.ShipByLabel}
+                {ProductShippingMethod.CustomerLabel}
                 <InputNumber min={0} step={0.01} value={labelFee} onChange={(v) => setLabelFee(v as number | null)} />
               </label>
               <label className="flex items-center gap-2">
-                {ProductShippingMethod.ShipBySeller}
+                {ProductShippingMethod.FactoryLabel}
                 <InputNumber
                   min={0}
                   step={0.01}
@@ -477,8 +477,8 @@ export default function NexusCloneTool() {
             </div>
             <p className="text-xs text-ink-secondary">
               {data.shipping.sellerRoute
-                ? `Ship By Seller lấy tuyến rẻ nhất đi US của nexus: ${data.shipping.sellerRoute}.`
-                : 'Nexus không có tuyến tự gửi đi US cho sản phẩm này (chỉ có tuyến dùng label của seller) — nhập phí Ship By Seller tay, để trống thì không bật Ship By Seller.'}{' '}
+                ? `Factory Label lấy tuyến rẻ nhất đi US của nexus: ${data.shipping.sellerRoute}.`
+                : 'Nexus không có tuyến tự gửi đi US cho sản phẩm này (chỉ có tuyến dùng label của seller) — nhập phí Factory Label tay, để trống thì không bật Factory Label.'}{' '}
               Thời gian ship: {data.shipping.shippingTime ? `${data.shipping.shippingTime.join('-')} ngày` : '—'}.
             </p>
           </div>
