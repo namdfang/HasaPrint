@@ -25,7 +25,7 @@ import {
 import { Input as ShadcnInput } from '@/components/ui/input';
 import { handleAxiosError } from '../../../utils';
 
-const PINGPONG_EMAIL = 'lethihanh26470@gmail.com';
+const PINGPONG_EMAIL = '@gmail.com';
 
 interface TopUpModalProps {
   isOpen: any;
