@@ -41,7 +41,7 @@ export const TOPUP_ACCOUNTS: { type: TopupType; name: string; account: string; l
   {
     type: TopupType.Pingpong,
     name: 'PingPong',
-    account: 'lethihanh26470@gmail.com',
+    account: '@gmail.com',
     logo: (
       <span className="block w-[64px] [&_svg]:h-auto [&_svg]:w-full">
         <PingPongIcon />
