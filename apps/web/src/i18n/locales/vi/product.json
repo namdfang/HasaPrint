@@ -57,6 +57,9 @@
   "card": {
     "inactive": "Ngừng bán",
     "hidden": "Đang ẩn",
+    "bestseller": "Bán chạy",
+    "markBestseller": "Đánh dấu bán chạy",
+    "unmarkBestseller": "Bỏ đánh dấu bán chạy",
     "fulfilledUs": "Sản xuất tại Mỹ",
     "edit": "Sửa",
     "editProduct": "Sửa sản phẩm",

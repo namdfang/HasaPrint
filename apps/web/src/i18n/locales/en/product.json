@@ -57,6 +57,9 @@
   "card": {
     "inactive": "Inactive",
     "hidden": "Hidden",
+    "bestseller": "Bestseller",
+    "markBestseller": "Mark as bestseller",
+    "unmarkBestseller": "Remove from bestsellers",
     "fulfilledUs": "Fulfilled in the US",
     "edit": "Edit",
     "editProduct": "Edit product",

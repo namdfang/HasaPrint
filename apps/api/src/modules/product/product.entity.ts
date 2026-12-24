@@ -99,6 +99,9 @@ export class ProductEntity extends DatabaseEntityAbstract {
   @Prop({})
   isHidden?: boolean;
 
+  @Prop({ type: Boolean, default: false })
+  isBestseller?: boolean;
+
   @Prop({
     required: true,
   })

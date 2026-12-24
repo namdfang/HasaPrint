@@ -72,11 +72,11 @@ export class ProductService {
   // eslint-disable-next-line sonarjs/cognitive-complexity
   /** Bộ lọc dùng chung cho danh sách sản phẩm và đếm theo category: phạm vi user, category (gồm con/cháu), provider, search, hidden. */
   private async buildProductListFilter(
-    params: Pick<GetProductsDto, 'search' | 'categoryId' | 'isHidden' | 'providerId'>,
+    params: Pick<GetProductsDto, 'search' | 'categoryId' | 'isHidden' | 'isBestseller' | 'providerId'>,
     user: UserDocument | undefined,
     scopes: { visibleProductScope: string[] | null; adminProductScope: string[] | null; guestProductIds: string[] | null },
   ): Promise<FilterQuery<ProductEntity>> {
-    const { search, categoryId, isHidden, providerId } = params;
+    const { search, categoryId, isHidden, isBestseller, providerId } = params;
     const { visibleProductScope, adminProductScope, guestProductIds } = scopes;
 
     let filterQuery: FilterQuery<ProductEntity> = {
@@ -100,6 +100,10 @@ export class ProductService {
       $regex: escapeRegExp(search),
       $options: 'i',
     };
+
+    if (isBestseller) {
+      filterQuery.isBestseller = true;
+    }
 
     if (categoryId) {
       const category = await this.categoryRepository.findOne({ _id: categoryId });
@@ -186,7 +190,7 @@ export class ProductService {
   async getProductCategoryCounts(
     dto: GetProductCategoryCountsDto,
     user?: UserDocument,
-  ): Promise<GetProductCategoryCountsResDto['data']> {
+  ): Promise<Pick<GetProductCategoryCountsResDto, 'data' | 'bestsellerCount'>> {
     const isHidden = user ? dto.isHidden : false;
     let guestProductIds: string[] | null = null;
 
@@ -205,11 +209,16 @@ export class ProductService {
       },
     );
 
-    return this.productRepository.countByCategory(filterQuery);
+    const [data, bestsellerCount] = await Promise.all([
+      this.productRepository.countByCategory(filterQuery),
+      this.productRepository.getTotal({ ...filterQuery, isBestseller: true }),
+    ]);
+
+    return { data, bestsellerCount };
   }
 
   async getProducts(getProductsDto: GetProductsDto, user?: UserDocument): Promise<GetProductsResDto> {
-    const { search, limit, page, categoryId, sort, order, providerId } = getProductsDto;
+    const { search, limit, page, categoryId, sort, order, providerId, isBestseller } = getProductsDto;
     // Khách chưa đăng nhập LUÔN bị ép bỏ sản phẩm hidden — không tin query từ client (gọi thẳng API
     // với isHidden=true cũng không lộ hàng ẩn).
     const isHidden = user ? getProductsDto.isHidden : false;
@@ -258,13 +267,13 @@ export class ProductService {
       keyPrefixes.join(':') +
       ':' +
       // shape: tăng khi đổi các field trả về để cache cũ tự hết hiệu lực
-      Object.entries({ shape: 3, search, limit, page, categoryId, sort, order, isHidden, providerId })
+      Object.entries({ shape: 4, search, limit, page, categoryId, sort, order, isHidden, isBestseller, providerId })
         .filter(([_, v]) => v !== undefined && v !== '')
         .map(([k, v]) => `${k}:${v}`)
         .join(':');
 
     const filterQuery = await this.buildProductListFilter(
-      { search, categoryId, isHidden, providerId },
+      { search, categoryId, isHidden, isBestseller, providerId },
       user,
       { visibleProductScope, adminProductScope, guestProductIds },
     );
@@ -311,6 +320,7 @@ export class ProductService {
                 categoryId: 1,
                 providers: 1,
                 isHidden: 1,
+                isBestseller: 1,
                 optionNames: 1,
                 sellerId: 1,
                 modifiers: 1,
@@ -451,6 +461,7 @@ export class ProductService {
         code: product.code,
         category: product.category,
         isHidden: product.isHidden,
+        isBestseller: product.isBestseller,
         modifiers: product.modifiers,
         productType: product.productType,
         typeCode: product.typeCode,
@@ -776,6 +787,7 @@ export class ProductService {
         createdById: user._id,
         updatedById: user._id,
         isHidden: false,
+        isBestseller: createProductDto.isBestseller ?? false,
       };
 
       const newProduct = await this.productRepository.create(productData, {
@@ -1069,6 +1081,7 @@ export class ProductService {
         maxPrice,
         updatedById: user._id,
         sellerId: updateProductDto.sellerId,
+        ...(updateProductDto.isBestseller !== undefined && { isBestseller: updateProductDto.isBestseller }),
       };
 
       const updatedProduct = await this.productRepository.findOneAndUpdate(
@@ -1171,6 +1184,21 @@ export class ProductService {
     }
   }
 
+  async setProductBestseller(productId: string, isBestseller: boolean, user: UserDocument): Promise<void> {
+    if (!isProductInScope(getAdminScope(user), productId)) {
+      throw new ForbiddenException('You do not have permission to edit this product');
+    }
+
+    const updated = await this.productRepository.findOneByIdAndUpdate(productId, { isBestseller });
+
+    if (!updated) {
+      throw new NotFoundException('Product not found');
+    }
+
+    const cachedKeys = await this.redisCacheService.findKeysByPrefix('product');
+    await Promise.all(cachedKeys.map((key) => this.redisCacheService.deleteKey(key)));
+  }
+
   async getProductDetail(productId: string, user?: UserDocument, session?: ClientSession): Promise<ProductDocument> {
     // Khách chưa đăng nhập chỉ xem được detail của product trong config guest (rỗng = xem tất cả)
     // và KHÔNG BAO GIỜ xem được sản phẩm hidden.
@@ -1269,6 +1297,7 @@ export class ProductService {
           categoryId: 1,
           providers: 1,
           isHidden: 1,
+          isBestseller: 1,
           optionNames: 1,
           description: 1,
           sizeGuide: 1,

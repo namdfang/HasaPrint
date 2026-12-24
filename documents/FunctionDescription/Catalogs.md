@@ -59,8 +59,8 @@ User truy cập /catalog
 - **Hàng nút quản trị** (chỉ hiện khi có quyền): Export all / Export filtered (Admin, SuperAdmin, Logistics, Accountant), New product (Admin/SuperAdmin) — căn phải trên cùng.
 - **Hero tìm kiếm**: khối bo 28px nền `gradient-brand-soft` (dark: `surface-raised`) có 2 vệt sáng xanh mờ ở góc; dòng nhỏ in hoa "HasaPrint catalog", tiêu đề 32/48/56px, câu mô tả kèm tổng số sản phẩm; ô Search lớn (cao 56px, pill, debounce 500ms — không có nút bấm); hàng chip **Popular** = 4 danh mục cha đầu tiên (bấm = chọn category).
 - **Tiêu đề khu danh sách**: dòng nhỏ "All products" + "Browse the catalog" 28/40px, câu phụ bên phải.
-- **Cột lọc trái (≥ lg, 240px, dính khi cuộn)**: thẻ "Filter catalog" → mục CATEGORIES: `All products` (kèm badge tổng khi đang chọn), các danh mục gốc (nút mũi tên riêng để xổ/thu nhánh mà không lọc; gốc thuộc nhánh đang chọn luôn xổ). **Mọi dòng (All products, gốc, cấp 2, cấp 3) có badge số sản phẩm**, hiện sẵn kể cả khi chưa chọn; số của cha = sản phẩm gán trực tiếp + mọi con/cháu; dòng 0 sản phẩm hiện số nhạt. Con cấp 2 **có con** hiển thị như tiêu đề nhóm in đậm (bấm được) với danh sách cấp 3 thụt thêm bên dưới (vd Home Decor & Living → Soft Home Decor → Blanket…); con không có con là dòng thường → nút **Reset all filters** (xoá category/sort/isHidden/search; mờ khi không có filter). Không có lọc Brand (API list không trả `brand`, dữ liệu cũng chưa có).
-- **< lg**: thay cột lọc bằng hàng chip danh mục gốc cuộn ngang (chip active nền tối `#1D1D1F`) (chip kèm số sản phẩm) + hàng link cấp 2 chữ xanh (`All <gốc>` + các con, kèm số) + nếu cấp 2 đang chọn có con thì thêm hàng link cấp 3 (`All <cấp 2>` + các con), ngăn bằng vạch mảnh.
+- **Cột lọc trái (≥ lg, 240px, dính khi cuộn)**: thẻ "Filter catalog" → mục CATEGORIES: `All products` (kèm badge tổng khi đang chọn), ngay dưới là **🔥 Bestseller** (icon `Flame` đặc màu cam `#FF6B00` + badge số; chỉ hiện khi có ≥ 1 sản phẩm bestseller trong phạm vi user hoặc đang chọn), các danh mục gốc (nút mũi tên riêng để xổ/thu nhánh mà không lọc; gốc thuộc nhánh đang chọn luôn xổ). **Mọi dòng (All products, gốc, cấp 2, cấp 3) có badge số sản phẩm**, hiện sẵn kể cả khi chưa chọn; số của cha = sản phẩm gán trực tiếp + mọi con/cháu; dòng 0 sản phẩm hiện số nhạt. Con cấp 2 **có con** hiển thị như tiêu đề nhóm in đậm (bấm được) với danh sách cấp 3 thụt thêm bên dưới (vd Home Decor & Living → Soft Home Decor → Blanket…); con không có con là dòng thường → nút **Reset all filters** (xoá category/sort/isHidden/search; mờ khi không có filter). Không có lọc Brand (API list không trả `brand`, dữ liệu cũng chưa có).
+- **< lg**: thay cột lọc bằng hàng chip danh mục gốc cuộn ngang (chip active nền tối `#1D1D1F`) (chip kèm số sản phẩm; chip **🔥 Bestseller** đứng sau All products, cùng điều kiện hiện như desktop) + hàng link cấp 2 chữ xanh (`All <gốc>` + các con, kèm số) + nếu cấp 2 đang chọn có con thì thêm hàng link cấp 3 (`All <cấp 2>` + các con), ngăn bằng vạch mảnh.
 - **Thanh kết quả**: "{N} products found" + (Admin/ProductManager) Select Hidden + Select **Sort by**: Recently updated (mặc định, không ghi URL) / Newest (`createdAt desc`) / Price: low to high / high to low (`minPrice` — giá base, thứ tự có thể lệch nhẹ so với giá đã resolve theo user hiển thị trên card) / Name A–Z (`title asc`). Gửi `sort`+`order` sẵn có của `PageQueryZod`, không đổi API.
 - **Product grid**: `ProductGalleryCard` 1→2→3→4 cột (`sm:2 xl:3 2xl:4`), entrance stagger; rỗng → empty-state + link Reset all filters. Phân trang `Pagination` (showSizeChanger).
 - **`ProductGalleryCard`**: xem §9.
@@ -75,7 +75,8 @@ State đọc/ghi qua URL searchParams (`category`, `search`, `isHidden`, `page`,
 | Search | Tìm theo tên sản phẩm (ô pill trong control bar, debounce 500ms) |
 | Hidden status | All / Hidden / Visible (chỉ Admin & ProductManager) |
 | Category | Cột lọc trái (desktop) / chip (mobile), tối đa 3 cấp; chip Popular ở hero. BE (`ProductService.getProducts`): lọc `categoryId ∈ [category đã chọn, ...mọi con/cháu]` (`CategoryRepository.findDescendantIds`) — sản phẩm gán ở bất kỳ cấp nào trong nhánh đều hiện |
-| Số đếm theo category | `GET /products/category-counts?search&isHidden&providerId` → `[{categoryId, count}]` = số sản phẩm gán **trực tiếp** vào từng category, dùng chung bộ lọc với `GET /products` (`ProductService.buildProductListFilter`: phạm vi seller `visibleProductIds` / admin con `managedProductIds` / guest, search, hidden, provider — trừ category). FE cộng dồn theo cây. Gọi lại khi đổi search/hidden hoặc xoá sản phẩm; không cache |
+| Bestseller | Mục riêng ngang hàng All products (không kết hợp với category): URL `category=bestseller` (giá trị đặc biệt, chọn category khác là tự bỏ) → FE gửi `isBestseller=true` thay cho `categoryId`. BE `buildProductListFilter` thêm `isBestseller: true`; key cache danh sách có `isBestseller` |
+| Số đếm theo category | `GET /products/category-counts?search&isHidden&providerId` → `{ data: [{categoryId, count}], bestsellerCount }`; `data` = số sản phẩm gán **trực tiếp** vào từng category, dùng chung bộ lọc với `GET /products` (`ProductService.buildProductListFilter`: phạm vi seller `visibleProductIds` / admin con `managedProductIds` / guest, search, hidden, provider — trừ category). FE cộng dồn theo cây. Gọi lại khi đổi search/hidden hoặc xoá sản phẩm; không cache |
 | Sort by | Recently updated / Newest / Price ↑↓ / Name A–Z (query `sort`, `order`) |
 
 ### Giới hạn catalog theo seller (`visibleProductIds`)
@@ -101,6 +102,7 @@ SuperAdmin có thể giới hạn một Admin hoặc Product Manager chỉ thấ
 - **Xem sản phẩm**: Click ảnh/tên card → navigate đến `/product/:id/:slug`
 - **Tạo sản phẩm**: Nút "New product" ở header (chỉ Admin) → `/products/create`
 - **Sửa sản phẩm**: Hover card (Admin) → nút Edit → `/products/edit/:id`
+- **Đánh dấu Bestseller**: Hover card (Admin) → nút 🔥 (nền cam khi đang bật) → `POST /products/bestseller/:id { isBestseller }` + reload list và số đếm. Cũng bật/tắt được bằng công tắc Bestseller ở form sửa sản phẩm (§6.1). Chọn tay, không tự tính theo số đơn
 - **Xóa sản phẩm**: Hover card (Admin) → nút Delete → API delete + reload. `deleteProduct`: không thấy → 404; soft delete product + **mọi** variant (`softDeleteMany`); xoá toàn bộ cache `product*` — cache danh sách chỉ tự làm mới khi `updatedAt` mới nhất đổi, nên thiếu bước này sản phẩm vừa xoá vẫn hiện.
 - **Export sản phẩm**: Nút ở header (chỉ Admin/Logistics/Accountant)
   - Export all: toàn bộ sản phẩm
@@ -113,6 +115,7 @@ SuperAdmin có thể giới hạn một Admin hoặc Product Manager chỉ thấ
 | GET | `/v1/categories/all` | Lấy tất cả danh mục |
 | GET | `/v1/products` | Lấy sản phẩm có phân trang & filter |
 | DELETE | `/v1/products/:id` | Xóa sản phẩm |
+| POST | `/v1/products/bestseller/:id` | Bật/tắt cờ `isBestseller` (body `SetProductBestsellerDto { isBestseller: boolean }`; Admin/ProductManager/Logistics + `EditProduct`, check `isProductInScope`; không thấy → 404; xoá cache `product*`) |
 | GET | `/v1/products/export` | Export sản phẩm ra Excel |
 
 ---
@@ -271,6 +274,7 @@ Dùng để tạo sản phẩm ở local rồi đưa lên VPS từng cái một 
 | Category | Select | Chọn danh mục ở **bất kỳ cấp nào**; nhãn option là đường dẫn đầy đủ `Gốc › Cấp 2 › Cấp 3` (`buildCategoryOptions`, thứ tự theo cây). Cùng kiểu nhãn ở bộ lọc Product Manager và tool Hapix Clone |
 | SKU | Input | Mã SKU |
 | Code | Input | Mã sản phẩm |
+| Bestseller | Switch | Field `isBestseller` (entity `ProductEntity.isBestseller`, mặc định `false`). Gửi kèm khi tạo/sửa (`CreateProductZod.isBestseller`); `updateProduct` chỉ ghi khi request có field này. Hiện nhãn 🔥 trên thẻ và đưa sản phẩm vào mục lọc Bestseller ở `/catalog` |
 
 ### 6.2 ProductDetail (Description)
 
@@ -414,9 +418,9 @@ Tương tự ProductMatch nhưng:
 
 ### ProductGalleryCard (`components/products/ProductGalleryCard.tsx`)
 - Thẻ sản phẩm của lưới `/catalog` (1 → 2 (sm) → 3 (xl) → 4 (2xl) cột), bo 18px viền mảnh, entrance stagger theo `index`.
-- **Ảnh** khung **vuông** (`aspect-square`, `object-cover` phủ kín — ảnh sản phẩm chuẩn 1:1; dùng `previewUrl` 500px, fallback `url` rồi `thumbUrl` — thumb 200px bị mờ ở khung ~360px) nền `surface-subtle`. **Hover thẻ**: có ảnh thứ 2 thì ảnh 1 mờ dần và ảnh 2 hiện lên (crossfade opacity + scale 700ms `ease-apple`), không có thì chỉ zoom nhẹ ảnh 1; ảnh 2 lỗi tải thì ẩn đi. **Bấm ảnh hoặc tên → mở trang chi tiết ở tab mới** (`target="_blank"`, trang chi tiết lấy id từ URL). Trên ảnh: badge Inactive/Hidden góc trái trên; nút tròn ↗ góc phải trên (hover thành xanh); góc trái dưới pill thời gian sản xuất `⏱ Nd` + pill **cờ Mỹ (SVG `UsFlag`, emoji cờ không hiện trên Windows) + `US`** (nơi fulfill); góc phải dưới nút Edit/Delete (Admin, hiện khi hover, props `onEdit`/`onDelete`).
+- **Ảnh** khung **vuông** (`aspect-square`, `object-cover` phủ kín — ảnh sản phẩm chuẩn 1:1; dùng `previewUrl` 500px, fallback `url` rồi `thumbUrl` — thumb 200px bị mờ ở khung ~360px) nền `surface-subtle`. **Hover thẻ**: có ảnh thứ 2 thì ảnh 1 mờ dần và ảnh 2 hiện lên (crossfade opacity + scale 700ms `ease-apple`), không có thì chỉ zoom nhẹ ảnh 1; ảnh 2 lỗi tải thì ẩn đi. **Bấm ảnh hoặc tên → mở trang chi tiết ở tab mới** (`target="_blank"`, trang chi tiết lấy id từ URL). Trên ảnh: badge **🔥 Bestseller** (pill cam `#FF6B00` chữ trắng, mọi người đều thấy khi `isBestseller`) + Inactive/Hidden góc trái trên; nút tròn ↗ góc phải trên (hover thành xanh); góc trái dưới pill thời gian sản xuất `⏱ Nd` + pill **cờ Mỹ (SVG `UsFlag`, emoji cờ không hiện trên Windows) + `US`** (nơi fulfill); góc phải dưới nút Bestseller 🔥/Edit/Delete (Admin, hiện khi hover, props `onToggleBestseller`/`onEdit`/`onDelete`).
 - **Thân**: tên category in hoa xanh → tên 15px (2 dòng, hover `Tooltip` full) → chỉ `From $min` (không hiện giá tối đa) → chân thẻ: trái **`{N} colors · {M} sizes`** (ẩn số màu nếu ≤ 1, ẩn số size nếu 0), phải `{N} variations`. **Không** hiển thị phương thức ship (Label/Seller), phí ship, Add item, type print (DTF/DTG), mã sản phẩm, giá gạch, nhãn NEW.
-- **Payload**: `product.service.getProducts` trả thêm `variantCount` (tổng qua provider) và `colorCount`/`sizeCount` = giá trị lớn nhất qua các provider của `providers[].variantSummary[i]`, với `i` = vị trí option khớp `/colou?r/i` / `/size/i` trong `optionNames` (0 nếu không có option đó). `images` = **2 ảnh đầu** theo đúng thứ tự `imageIds` (`$lookup` `$slice` 2 + sort theo `$indexOfArray`). Key cache danh sách có `shape:3` — tăng số này khi đổi field trả về để cache cũ tự hết hiệu lực.
+- **Payload**: `product.service.getProducts` trả thêm `variantCount` (tổng qua provider) và `colorCount`/`sizeCount` = giá trị lớn nhất qua các provider của `providers[].variantSummary[i]`, với `i` = vị trí option khớp `/colou?r/i` / `/size/i` trong `optionNames` (0 nếu không có option đó). `images` = **2 ảnh đầu** theo đúng thứ tự `imageIds` (`$lookup` `$slice` 2 + sort theo `$indexOfArray`). List trả kèm `isBestseller`. Key cache danh sách có `shape:4` — tăng số này khi đổi field trả về để cache cũ tự hết hiệu lực.
 
 ### ProductItem (`components/products/ProductItem.tsx`)
 - Card sản phẩm cũ — vẫn dùng ở ProductManager, modal chọn sản phẩm, order label... (KHÔNG còn dùng ở `/catalog`).

@@ -148,6 +148,7 @@ const productFormSchema = z.object({
   productType: z.any().optional(),
   typeCode: z.any().optional(),
   modifiers: z.any().optional(),
+  isBestseller: z.boolean().optional(),
 });
 
 export type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -188,6 +189,7 @@ export default function ProductForm() {
       typeCode: '',
       modifiers: { printSide: [], printType: [], shippingMethod: [] },
       providers: [],
+      isBestseller: false,
     }),
     [],
   );
@@ -286,6 +288,7 @@ export default function ProductForm() {
           importantNotes,
           saleMaterials,
           warehouseInfo,
+          isBestseller,
         } = response;
         originalData.current = response;
         form.reset({
@@ -312,6 +315,7 @@ export default function ProductForm() {
           productType: productType || '',
           typeCode: typeCode || '',
           modifiers: modifiers || { printSide: [], printType: [], shippingMethod: [] },
+          isBestseller: !!isBestseller,
           variantsSetting: transformData(providers[0].variants, optionNames),
           providers: transformDataProviders(providers, optionNames),
           seller: {
@@ -579,6 +583,7 @@ export default function ProductForm() {
       sellerId: form.getValues('sellerId'),
       productType: values.productType || undefined,
       modifiers: form.getValues('modifiers') || undefined,
+      isBestseller: !!values.isBestseller,
       optionNames: form
         .getValues('providers')[0]
         .variantsSetting.map((item: VariantSettingType) => item.variantName.value),

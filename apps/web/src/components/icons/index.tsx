@@ -74,6 +74,7 @@ import {
   FileDashedIcon,
   FileXlsIcon,
   FilesIcon,
+  FireIcon,
   FloppyDiskIcon,
   FolderIcon,
   FolderOpenIcon,
@@ -276,6 +277,7 @@ export const FileSpreadsheet = wrap(FileXlsIcon, 'FileSpreadsheet');
 export const FileStack = wrap(FilesIcon, 'FileStack');
 export const FileUp = wrap(FileArrowUpIcon, 'FileUp');
 export const Filter = wrap(FunnelIcon, 'Filter');
+export const Flame = wrap(FireIcon, 'Flame');
 export const Folder = wrap(FolderIcon, 'Folder');
 export const FolderOpen = wrap(FolderOpenIcon, 'FolderOpen');
 export const FolderPlus = wrap(FolderPlusIcon, 'FolderPlus');

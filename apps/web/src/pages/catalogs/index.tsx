@@ -4,7 +4,7 @@ import type { TablePaginationConfig } from '@/components/compat';
 import { toast } from 'sonner';
 import { Trans, useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ChevronDown, ChevronRight, FileDown, PackageOpen, Plus, RotateCcw, Search, Sparkles } from '@/components/icons';
+import { ChevronDown, ChevronRight, FileDown, Flame, PackageOpen, Plus, RotateCcw, Search, Sparkles } from '@/components/icons';
 
 import type { Category, Product } from 'shared';
 import { RoleType } from 'shared';
@@ -18,6 +18,9 @@ import { buildCategoryTree, findCategoryPath, type CategoryNode } from '../../ut
 import { CONFIG } from '../../constants';
 import { PATHS } from '../../constants/paths';
 import { useAuthStore } from '../../store/authStore';
+
+// Giá trị đặc biệt của param `category`: lọc sản phẩm Bestseller (mọi danh mục)
+const BESTSELLER = 'bestseller';
 
 const Catalogs: React.FC = () => {
   const navigate = useNavigate();
@@ -42,6 +45,7 @@ const Catalogs: React.FC = () => {
   const [loadingProduct, setLoadingProduct] = useState(false);
   // Số sản phẩm gán trực tiếp vào từng category (cùng phạm vi user, search, hidden) — cộng dồn theo cây khi hiển thị
   const [directCounts, setDirectCounts] = useState<Record<string, number>>({});
+  const [bestsellerCount, setBestsellerCount] = useState(0);
   // Nhánh gốc mở bằng mũi tên (xem số đếm của con mà không lọc)
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
 
@@ -71,7 +75,7 @@ const Catalogs: React.FC = () => {
   const getQuery = () => {
     return (
       `?page=${currentPage}&limit=${pageSize}` +
-      `${currentCategory !== 'none' ? `&categoryId=${currentCategory}` : ''}` +
+      `${currentCategory === BESTSELLER ? '&isBestseller=true' : currentCategory !== 'none' ? `&categoryId=${currentCategory}` : ''}` +
       `${debounceSearch ? `&search=${debounceSearch}` : ''}` +
       `${sortKey ? `&sort=${sortKey}&order=${sortOrder || 'desc'}` : ''}` +
       hiddenParam
@@ -101,8 +105,10 @@ const Catalogs: React.FC = () => {
         counts[r.categoryId] = r.count;
       });
       setDirectCounts(counts);
+      setBestsellerCount(resp?.data?.bestsellerCount ?? 0);
     } catch {
       setDirectCounts({});
+      setBestsellerCount(0);
     }
   };
 
@@ -158,6 +164,17 @@ const Catalogs: React.FC = () => {
     try {
       await RepositoryRemote.catalog.deleteProduct(product._id);
       toast.success(t('catalog.deleteSuccess'));
+      fetchGetAllProduct();
+      fetchCategoryCounts();
+    } catch (error) {
+      handleAxiosError(error);
+    }
+  };
+
+  const handleToggleBestseller = async (product: Product) => {
+    try {
+      await RepositoryRemote.catalog.setProductBestseller(product._id, { isBestseller: !product.isBestseller });
+      toast.success(product.isBestseller ? t('catalog.bestsellerRemoved') : t('catalog.bestsellerAdded'));
       fetchGetAllProduct();
       fetchCategoryCounts();
     } catch (error) {
@@ -328,6 +345,16 @@ const Catalogs: React.FC = () => {
           >
             {t('catalog.allProducts')} <span className="ml-1 tabular-nums opacity-60">{allCount}</span>
           </button>
+          {(bestsellerCount > 0 || currentCategory === BESTSELLER) && (
+            <button
+              type="button"
+              className={cn(chipCls(currentCategory === BESTSELLER), 'inline-flex items-center gap-1')}
+              onClick={() => updateParam({ category: BESTSELLER })}
+            >
+              <Flame size={15} weight="fill" className="text-[#FF6B00]" />
+              {t('catalog.bestseller')} <span className="ml-1 tabular-nums opacity-60">{bestsellerCount}</span>
+            </button>
+          )}
           {categoryTree.map((cat) => (
             <button
               key={cat.id}
@@ -385,6 +412,19 @@ const Catalogs: React.FC = () => {
                 {t('catalog.allProducts')}
                 {countBadge(allCount, currentCategory === 'none')}
               </button>
+              {(bestsellerCount > 0 || currentCategory === BESTSELLER) && (
+                <button
+                  type="button"
+                  className={sideItemCls(currentCategory === BESTSELLER)}
+                  onClick={() => updateParam({ category: BESTSELLER })}
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                    <Flame size={16} weight="fill" className="shrink-0 text-[#FF6B00]" />
+                    <span className="truncate">{t('catalog.bestseller')}</span>
+                  </span>
+                  {countBadge(bestsellerCount, currentCategory === BESTSELLER)}
+                </button>
+              )}
               {categoryTree.map((cat) => {
                 const open = activeParent?.id === cat.id || expanded.has(cat.id);
                 return (
@@ -532,6 +572,7 @@ const Catalogs: React.FC = () => {
                       isAdmin={isAdmin}
                       onEdit={(p) => navigate(`/products/edit/${p._id}`)}
                       onDelete={handleDeleteProduct}
+                      onToggleBestseller={handleToggleBestseller}
                     />
                   ))}
                 </ul>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Clock, FilePenLine, Layers, Trash2 } from '@/components/icons';
+import { ArrowUpRight, Clock, FilePenLine, Flame, Layers, Trash2 } from '@/components/icons';
 import { Status, type Product } from 'shared';
 import { Tooltip } from '@/components/compat';
 import { CONFIG } from '../../constants';
@@ -13,6 +13,7 @@ interface ProductGalleryCardProps {
   isAdmin?: boolean;
   onEdit?: (product: Product) => void;
   onDelete?: (product: Product) => void;
+  onToggleBestseller?: (product: Product) => void;
 }
 
 const money = (n?: number | null) => (n == null ? '—' : `$${Number(n).toFixed(2)}`);
@@ -37,6 +38,7 @@ export default function ProductGalleryCard({
   isAdmin,
   onEdit,
   onDelete,
+  onToggleBestseller,
 }: ProductGalleryCardProps) {
   const { t } = useTranslation();
   const detailPath = `/product/${product._id}/${encodeURIComponent(
@@ -102,6 +104,11 @@ export default function ProductGalleryCard({
             />
           )}
           <div className="absolute left-3 top-3 flex gap-1">
+            {product.isBestseller && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#FF6B00] px-2 py-0.5 text-[11px] font-semibold text-white shadow-card">
+                <Flame size={11} weight="fill" /> {t('product.card.bestseller')}
+              </span>
+            )}
             {product.status !== Status.Active && (
               <span className="rounded-full bg-[#FF3B30]/12 px-2 py-0.5 text-[11px] font-semibold text-[#D70015] dark:text-[#FF6961]">
                 {t('product.card.inactive')}
@@ -136,6 +143,27 @@ export default function ProductGalleryCard({
         </Link>
           {isAdmin && (
             <div className="pointer-events-none absolute bottom-3 right-3 flex gap-1.5 opacity-0 transition-all duration-300 group-hover:pointer-events-auto group-hover:opacity-100">
+              {onToggleBestseller && (
+                <Tooltip
+                  title={product.isBestseller ? t('product.card.unmarkBestseller') : t('product.card.markBestseller')}
+                  placement="top"
+                >
+                  <button
+                    type="button"
+                    aria-label={product.isBestseller ? t('product.card.unmarkBestseller') : t('product.card.markBestseller')}
+                    aria-pressed={!!product.isBestseller}
+                    onClick={() => onToggleBestseller(product)}
+                    className={cn(
+                      'flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 shadow-pop backdrop-blur transition-colors',
+                      product.isBestseller
+                        ? 'bg-[#FF6B00] text-white hover:bg-[#E55F00]'
+                        : 'bg-white/90 text-ink-secondary hover:text-[#FF6B00] dark:bg-black/60',
+                    )}
+                  >
+                    <Flame size={15} weight={product.isBestseller ? 'fill' : 'regular'} />
+                  </button>
+                </Tooltip>
+              )}
               <Tooltip title={t('product.card.edit')} placement="top">
                 <button
                   type="button"

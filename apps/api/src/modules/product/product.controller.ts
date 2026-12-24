@@ -30,6 +30,7 @@ import {
   GetProductStatisticResDto,
   PermissionType,
   ResDto,
+  SetProductBestsellerDto,
   RoleType,
   UpdateProductDto,
 } from 'shared';
@@ -101,7 +102,7 @@ export class ProductController {
       }),
     });
 
-    return { success: true, data: await this.productService.getProductCategoryCounts(dto, user) };
+    return { success: true, ...(await this.productService.getProductCategoryCounts(dto, user)) };
   }
 
   @Post('/')
@@ -287,6 +288,35 @@ export class ProductController {
     await this.productService.hiddenProduct(productId, isHidden, user);
 
     // @ts-expect-error types
+    return { success: true };
+  }
+
+  @Post('bestseller/:productId')
+  @Auth([RoleType.Admin, RoleType.ProductManager, RoleType.Logistics], [PermissionType.EditProduct])
+  @ApiOperation({
+    summary: 'Mark or unmark product as bestseller',
+  })
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    type: ResDto,
+  })
+  async setProductBestseller(
+    @Param('productId') productId: string,
+    @Body() body: SetProductBestsellerDto,
+    @AuthUser() user: UserDocument,
+  ): Promise<ResDto> {
+    this.logger.info({
+      message: JSON.stringify({
+        action: 'setProductBestseller',
+        method: 'POST',
+        url: `/products/bestseller/${productId}`,
+        userId: user._id,
+        body,
+      }),
+    });
+
+    await this.productService.setProductBestseller(productId, body.isBestseller, user);
+
     return { success: true };
   }
 
