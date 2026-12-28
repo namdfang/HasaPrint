@@ -133,6 +133,16 @@ Cách 4: "By Design Tracking"  (đơn selected — mỗi dòng = 1 line item, **
     Size) — lấy theo TÊN trục, giống `resolveColorSize` ở BE (`product.service.ts`): tìm index của 'color'/'size'
     trong `lineItem.optionNames` rồi đọc giá trị tương ứng trong `lineItem.options`. Yêu cầu `getOrders` (danh sách
     đơn trang này) phải project thêm `lineItems.optionNames/options` (trước đây chỉ có `variantLabel`).
+
+Nút «Copy đơn vật lý» (chỉ SuperAdmin, filter bar cạnh Export order — copy vào clipboard, không tải file)
+  → handleCopyPhysicalOrders(): gọi `GET /orders` với **bộ lọc hiện tại** (`getQuery({ page, limit: 100 })`) lần lượt
+    từng trang tới hết `total` — không cần tích chọn, copy mọi đơn khớp bộ lọc ở mọi trang
+  → Mỗi line item 1 dòng, 10 cột cách nhau Tab, KHÔNG dòng tiêu đề (ô có Tab/xuống dòng thay bằng dấu cách) — cùng
+    định dạng dòng dán của luồng lên đơn Nexus:
+    Order ID←externalId · mã phôi←providerSku (Factory SKU của biến thể, trống nếu chưa điền) · số lượng · Size · Color
+    (theo tên trục như Cách 4) · design mặt trước←frontArtwork.url · design mặt sau←backArtwork.url (trống nếu không có)
+    · mockup←mockups[0]||mockups[1] · tracking←tracking.trackingNumber · link label←labelFile.url
+  → Toast "Đã copy N dòng (M đơn)"; không có đơn nào → báo lỗi, không ghi clipboard
 ```
 
 ### 2.5 Luồng phân trang & sắp xếp
@@ -328,6 +338,7 @@ Drawer bố trí lại hoàn toàn theo design token (khác hẳn look cũ `bg-w
 
 | Nút | Vị trí | Role | Mô tả |
 |-----|--------|------|-------|
+| Copy đơn vật lý | Filter bar (cạnh Export order) | **SuperAdmin** | Copy mọi đơn khớp bộ lọc (mọi trang) vào clipboard, 10 cột cách Tab (xem §2.4, sau Cách 4) |
 | Export order | Filter bar (cạnh Search) | **Admin** (mục con "By Design Tracking" chỉ SuperAdmin) | Dropdown: By Order Selected / By Time Selected / By Skin Card (Admin/SuperAdmin) + By Design Tracking (chỉ SuperAdmin, xem §2.4 Cách 4) |
 | Create order | Actions của PageShell (góc phải tiêu đề) | Seller/SellerManager/Admin/SuperAdmin | Nút pill xanh (icon `PlusCircle`) → trang tạo/import đơn `/orders/import` |
 | Import Trackings | Header (actions) | Admin/Manager/Logistics | Chuyển đến trang import tracking numbers |
