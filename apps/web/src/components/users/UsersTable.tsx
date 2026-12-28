@@ -59,6 +59,8 @@ const UsersTable: React.FC<UsersTablePropsProp> = ({ data, loading, reloadData, 
         managedProductIds: recordAction?.managedProductIds,
         visibleProductIds: recordAction?.visibleProductIds,
         apiAccess: recordAction?.apiAccess ?? false,
+        welcomeDiscountEnabled: recordAction?.welcomeDiscountEnabled ?? false,
+        welcomeDiscountRemaining: recordAction?.welcomeDiscountRemaining ?? 0,
       };
       setActive(recordAction.status === Status.Active);
       setOpenEditModal(true);
@@ -474,10 +476,12 @@ function SignUpMethod({ user }: { user: User }) {
           <GoogleMark /> Google linked
         </p>
       )}
-      {(isGoogle || isEmail) && (
+      {user.welcomeDiscountEnabled ? (
         <p className="text-[12px] text-ink-tertiary">
           Welcome offer: {remaining}/{WELCOME_DISCOUNT_ORDERS} left
         </p>
+      ) : (
+        (isGoogle || isEmail) && <p className="text-[12px] text-ink-tertiary">Welcome offer: off</p>
       )}
     </div>
   );

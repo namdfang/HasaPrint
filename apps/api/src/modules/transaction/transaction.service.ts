@@ -935,7 +935,7 @@ Attachment: ${topupImage?.previewUrl ?? 'N/A'}`,
       if (welcomeDiscounts.length > 0) {
         // Trừ lượt ưu đãi có điều kiện: 2 lần thanh toán song song không thể dùng quá số lượt còn lại
         const consumed = await this.userRepository.updateOne(
-          { _id: user._id, welcomeDiscountRemaining: { $gte: welcomeDiscounts.length } },
+          { _id: user._id, welcomeDiscountEnabled: true, welcomeDiscountRemaining: { $gte: welcomeDiscounts.length } },
           { $inc: { welcomeDiscountRemaining: -welcomeDiscounts.length } },
           { session },
         );

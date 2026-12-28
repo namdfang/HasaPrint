@@ -136,7 +136,7 @@ Tin Telegram báo topup request mới (`TransactionService.createTopupRequest`) 
 2. orderService.payOrders → transactionService.payOrders(orderIds, amount, user, welcomeDiscounts)
 3. Transactional:
    a. Validate balance đủ (hoặc trong debt limit)
-   b. Có ưu đãi chào mừng → trừ có điều kiện welcomeDiscountRemaining ($gte số đơn giảm, không đủ → 400
+   b. Có ưu đãi chào mừng → trừ có điều kiện welcomeDiscountEnabled=true + welcomeDiscountRemaining ($gte số đơn giảm, không đủ → 400
       "Your welcome offer has changed...") + ghi orders.welcomeDiscount
    c. Trừ balance user, cộng totalSpent (số tiền SAU giảm)
    d. Tạo transaction type=Charge (systemNote "Welcome offer: -$X on N order(s)" nếu có giảm)
@@ -148,8 +148,9 @@ Tin Telegram báo topup request mới (`TransactionService.createTopupRequest`) 
 
 ### 4.1b Ưu đãi chào mừng (tài khoản tự đăng ký)
 
-- Tài khoản tạo qua `/register` (email hoặc Google) nhận `welcomeDiscountRemaining = WELCOME_DISCOUNT_ORDERS` (10); mỗi đơn thanh toán được giảm `WELCOME_DISCOUNT_AMOUNT` ($1), tối đa bằng `total` của đơn → tổng tối đa $10. Hằng số ở `packages/shared/constants/user.ts`. Tài khoản admin tạo / tài khoản cũ không có ưu đãi.
-- `calculateOrdersPayment` đọc lượt còn lại **từ DB** (không dùng cache user), gán giảm cho các đơn chưa trả theo thứ tự, trả thêm `subtotal`, `welcomeDiscount`, `welcomeDiscountOrders`, `welcomeDiscountRemaining` (sau lần trả này), `totalAmount` (đã trừ giảm), mỗi đơn có `discount`.
+- Tài khoản tạo qua `/register` (email hoặc Google) nhận `welcomeDiscountRemaining = WELCOME_DISCOUNT_ORDERS` (10); mỗi đơn thanh toán được giảm `WELCOME_DISCOUNT_AMOUNT` ($1), tối đa bằng `total` của đơn → tổng tối đa $10. Hằng số ở `packages/shared/constants/user.ts`.
+- **Bật/tắt theo từng user, mặc định tắt**: chỉ giảm khi `user.welcomeDiscountEnabled = true` (Admin/SuperAdmin bật ở form sửa user, xem `Users.md`). Tắt (kể cả tài khoản tự đăng ký còn lượt) → thanh toán theo giá thường của price group, không trừ lượt. Admin chỉnh được số lượt còn lại; bật cho user chưa có lượt (vd admin tạo) thì form tự điền 10.
+- `calculateOrdersPayment` đọc `welcomeDiscountEnabled` + lượt còn lại **từ DB** (không dùng cache user; tắt → coi như 0 lượt), gán giảm cho các đơn chưa trả theo thứ tự, trả thêm `subtotal`, `welcomeDiscount`, `welcomeDiscountOrders`, `welcomeDiscountRemaining` (sau lần trả này), `totalAmount` (đã trừ giảm), mỗi đơn có `discount`.
 - Trang Make payment hiện dòng Subtotal + "Welcome offer (N orders) −$X" (xanh lá), dòng nhắc số lượt còn lại, và dòng giảm trong hộp xác nhận.
 - **Đơn đã giảm bị huỷ/hoàn tiền → mất lượt** (không cộng lại). Hoàn tiền tính trên số **thực trả** `total − welcomeDiscount`: hoàn theo % lấy % của số thực trả, hoàn theo số tiền không được vượt số thực trả.
 

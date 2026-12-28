@@ -69,6 +69,8 @@ export const UserZod = BaseEntityZod.extend({
   googleAvatarUrl: z.string().optional(),
   emailVerified: z.boolean().optional(),
   welcomeDiscountRemaining: z.number().optional(),
+  // Bật ưu đãi chào mừng cho user này (mặc định tắt). Tắt → thanh toán theo giá thường, không trừ lượt.
+  welcomeDiscountEnabled: z.boolean().optional(),
 
   // Pricing
   priceGroupIds: z.array(IDZod).optional(),
@@ -123,6 +125,8 @@ export const UpdateUserZod = z.object({
   managedProductIds: UserZod.shape.managedProductIds,
   visibleProductIds: UserZod.shape.visibleProductIds,
   apiAccess: UserZod.shape.apiAccess,
+  welcomeDiscountEnabled: UserZod.shape.welcomeDiscountEnabled,
+  welcomeDiscountRemaining: z.number().int().min(0).max(1000).optional(),
 });
 export class UpdateUserDto extends createZodDto(extendApi(UpdateUserZod)) {}
 export const UpdateUserResZod = ResZod.extend({

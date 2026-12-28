@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 
-import { RoleType, Status } from 'shared';
+import { RoleType, Status, WELCOME_DISCOUNT_AMOUNT, WELCOME_DISCOUNT_ORDERS } from 'shared';
 import type { CreateUser, Provider, Role } from 'shared';
 import { useAuthStore } from '@/store/authStore';
 import { RepositoryRemote } from '../../services';
@@ -41,6 +41,8 @@ const buildUserSchema = (isEdit: boolean) =>
     managedProductIds: z.array(z.string()).optional(),
     visibleProductIds: z.array(z.string()).optional(),
     apiAccess: z.boolean().optional(),
+    welcomeDiscountEnabled: z.boolean().optional(),
+    welcomeDiscountRemaining: z.coerce.number().int().min(0).max(1000).optional(),
     password: isEdit ? z.string().optional() : z.string().min(1, 'Please input your password'),
   });
 
@@ -62,6 +64,8 @@ const emptyValues: UserFormValues = {
   managedProductIds: [],
   visibleProductIds: [],
   apiAccess: false,
+  welcomeDiscountEnabled: false,
+  welcomeDiscountRemaining: 0,
   password: '',
 };
 
@@ -177,6 +181,8 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
         managedProductIds: dataDefault.managedProductIds ?? [],
         visibleProductIds: dataDefault.visibleProductIds ?? [],
         apiAccess: dataDefault.apiAccess ?? false,
+        welcomeDiscountEnabled: dataDefault.welcomeDiscountEnabled ?? false,
+        welcomeDiscountRemaining: dataDefault.welcomeDiscountRemaining ?? 0,
       });
     } else {
       form.reset(emptyValues);
@@ -531,6 +537,57 @@ const UserFormModal: React.FC<UserFormModalProps> = ({
                   </FormItem>
                 )}
               />
+            )}
+
+          {isAdminUser &&
+            !!dataDefault &&
+            [RoleType.Seller, RoleType.SellerManager].includes(
+              roles.find((r: any) => r._id === form.watch('roleId'))?.name as RoleType,
+            ) && (
+              <div className="space-y-2">
+                <FormField
+                  control={form.control}
+                  name="welcomeDiscountEnabled"
+                  render={({ field }) => (
+                    <FormItem>
+                      <div className="flex items-center justify-between gap-4">
+                        <FormLabel>
+                          Giảm ${WELCOME_DISCOUNT_AMOUNT}/đơn cho {WELCOME_DISCOUNT_ORDERS} đơn đầu
+                        </FormLabel>
+                        <Switch
+                          checked={!!field.value}
+                          onChange={(checked: boolean) => {
+                            field.onChange(checked);
+                            // Bật lần đầu cho user chưa có lượt (vd admin tạo) → cấp đủ lượt mặc định
+                            if (checked && !form.getValues('welcomeDiscountRemaining')) {
+                              form.setValue('welcomeDiscountRemaining', WELCOME_DISCOUNT_ORDERS);
+                            }
+                          }}
+                        />
+                      </div>
+                      <p className="text-xs text-ink-tertiary">
+                        Mặc định tắt: thanh toán theo giá thường của price group. Bật → mỗi đơn thanh toán được giảm $
+                        {WELCOME_DISCOUNT_AMOUNT} và trừ 1 lượt cho tới khi hết.
+                      </p>
+                    </FormItem>
+                  )}
+                />
+                {form.watch('welcomeDiscountEnabled') && (
+                  <FormField
+                    control={form.control}
+                    name="welcomeDiscountRemaining"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Số đơn còn được giảm</FormLabel>
+                        <FormControl>
+                          <Input type="number" min={0} max={1000} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+              </div>
             )}
 
           <FormField

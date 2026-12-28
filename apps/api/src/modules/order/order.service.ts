@@ -8154,9 +8154,12 @@ export class OrderService {
     const result: { orderId: string; storeName?: string; total?: number; discount?: number; message?: string }[] = [];
     let totalAmount = new Big(0);
 
-    // Ưu đãi chào mừng: giảm WELCOME_DISCOUNT_AMOUNT$/đơn cho các đơn đầu (đọc DB, không dùng user cache)
-    const payer = await this.userRepository.findOneById(user._id, { select: ['welcomeDiscountRemaining'] });
-    let welcomeRemaining = payer?.welcomeDiscountRemaining ?? 0;
+    // Ưu đãi chào mừng: giảm WELCOME_DISCOUNT_AMOUNT$/đơn cho các đơn đầu, chỉ khi admin đã bật cho user
+    // (welcomeDiscountEnabled). Đọc DB, không dùng user cache.
+    const payer = await this.userRepository.findOneById(user._id, {
+      select: ['welcomeDiscountRemaining', 'welcomeDiscountEnabled'],
+    });
+    let welcomeRemaining = payer?.welcomeDiscountEnabled ? payer.welcomeDiscountRemaining ?? 0 : 0;
     let welcomeDiscount = new Big(0);
     let welcomeDiscountOrders = 0;
 
