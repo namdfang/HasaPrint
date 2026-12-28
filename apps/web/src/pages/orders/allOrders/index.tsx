@@ -5,7 +5,7 @@ import { Button, Checkbox, Drawer, Dropdown, Select, Input, Tabs, InputNumber } 
 import type { MenuProps, TablePaginationConfig } from '@/components/compat';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { BarChart3, FileDown, FileUp, Filter, Hash, PlusCircle, RefreshCcw, Search, SquareMenu, Truck, X } from '@/components/icons';
+import { BarChart3, Copy, FileDown, FileUp, Filter, Hash, PlusCircle, RefreshCcw, Search, SquareMenu, Truck, X } from '@/components/icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
@@ -85,6 +85,7 @@ export default function AllOrders() {
   const [statsOpen, setStatsOpen] = useState(false);
   const [syncingBaseCost, setSyncingBaseCost] = useState(false);
   const [syncingTracking, setSyncingTracking] = useState(false);
+  const [copyingPhysical, setCopyingPhysical] = useState(false);
 
 
   const profile = useMemo(() => useAuthStore.getState().profile, []);
@@ -372,6 +373,56 @@ export default function AllOrders() {
     XLSX.writeFile(wb, `Orders-DesignTracking-${Date.now()}.xlsx`);
   };
 
+  // «Copy đơn vật lý» (SuperAdmin): mọi đơn khớp bộ lọc hiện tại (mọi trang), mỗi line item 1 dòng, cột cách nhau Tab,
+  // không dòng tiêu đề — cùng định dạng dòng dán của luồng lên đơn Nexus. Cột 2 = Factory SKU (providerSku), trống nếu chưa điền.
+  const handleCopyPhysicalOrders = async () => {
+    setCopyingPhysical(true);
+    try {
+      const limit = 100;
+      const allOrders: any[] = [];
+      for (let page = 1; ; page += 1) {
+        const resp = await RepositoryRemote.order.getAllOrders(getQuery({ page, limit }));
+        const data: any[] = resp?.data.data || [];
+        allOrders.push(...data);
+        if (data.length < limit || allOrders.length >= (resp?.data.total || 0)) break;
+      }
+
+      const clean = (value: unknown) => String(value ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+      const optionOf = (item: any, name: string) => {
+        const idx = (item.optionNames || []).findIndex((n: string) => n?.trim().toLowerCase() === name);
+        return idx >= 0 ? item.options?.[idx] || '' : '';
+      };
+      const lines = allOrders.flatMap((o) =>
+        (o.lineItems || []).map((item: any) =>
+          [
+            o.externalId,
+            item.providerSku,
+            item.quantity || 0,
+            optionOf(item, 'size'),
+            optionOf(item, 'color'),
+            item.frontArtwork?.url,
+            item.backArtwork?.url,
+            item.mockups?.[0]?.url || item.mockups?.[1]?.url,
+            o.tracking?.trackingNumber,
+            o.labelFile?.url,
+          ]
+            .map(clean)
+            .join('\t'),
+        ),
+      );
+
+      if (!lines.length) {
+        toast.error(t('orders.copyPhysicalEmpty'));
+      } else {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        toast.success(t('orders.copyPhysicalDone', { lines: lines.length, orders: allOrders.length }));
+      }
+    } catch (error) {
+      handleAxiosError(error);
+    }
+    setCopyingPhysical(false);
+  };
+
   if (providers) {
     providerOptions = providers.map((provider: any) => ({ label: provider.name, value: provider._id }));
   }
@@ -483,10 +534,10 @@ export default function AllOrders() {
     );
   };
 
-  const getQuery = () => {
+  const getQuery = (paging?: { page: number; limit: number }) => {
     const params = {
-      page: pageNumber,
-      limit: pageSize,
+      page: paging?.page ?? pageNumber,
+      limit: paging?.limit ?? pageSize,
       status,
       search,
       storeId,
@@ -925,6 +976,15 @@ export default function AllOrders() {
           >
             Chưa đầy đủ design (7 ngày)
           </Checkbox>
+        )}
+
+        {profile?.role?.name === RoleType.SuperAdmin && (
+          <Button onClick={handleCopyPhysicalOrders} loading={copyingPhysical} className="rounded-full">
+            <div className="flex items-center gap-1.5">
+              <Copy size={16} />
+              {t('orders.copyPhysical')}
+            </div>
+          </Button>
         )}
 
         {(profile?.role?.name === RoleType.Admin || profile?.role?.name === RoleType.SuperAdmin) && (
