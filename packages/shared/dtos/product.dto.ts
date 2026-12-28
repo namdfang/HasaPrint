@@ -140,6 +140,7 @@ const ProductZod = BaseEntityZod.extend({
   updatedById: IDZod,
   sellerId: IDZod.optional(),
   isHidden: z.boolean().optional(),
+  isBestseller: z.boolean().optional(),
   images: z.array(ResImageZod).optional(),
   category: CategoryZod.optional(),
   seller: UserZod.optional(),
@@ -159,12 +160,16 @@ export const GetProductsZod = PageQueryZod.extend({
   categoryId: IDZod.optional(),
   providerId: IDZod.optional(),
   isHidden: BooleanZod.optional(),
+  isBestseller: BooleanZod.optional(),
 });
 export class GetProductsDto extends createZodDto(extendApi(GetProductsZod)) {}
 export const GetProductCategoryCountsZod = GetProductsZod.pick({ search: true, isHidden: true, providerId: true });
 export class GetProductCategoryCountsDto extends createZodDto(extendApi(GetProductCategoryCountsZod)) {}
+export const SetProductBestsellerZod = z.object({ isBestseller: z.boolean() });
+export class SetProductBestsellerDto extends createZodDto(extendApi(SetProductBestsellerZod)) {}
 export const GetProductCategoryCountsResZod = ResZod.extend({
   data: z.object({ categoryId: z.string(), count: z.number() }).array(),
+  bestsellerCount: z.number().optional(),
 });
 export class GetProductCategoryCountsResDto extends createZodDto(extendApi(GetProductCategoryCountsResZod)) {}
 export const GetProductItemResZod = ProductZod.extend({
@@ -221,6 +226,7 @@ export const CreateProductZod = z.object({
   attributes: ProductZod.shape.attributes,
   printOptions: ProductZod.shape.printOptions,
   sellerId: ProductZod.shape.sellerId,
+  isBestseller: ProductZod.shape.isBestseller,
 });
 export class CreateProductDto extends createZodDto(extendApi(CreateProductZod)) {}
 export const CreateProductResZod = ResZod.extend({

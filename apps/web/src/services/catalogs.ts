@@ -50,6 +50,10 @@ const hiddenProduct = (id: string, data: { isHidden: boolean }) => {
   return callApi(`/${CONFIG.API_VERSION}/products/hidden/${id}`, 'post', data);
 };
 
+const setProductBestseller = (id: string, data: { isBestseller: boolean }) => {
+  return callApi(`/${CONFIG.API_VERSION}/products/bestseller/${id}`, 'post', data);
+};
+
 export const catalog = {
   getCategories,
   getAllCategories,
@@ -63,4 +67,5 @@ export const catalog = {
   createProduct,
   editProduct,
   hiddenProduct,
+  setProductBestseller,
 };

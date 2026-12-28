@@ -657,6 +657,15 @@ export class UserService {
       await this.redisCacheService.deleteKey(`user:${userUpdate._id}`);
     }
 
+    // Admin/SuperAdmin bật/tắt ưu đãi chào mừng và chỉnh số đơn còn được giảm.
+    if (isAdminRole(user) && updateUserDto.welcomeDiscountEnabled !== undefined) {
+      (update as Record<string, unknown>).welcomeDiscountEnabled = updateUserDto.welcomeDiscountEnabled;
+    }
+
+    if (isAdminRole(user) && updateUserDto.welcomeDiscountRemaining !== undefined) {
+      (update as Record<string, unknown>).welcomeDiscountRemaining = updateUserDto.welcomeDiscountRemaining;
+    }
+
     if (status === Status.Inactive) {
       const cachedKey = `user:${userUpdate._id}`;
 

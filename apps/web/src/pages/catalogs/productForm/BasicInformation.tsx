@@ -6,12 +6,13 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import { RoleType, type ResImage } from 'shared';
 import { Modal, Select } from '@/components/compat';
-import { Eye, Sparkles, Trash2 } from '@/components/icons';
+import { Eye, Flame, Sparkles, Trash2 } from '@/components/icons';
 import { cn } from '@/utils';
 import DragAndDropFile from '../../../components/upload/DragAndDropFile';
 import 'react-quill/dist/quill.snow.css';
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { RepositoryRemote } from '../../../services';
 import { handleAxiosError } from '../../../utils';
 import type { ProductFormValues } from '.';
@@ -308,6 +309,25 @@ function BasicInformation({ form }: { form: UseFormReturn<ProductFormValues> }) 
               <Input placeholder="Enter barcode" {...field} />
             </FormControl>
             <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name="isBestseller"
+        render={({ field }) => (
+          <FormItem className="mt-5 flex items-center justify-between gap-4 rounded-[12px] border border-surface-border px-4 py-3">
+            <div>
+              <FormLabel className="inline-flex items-center gap-1.5 font-semibold">
+                <Flame size={16} weight="fill" className="text-[#FF6B00]" /> Bestseller
+              </FormLabel>
+              <p className="mt-0.5 text-[12px] text-ink-tertiary">
+                Shows the bestseller badge on the product card and lists it under the Bestseller filter in Catalog
+              </p>
+            </div>
+            <FormControl>
+              <Switch checked={!!field.value} onCheckedChange={field.onChange} />
+            </FormControl>
           </FormItem>
         )}
       />

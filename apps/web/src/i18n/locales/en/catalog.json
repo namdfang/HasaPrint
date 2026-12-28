@@ -18,6 +18,9 @@
   "collapse": "Collapse {{name}}",
   "expand": "Expand {{name}}",
   "resetFilters": "Reset all filters",
+  "bestseller": "Bestseller",
+  "bestsellerAdded": "Marked as bestseller",
+  "bestsellerRemoved": "Removed from bestsellers",
   "productsFound": "<b>{{total}}</b> products found",
   "visibility": {
     "all": "All",

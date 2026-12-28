@@ -259,6 +259,7 @@ User có permissions từ 3 nguồn:
 | `googleId` | string (unique sparse) | `sub` của Google, gắn khi đăng nhập Google lần đầu |
 | `emailVerified` | boolean | `false` = đăng ký email chưa nhập mã → chặn login. Không có = tài khoản cũ, coi như hợp lệ |
 | `welcomeDiscountRemaining` | number | Số đơn còn được giảm giá chào mừng (xem `Billing.md`) |
+| `welcomeDiscountEnabled` | boolean (mặc định false) | Admin bật thì mới được giảm; tắt → giá thường |
 | `departmentId` | string (optional) | Tài khoản tự đăng ký **không có phòng ban** |
 
 **Virtual populates:**

@@ -18,6 +18,9 @@
   "collapse": "Thu gọn {{name}}",
   "expand": "Mở rộng {{name}}",
   "resetFilters": "Xoá bộ lọc",
+  "bestseller": "Bán chạy",
+  "bestsellerAdded": "Đã đánh dấu bán chạy",
+  "bestsellerRemoved": "Đã bỏ khỏi bán chạy",
   "productsFound": "Tìm thấy <b>{{total}}</b> sản phẩm",
   "visibility": {
     "all": "Tất cả",

@@ -34,8 +34,9 @@ Cơ bản: `fullName, email, phone, gender, address, roleId, customRoleId, provi
 | `googleId` | ID Google đã gắn với tài khoản |
 | `emailVerified` | `false` = chưa nhập mã xác thực, chưa login được |
 | `welcomeDiscountRemaining` | Số đơn còn được giảm $1 (bắt đầu 10) |
+| `welcomeDiscountEnabled` | Bật ưu đãi giảm $1/đơn cho user (mặc định `false` = tính giá thường) |
 
-- Bảng User Manager (`components/users/UsersTable.tsx`) có cột **Sign-up**: tag `Google` (xanh), `Email` (xanh lá) hoặc `Email · unverified` (vàng, chưa nhập mã), `Admin created` (không có `authProvider`); dòng phụ "Google linked" khi tài khoản email đã gắn Google, và "Welcome offer: N/20 left" cho tài khoản tự đăng ký.
+- Bảng User Manager (`components/users/UsersTable.tsx`) có cột **Sign-up**: tag `Google` (xanh), `Email` (xanh lá) hoặc `Email · unverified` (vàng, chưa nhập mã), `Admin created` (không có `authProvider`); dòng phụ "Google linked" khi tài khoản email đã gắn Google, và "Welcome offer: N/10 left" khi user đã được bật ưu đãi ("Welcome offer: off" cho tài khoản tự đăng ký chưa bật).
 - Tài khoản tự đăng ký: role **Seller**, `departmentId` để trống (field này giờ optional trong `UserZod`/entity), tự tạo store mặc định, `referrerId` lấy từ mã giới thiệu (`?ref=` trên link).
 
 ## Backend (`apps/api/src/modules/user`)
@@ -55,6 +56,7 @@ Cơ bản: `fullName, email, phone, gender, address, roleId, customRoleId, provi
 
 - `visibleProductIds` (optional) trên user role **Seller**: seller chỉ thấy các product trong danh sách ở Catalogs và chỉ đặt đơn được với chúng (kể cả import/paste, partner API — chặn ở `order.service.createOrder`). Trống → thấy toàn bộ catalog. Chi tiết: `FunctionDescription/Catalogs.md` mục "Giới hạn catalog theo seller".
 - Form: multi-select "Catalog — Sản phẩm được thấy" hiện khi **người sửa là Admin/SuperAdmin** và role đang chọn là Seller. BE `updateUserByAdmin` nhận field từ Admin/SuperAdmin, xóa cache `user:{id}` để hiệu lực ngay. `getUserById` ($project cache) phải select `visibleProductIds`.
+- `welcomeDiscountEnabled` (boolean, mặc định false) trên user role **Seller/SellerManager**: công tắc «Giảm $1/đơn cho 10 đơn đầu» ở form **sửa** user (chỉ Admin/SuperAdmin), bật thì hiện thêm ô «Số đơn còn được giảm» (`welcomeDiscountRemaining`, 0–1000; bật khi đang 0 thì tự điền 10). BE `updateUserByAdmin` chỉ nhận 2 field này từ Admin/SuperAdmin. Cách tính khi thanh toán: `Billing.md` §4.1b.
 - `apiAccess` (boolean, mặc định false) trên user role **Seller/SellerManager**: bật thì seller dùng được Partner API (trang API keys, tài liệu `/developers`, gọi API bằng key). Form: công tắc «Dùng API (Partner API)» chỉ ở form **sửa** user, hiện khi người sửa là Admin/SuperAdmin và role là Seller/SellerManager. BE `updateUserByAdmin` nhận field từ Admin/SuperAdmin, xóa cache `user:{id}`; `getUserById` và `getMe` select `apiAccess`. Chi tiết: `Architecture/Auth_System.md` mục «Quyền dùng API theo từng seller».
 - BE `updateUserByAdmin` chỉ nhận 2 field này từ SuperAdmin; đổi scope xóa cache `user:{id}` để hiệu lực ngay. Trang Users của Admin bị scope chỉ hiện các seller được quản lý + chính mình.
 

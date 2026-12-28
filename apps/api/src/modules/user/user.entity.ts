@@ -180,6 +180,10 @@ export class UserEntity extends DatabaseEntityAbstract {
   @Prop({ default: 0 })
   welcomeDiscountRemaining?: number;
 
+  // Admin bật ưu đãi chào mừng cho từng user (mặc định tắt). Chỉ khi bật mới trừ lượt welcomeDiscountRemaining.
+  @Prop({ type: Boolean, default: false })
+  welcomeDiscountEnabled?: boolean;
+
   @Prop()
   shopName?: string;
 
