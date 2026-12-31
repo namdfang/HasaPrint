@@ -1,12 +1,18 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import axios, { type AxiosRequestConfig } from 'axios';
 import FormData from 'form-data';
+import createHttpsProxyAgent from 'https-proxy-agent';
 import { Logger } from 'winston';
 
 // Token Nexus sống 3 ngày — làm mới sớm 1 giờ.
 const TOKEN_TTL_MS = 3 * 24 * 3600 * 1000 - 3600 * 1000;
 
 export const NEXUS_PLATFORM_OTHER = 99;
+
+const UPLOAD_MATERIAL_URL = 'material/uploadMaterial';
+const UPLOAD_TIMEOUT_MS = 45_000;
+const UPLOAD_ATTEMPTS = 4;
+const NETWORK_ERROR = /timeout|econnreset|etimedout|epipe|socket hang up/i;
 
 const num = (value?: string) => (value && Number.isFinite(Number(value)) ? Number(value) : undefined);
 
@@ -75,6 +81,10 @@ export class NexusApiService {
 
   private token: { value: string; expiresAt: number; key: string } | null = null;
 
+  // Proxy cho Open API (env NEXUS_PROXY_URL dạng host:port:user:pass); trống = gọi thẳng.
+  // Riêng tải ảnh design luôn đi thẳng vì proxy tải lên rất chậm.
+  private readonly proxyOptions = this.buildProxyOptions();
+
   private readonly basicProducts = new Map<number, { value: INexusBasicProduct; expiresAt: number }>();
 
   get config(): INexusConfig {
@@ -86,6 +96,28 @@ export class NexusApiService {
       logisticsId: num(process.env.NEXUS_LOGISTICS_ID),
       designType: num(process.env.NEXUS_DESIGN_TYPE) ?? 2,
     };
+  }
+
+  private buildProxyOptions(): AxiosRequestConfig {
+    const value = process.env.NEXUS_PROXY_URL?.trim();
+
+    if (!value) {
+      return {};
+    }
+
+    const [host, port, user, pass] = value.split(':');
+
+    if (!host || !port || !user || !pass) {
+      this.logger.info({ message: '[Nexus] NEXUS_PROXY_URL must be host:port:user:pass — connecting directly' });
+
+      return {};
+    }
+
+    const auth = `${encodeURIComponent(user)}:${encodeURIComponent(pass)}`;
+
+    this.logger.info({ message: '[Nexus] Open API requests go through the proxy (design uploads go direct)' });
+
+    return { httpsAgent: createHttpsProxyAgent(`http://${auth}@${host}:${port}`), proxy: false };
   }
 
   assertConfigured(): INexusConfig {
@@ -109,7 +141,7 @@ export class NexusApiService {
     const { data } = await axios.post<INexusEnvelope<{ token?: string }>>(
       `${baseUrl}/open/v1/accessToken`,
       { app_key: appKey, app_secret: appSecret },
-      { timeout: 30_000 },
+      { timeout: 30_000, ...this.proxyOptions },
     );
 
     if (data.status !== 'success' || !data.data?.token) {
@@ -121,13 +153,14 @@ export class NexusApiService {
     return this.token.value;
   }
 
-  // Gọi API có token; token bị từ chối (401) thì lấy token mới và thử lại 1 lần.
+  // Gọi API có token; token bị từ chối (401 hoặc thông báo "Unauthenticated") thì lấy token mới và thử lại 1 lần.
   private async request<T>(config: AxiosRequestConfig, retried = false): Promise<{ data: T; raw: string }> {
     const token = await this.getToken(retried);
 
     try {
       const response = await axios.request<INexusEnvelope<T>>({
         timeout: 120_000,
+        ...(config.url === UPLOAD_MATERIAL_URL ? {} : this.proxyOptions),
         ...config,
         url: `${this.config.baseUrl}/open/v1/${config.url}`,
         headers: { ...config.headers, Authorization: `Bearer ${token}` },
@@ -136,6 +169,10 @@ export class NexusApiService {
       const raw = JSON.stringify(body ?? {}).slice(0, 20_000);
 
       if (body.status !== 'success') {
+        if (!retried && /unauthenticated/i.test(body.msg ?? '')) {
+          return this.request<T>(config, true);
+        }
+
         throw new NexusApiError(body.msg || 'Nexus request failed', raw);
       }
 
@@ -149,7 +186,7 @@ export class NexusApiService {
         const raw = JSON.stringify(error.response?.data ?? error.message).slice(0, 20_000);
         const msg = (error.response?.data as INexusEnvelope<unknown> | undefined)?.msg || error.message;
 
-        this.logger.error(`[Nexus] ${config.method ?? 'GET'} ${config.url} failed: ${msg}`);
+        this.logger.info({ message: `[Nexus] ${config.method ?? 'GET'} ${config.url} failed: ${msg}` });
 
         throw new NexusApiError(msg, raw);
       }
@@ -206,7 +243,20 @@ export class NexusApiService {
     return store.id;
   }
 
-  async uploadMaterial(buffer: Buffer, name: string): Promise<{ id: number; imageUrl: string }> {
+  // Tải lại khi treo hoặc rớt mạng: an toàn vì ảnh trùng trong kho material không tạo đơn.
+  async uploadMaterial(buffer: Buffer, name: string, attempt = 1): Promise<{ id: number; imageUrl: string }> {
+    try {
+      return await this.sendMaterial(buffer, name);
+    } catch (error) {
+      if (attempt < UPLOAD_ATTEMPTS && error instanceof NexusApiError && NETWORK_ERROR.test(error.message)) {
+        return this.uploadMaterial(buffer, name, attempt + 1);
+      }
+
+      throw error;
+    }
+  }
+
+  private async sendMaterial(buffer: Buffer, name: string): Promise<{ id: number; imageUrl: string }> {
     const form = new FormData();
 
     // Nexus chỉ nhận jpg/png — nhận dạng theo magic bytes (JPEG bắt đầu FF D8).
@@ -220,7 +270,8 @@ export class NexusApiService {
 
     const { data } = await this.request<{ id: number; image_url: string }>({
       method: 'POST',
-      url: 'material/uploadMaterial',
+      url: UPLOAD_MATERIAL_URL,
+      timeout: UPLOAD_TIMEOUT_MS,
       data: form,
       headers: form.getHeaders(),
       maxBodyLength: Number.POSITIVE_INFINITY,

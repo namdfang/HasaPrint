@@ -16,14 +16,15 @@ Không bao giờ tự đẩy hay tự thanh toán: mọi bước đều do admin
 | `NEXUS_STORE_ID` | Store bên Nexus gắn cho đơn (tài khoản thật: `101203`, nền tảng Other). Để trống thì tự lấy store nền tảng Other (99) đầu tiên |
 | `NEXUS_DESIGN_TYPE` | Cách đặt design vào vùng in: 1 = phủ kín (có cắt), **2 = vừa khít không cắt (mặc định)**, 3 = kéo giãn |
 | `NEXUS_CODE_CACHE_DAYS` | Số ngày giữ mã phôi đã tra trong `nexusProductCodes` trước khi hỏi lại Nexus (import dán). Trống = 365 |
+| `NEXUS_PROXY_URL` | Proxy cho các lệnh gọi Open API (tạo đơn, thanh toán, label, đồng bộ…), **trừ tải ảnh design** (`material/uploadMaterial`) luôn đi thẳng vì proxy tải lên chậm. Dạng `host:port:user:pass`, proxy phải nhận kiểu HTTP. Trống = gọi thẳng; sai dạng thì ghi log rồi gọi thẳng. Đổi giá trị phải khởi động lại API. Proxy lỗi thì lệnh gọi lỗi, không tự chuyển sang gọi thẳng. Không áp dụng cho Supplier Catalog, tải ảnh design từ Drive về và tải label gốc |
 
-Thiếu key/secret/logistics thì mọi nút báo lỗi "Nexus is not configured". Token (`POST /open/v1/accessToken`) sống 3 ngày, được cache trong bộ nhớ; bị từ chối 401 thì tự lấy token mới và thử lại 1 lần.
+Thiếu key/secret/logistics thì mọi nút báo lỗi "Nexus is not configured". Token (`POST /open/v1/accessToken`) sống 3 ngày, được cache trong bộ nhớ; bị từ chối (HTTP 401, hoặc phản hồi báo `Unauthenticated`) thì tự lấy token mới và thử lại 1 lần.
 
 ## Map đơn → Nexus
 
-- Mỗi item tra `variantSku` trong `supplierGroups.skuMap` (Supplier Catalog). Từ đó lấy `sourceId` (basic product = phôi Nexus), `colorId`, `sizeId`. SKU không có trong `skuMap` thì bỏ qua đơn, báo "SKU … is not an Nexus product". Chỉ đơn của sản phẩm đã đẩy từ Supplier Catalog mới đi Nexus được.
+- Mỗi item tra `variantSku` trong `supplierGroups.skuMap` (Supplier Catalog). Từ đó lấy `sourceId` (basic product = phôi Nexus), `colorId`, `sizeId`. Phôi in 1 mặt và 2 mặt có thể chung một SKU: chọn mục có `printSide` khớp số mặt có design của item (`1 side` / `2 side`). SKU không có trong `skuMap` thì bỏ qua đơn, báo "SKU … is not an Nexus product". Chỉ đơn của sản phẩm đã đẩy từ Supplier Catalog mới đi Nexus được.
 - Mặt in: `frontArtworkId` → view 1 (mặt A), `backArtworkId` → view 2 (mặt B). Đơn có design Left/Right/Collar thì bị bỏ qua. Mặt in mà phôi không có (theo `GET basicProduct/{id}`, cache 1 giờ) cũng bị bỏ qua.
-- Ảnh design: ưu tiên bản in print-ready local (`printReadyImageIds.Front/Back`), không có thì tải ảnh gốc (Google Drive tải trực tiếp, lỗi thì qua CDN proxy). Ảnh được tải vào kho material Nexus (`POST material/uploadMaterial`, jpg/png — loại file nhận theo magic bytes, tối đa 20MB). Ảnh lớn hơn 20MB thì gửi thẳng link ảnh gốc.
+- Ảnh design: ưu tiên bản in print-ready local (`printReadyImageIds.Front/Back`), không có thì tải ảnh gốc (Google Drive tải trực tiếp, lỗi thì qua CDN proxy). Ảnh được tải vào kho material Nexus (`POST material/uploadMaterial`, jpg/png — loại file nhận theo magic bytes, tối đa 20MB; mỗi lần tải tối đa 45 giây, treo hoặc rớt mạng thì tự tải lại, tổng 4 lần). Ảnh lớn hơn 20MB thì gửi thẳng link ảnh gốc.
 - Địa chỉ: `firstName/lastName/phone/addressLine1+2/city/zip/region` → `firstname/lastname/mobile_phone+telephone/address/city/postcode/province`. `country` "United States"/"USA" đổi thành `US`. Nexus bắt buộc số điện thoại: đơn không có số (đơn TikTok/label thường thiếu) thì điền `0000000000`. Đơn ship by label đã in sẵn label nên số này không dùng để giao.
 
 ## Luồng
@@ -40,6 +41,8 @@ Thiếu key/secret/logistics thì mọi nút báo lỗi "Nexus is not configured
 Thanh toán Nexus  POST /nexus/orders/pay { orderIds }   (hộp xác nhận trên web)
   → đơn Pushed chưa thanh toán: POST orderPay { ids } (trừ số dư ví Nexus, trả tổng tiền + số dư còn lại; mọi số tiền Nexus tính bằng CNY ¥)
   → sau đó chạy nền: tải PDF label → POST order/{id}/logistics (file + track_number) → labelStatus Uploaded/Failed
+    (vừa thanh toán xong Nexus chưa tạo bản ghi vận chuyển → bị từ chối; Nexus trả lỗi thì chờ 60 giây thử lại, tối đa 5 lần)
+  → Nexus có thể từ chối thanh toán cả lô khi một phôi hết công suất trong ngày (mở lại 0h hôm sau): không đơn nào bị trừ tiền, bỏ đơn đó ra rồi trả lô còn lại
   → đơn đã thanh toán nhưng label lỗi/chưa tải: bấm lại chỉ tải lại label, không thanh toán lần nữa
 
 Cập nhật trạng thái  POST /nexus/orders/sync { orderIds }  + cron NEXUS-ORDER-SYNC mỗi 30 phút
@@ -56,7 +59,7 @@ Không dùng `order/createWithDesign`: trên sandbox API này luôn trả lỗi 
 1 đơn HasaPrint = 1 bản ghi (`orderId` unique). Bản ghi tách khỏi `orders` để không đổi kiểu `Order` dùng chung.
 
 - `pushStatus`: `Pushing` | `Pushed` | `Failed` | `Canceled`. Bản ghi `Pushing` quá 30 phút (ví dụ server khởi động lại giữa chừng) thì cho đẩy lại.
-- `thirdOrderId`: lần đầu = mã đơn HasaPrint (`order.code`). Đẩy lại sau khi đơn Nexus đã hủy thì thêm hậu tố `-2`, `-3`… (`attempt`). Đẩy lại sau lỗi thì giữ mã cũ.
+- `thirdOrderId`: lần đầu = External ID của đơn (mã đơn sàn, vd mã TikTok), đơn không có External ID thì dùng mã HasaPrint (`order.code`). Mã HasaPrint luôn nằm ở `remark` của đơn Nexus. Đẩy lại sau khi đơn Nexus đã hủy thì thêm hậu tố `-2`, `-3`… (`attempt`). Đẩy lại sau lỗi thì giữ mã cũ.
 - `nexusOrderId`, `nexusStatus`/`nexusStatusText`, `isPaid`, `totalAmount`, `paidAt`.
 - `labelStatus`: `None` | `Uploading` | `Uploaded` | `Failed`. Thêm `trackingNumber`.
 - `items[]`: `{ lineItemId, sku, basicProductId, colorId, sizeId, quantity, productId, views }`.
@@ -79,7 +82,7 @@ Thứ tự cột:
 | 1 | Order ID | `externalId`; nhiều dòng cùng Order ID = 1 đơn nhiều sản phẩm (phải cùng label + tracking) |
 | 2 | SKU | **mã phôi Nexus** (vd `WDT85W`), tra bằng Open API `GET basicProduct?code=` — chỉ thấy phôi đang bán |
 | 3 | Quantity | 1–100 |
-| 4 | Size | vd `40*30 IN`; khớp size Nexus theo bộ số, không tính thứ tự (`30x40 Inch`); size Nexus không có số (`One Size`) khớp mọi size |
+| 4 | Size | vd `40*30 IN`; khớp size Nexus theo bộ số, không tính thứ tự (`30x40 Inch`); size chữ (áo quần) so đúng size, `XXL` = `2XL`; size Nexus không có số (`One Size`) khớp mọi size |
 | 5 | Color | `All` / `All Color` / trống = mọi màu; khác thì so đúng tên màu Nexus |
 | 6 | Logo Link Front | link design mặt trước (Drive…) |
 | 7 | Logo Link Back **hoặc** SKU người bán | là link → design mặt sau (phôi phải có view 2); không phải link → SKU người bán, phần sau dấu `-` cuối là **mã item Nexus** (vd `8QKNMD-JEHKW7` → `JEHKW7`) dùng để chọn đúng màu + size |

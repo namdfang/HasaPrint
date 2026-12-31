@@ -32,9 +32,22 @@ const numbersOf = (value: string) => (value.match(/\d+(?:\.\d+)?/g) ?? []).map(N
 const isAnyColor = (value: string) => !value || /^all( colou?rs?)?$/i.test(value.trim());
 const nameOf = (option?: { name?: string; en_name?: string }) => option?.en_name || option?.name || '';
 
+// Size áo quần "XL" / "XXL" / "2XL" → "1XL" / "2XL" / "2XL"; không phải size chữ → undefined.
+function letterSizeOf(value: string): string | undefined {
+  const match = /^(?:(\d+)X|(X*))([LMS])$/i.exec(value.trim());
+
+  return match ? `${match[1] ?? match[2].length}X${match[3].toUpperCase()}` : undefined;
+}
+
 // Size dán vào ("40*30 IN") khớp size Nexus ("30x40 Inch") khi cùng bộ số, không tính thứ tự.
 // Size Nexus không có số ("One Size" — vd cốc 40oz) khớp mọi size.
 function sizeMatches(input: string, nexusSize: string): boolean {
+  const letterSize = letterSizeOf(nexusSize);
+
+  if (letterSize) {
+    return letterSizeOf(input) === letterSize;
+  }
+
   const a = numbersOf(input);
   const b = numbersOf(nexusSize);
 

@@ -13,7 +13,7 @@ export class NexusOrderEntity extends DatabaseEntityAbstract {
   @Prop({ required: true, index: true })
   orderCode: string;
 
-  // third_order_id gửi Nexus: lần đầu = mã đơn HasaPrint; đẩy lại sau khi đơn Nexus bị hủy thì thêm hậu tố -<attempt>.
+  // third_order_id gửi Nexus: lần đầu = External ID của đơn (mã đơn sàn), không có thì mã đơn HasaPrint; đẩy lại sau khi đơn Nexus bị hủy thì thêm hậu tố -<attempt>.
   @Prop()
   thirdOrderId?: string;
 

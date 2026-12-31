@@ -94,6 +94,9 @@ function driveIdOf(image: { url?: string; isGoogleDrive?: boolean }): string | u
 
 // Đẩy đơn ship-by-label sang nhà máy Nexus: dựng sản phẩm có design (material + quickCreate) rồi tạo đơn.
 // Thanh toán chỉ khi admin bấm (orderPay trừ số dư ví Nexus), sau đó tự tải label + tracking lên đơn Nexus.
+const NEXUS_LABEL_UPLOAD_ATTEMPTS = 5;
+const NEXUS_LABEL_RETRY_DELAY_MS = 60_000;
+
 @Injectable()
 export class NexusService {
   constructor(
@@ -158,9 +161,10 @@ export class NexusService {
     for (const plan of plans) {
       const record = recordMap.get(plan.order._id);
       const attempt = nextAttempt(record);
+      const baseThirdId = plan.order.externalId?.trim() || plan.order.code;
       const fields = {
         orderCode: plan.order.code,
-        thirdOrderId: attempt > 1 ? `${plan.order.code}-${attempt}` : plan.order.code,
+        thirdOrderId: attempt > 1 ? `${baseThirdId}-${attempt}` : baseThirdId,
         attempt,
         pushStatus: NexusPushStatus.Pushing,
         isPaid: false,
@@ -230,12 +234,15 @@ export class NexusService {
       { 'skuMap.sku': { $in: skus } },
       { select: ['skuMap'] },
     );
-    const skuMap = new Map(groups.flatMap((group) => (group.skuMap ?? []).map((entry) => [entry.sku, entry] as const)));
+    const skuEntries = groups.flatMap((group) => group.skuMap ?? []);
     const items: IPlanItem[] = [];
 
     for (const lineItem of lineItems) {
       const sku = lineItem.variantSku || '';
-      const entry = skuMap.get(sku);
+      // Bản in 1 mặt và 2 mặt là 2 phôi Nexus khác nhau nhưng chung SKU HasaPrint → chọn theo số mặt có design.
+      const printSide = `${SIDE_VIEWS.filter((side) => lineItem[side.field]).length} side`;
+      const candidates = skuEntries.filter((candidate) => candidate.sku === sku);
+      const entry = candidates.find((candidate) => candidate.printSide === printSide) ?? candidates.at(-1);
 
       if (!entry || !entry.sourceId || !entry.colorId || !entry.sizeId) {
         throw new Error(`SKU ${sku || '(empty)'} is not an Nexus product`);
@@ -330,7 +337,7 @@ export class NexusService {
       const storeId = config.storeId ?? (await this.nexusApi.getFirstStoreId());
       const label = await this.resolveLabel(order);
       const { id, raw } = await this.nexusApi.createOrder({
-        third_order_id: record?.thirdOrderId || order.code,
+        third_order_id: record?.thirdOrderId || order.externalId?.trim() || order.code,
         platform: NEXUS_PLATFORM_OTHER,
         store_id: storeId,
         logistics_id: config.logisticsId,
@@ -535,6 +542,24 @@ export class NexusService {
     }
   }
 
+  // Ngay sau khi thanh toán, Nexus cần vài phút mới tạo xong bản ghi vận chuyển của đơn; trước đó gửi label bị
+  // từ chối. Nexus từ chối thì chờ rồi thử lại.
+  private async uploadLabelWithRetry(nexusOrderId: number, pdf: Buffer, trackingNumber: string): Promise<string> {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        // eslint-disable-next-line no-await-in-loop
+        return await this.nexusApi.uploadLabel(nexusOrderId, pdf, trackingNumber);
+      } catch (error) {
+        if (!(error instanceof NexusApiError) || attempt >= NEXUS_LABEL_UPLOAD_ATTEMPTS) {
+          throw error;
+        }
+
+        // eslint-disable-next-line no-await-in-loop
+        await new Promise((resolve) => setTimeout(resolve, NEXUS_LABEL_RETRY_DELAY_MS));
+      }
+    }
+  }
+
   private async uploadLabel(record: NexusOrderRecord): Promise<void> {
     await this.nexusOrderRepository.updateOne({ _id: record._id }, { labelStatus: NexusLabelStatus.Uploading });
 
@@ -552,7 +577,7 @@ export class NexusService {
       }
 
       const { data } = await axios.get(label.url, { responseType: 'arraybuffer', timeout: 120_000 });
-      const raw = await this.nexusApi.uploadLabel(
+      const raw = await this.uploadLabelWithRetry(
         record.nexusOrderId as number,
         Buffer.from(data as ArrayBuffer),
         label.trackingNumber,
@@ -659,7 +684,7 @@ export class NexusService {
           },
         );
       } catch (error) {
-        this.logger.error(`[Nexus] sync ${record.orderCode} failed: ${(error as Error).message}`);
+        this.logger.info({ message: `[Nexus] sync ${record.orderCode} failed: ${(error as Error).message}` });
       }
     }
 
@@ -669,7 +694,7 @@ export class NexusService {
   private async markFailed(orderId: string, error: unknown): Promise<void> {
     const message = (error as Error).message || String(error);
 
-    this.logger.error(`[Nexus] push order ${orderId} failed: ${message}`);
+    this.logger.info({ message: `[Nexus] push order ${orderId} failed: ${message}` });
     await this.nexusOrderRepository.updateOne(
       { orderId },
       {

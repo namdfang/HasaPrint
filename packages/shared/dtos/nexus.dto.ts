@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { IDZod, ResZod } from '..';
 
 // Đẩy đơn sang nhà máy Nexus (Open API) — chỉ SuperAdmin. Mỗi đơn HasaPrint có tối đa
-// 1 bản ghi nexusOrders (khóa orderId); third_order_id bên Nexus = mã đơn HasaPrint (order.code).
+// 1 bản ghi nexusOrders (khóa orderId); third_order_id bên Nexus = External ID của đơn (không có thì order.code).
 
 export const NexusPushStatus = {
   Pushing: 'Pushing',
@@ -39,7 +39,7 @@ export const NexusOrderZod = z.object({
   _id: IDZod,
   orderId: z.string(),
   orderCode: z.string(),
-  thirdOrderId: z.string().optional(), // mã đơn gửi Nexus: mã HasaPrint, đẩy lại sau khi hủy thêm hậu tố -2, -3...
+  thirdOrderId: z.string().optional(), // mã đơn gửi Nexus: External ID (không có thì mã HasaPrint), đẩy lại sau khi hủy thêm hậu tố -2, -3...
   pushStatus: z.nativeEnum(NexusPushStatus),
   nexusOrderId: z.number().optional(),
   nexusStatus: z.number().optional(),

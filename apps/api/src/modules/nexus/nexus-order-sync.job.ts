@@ -17,7 +17,7 @@ export class NexusOrderSyncJob {
     try {
       await this.nexusService.syncOrders();
     } catch (error) {
-      this.logger.error(`[NEXUS-ORDER-SYNC] ${(error as Error).message}`);
+      this.logger.info({ message: `[NEXUS-ORDER-SYNC] ${(error as Error).message}` });
     }
   }
 }
